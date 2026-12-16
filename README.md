@@ -1,4 +1,4 @@
-# Globo Sorteio — Signature 75 · V1.1
+# Globo Sorteio — Signature 75 · V1.2
 
 Simulador experimental de uma máquina pneumática de bingo, com renderização 3D real, 75 bolas numeradas e uma sequência de captura, transporte e conferência.
 
@@ -12,8 +12,8 @@ Simulador experimental de uma máquina pneumática de bingo, com renderização 
 
 1. Ligue o motor e aguarde a mistura inicial (1,5 s).
 2. Acione **Sortear bola** ou **Automático**. A válvula abre; a primeira bola a cruzar a região de captura segue pelo tubo. Nenhum número é escolhido previamente.
-3. A válvula fecha imediatamente. O número é confirmado somente quando a bola chega ao seu lugar no rack de conferência.
-4. O modo automático aguarda o intervalo definido após a confirmação. Uma tentativa que não captura em 22 s interrompe o automático sem inventar um resultado.
+3. A captura bloqueia imediatamente outra bola; a válvula fecha progressivamente. O número é confirmado somente quando a bola chega ao seu lugar no rack de conferência.
+4. O modo automático aguarda o intervalo definido após a confirmação. Duas tentativas de reforço de sucção ocorrem aos 7 e 14 s; uma tentativa que não captura em 22 s interrompe o automático sem inventar um resultado.
 5. Use as câmeras de estúdio, frontal, superior ou de acompanhamento; também é possível arrastar para orbitar e usar zoom.
 6. Ajuste a física antes do primeiro sorteio. Importe/exporte configurações JSON e exporte o histórico. Reiniciar retorna as 75 bolas ao globo.
 
@@ -46,7 +46,7 @@ A API não é um protocolo de segurança nem possui integração de rede nesta v
 npm test
 ```
 
-Os onze cenários de teste cobrem: 75 identificadores únicos; correspondência B/I/N/G/O; válvula fechada; cinco sessões completas de 75 capturas sem repetição (375 capturas); recusa de captura concorrente; reset, timeout sem resultado fictício, aceleração e desaceleração, compensação da carga, sucção zero, contenção e rotação normalizada. A lógica foi executada em ambiente JavaScript durante o desenvolvimento. A renderização WebGL, desempenho no celular e áudio de locução dependem de homologação em navegador.
+Os dezesseis cenários de teste cobrem: 75 identificadores únicos; correspondência B/I/N/G/O; válvula fechada; cinco sessões completas de 75 capturas sem repetição (375 capturas); recusa de captura concorrente; reset, timeout sem resultado fictício, aceleração e desaceleração, compensação da carga, sucção zero, contenção e rotação normalizada. A lógica foi executada em ambiente JavaScript durante o desenvolvimento. A renderização WebGL, desempenho no celular e áudio de locução dependem de homologação em navegador.
 
 A física é uma aproximação pneumática, não CFD. O sorteio por captura física **não é certificado nem demonstrado estatisticamente uniforme**. Não utilizar para sorteios oficiais ou com apostas/prêmios sem auditoria adequada. A primeira versão usa motor de esferas próprio em vez de Rapier, para manter a física independente e testável. Diâmetros do globo e bolas são fixos nesta versão; os parâmetros físicos são configuráveis. A locução depende das vozes instaladas no navegador.
 
@@ -63,3 +63,11 @@ A física é uma aproximação pneumática, não CFD. O sorteio por captura fís
 - Telemetria de fluxo efetivo e velocidade média virtual; partículas opcionais ilustram o fluxo, sem representar moléculas ou resolver dinâmica de fluidos.
 - Configurações V1 anteriores continuam sendo importadas; os novos campos recebem valores padrão. O transporte guiado e a API de integração foram preservados.
 - Homologação visual real em WebGL e desempenho móvel ainda pendentes; o motor é experimental e os testes de captura não certificam imparcialidade estatística.
+
+## Novidades V1.2 — etapas 04 e 05
+
+- Válvula e sucção com abertura progressiva; sensor visual de passagem e até dois reforços automáticos de sucção. Não há escolha prévia nem resultado fictício quando a captura falha.
+- `js/transport.js`: controlador de cinco fases (entrada, elevação, rampa, exposição, armazenamento). Velocidade limitada pela curvatura, inclinação, atrito e desaceleração antes do destino. O movimento continua guiado por curvas, não colisão 3D livre no tubo.
+- Expositor iluminado com duração de 0 a 8 segundos e painel de acompanhamento; a confirmação e o evento `globo:draw` acontecem somente no rack.
+- Rack configurável por número/letra ou ordem de sorteio, com 75 posições únicas. Reiniciar limpa a sessão e anima o retorno das bolas que estavam fora do globo; a física e novos sorteios ficam bloqueados até terminar. O retorno é uma transição visual, não um mecanismo físico simulado.
+- Configurações anteriores continuam compatíveis. 16 testes incluem cinco partidas completas (375 capturas), fases de transporte, exposição, falhas e organização do rack. Homologação visual em navegador e uniformidade estatística permanecem pendentes.
