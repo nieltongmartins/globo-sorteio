@@ -87,3 +87,10 @@ A física é uma aproximação pneumática, não CFD. O sorteio por captura fís
 - Texturas de 512 px no Premium, 256 px no Leve e 1024 px apenas na bola em trânsito; resolução de renderização adaptativa até DPR 2 no Premium.
 - Campo de visão de 24 graus no expositor e 30 graus no rack, com enquadramento adaptado ao formato da tela e transições suaves.
 - Física, captura, histórico, integração e tempos cinematográficos preservados. 27 testes de lógica; homologação visual WebGL em dispositivos reais ainda necessária.
+
+## V1.2.3 — Correção de cores no globo
+
+- Preserva a cor do pigmento na iluminação das bolas; o shader limita a luminosidade sem misturar os canais RGB com reflexos brancos.
+- Acrílico com transparência simples e reflexos discretos em ambos os modos, substituindo a refração que pode causar aparência leitosa. A física permanece inalterada.
+- Os módulos locais e CSS recebem a versão na URL para reduzir problemas de cache misto no GitHub Pages. Os dois acabamentos permanecem coloridos, inclusive para configurações antigas.
+- 29 testes de lógica, incluindo pintura das 75 bolas em ambos os acabamentos com contexto Canvas simulado. A compilação do shader e a aparência WebGL ainda dependem de homologação em navegador real. A causa exata da imagem anterior não foi reproduzida no ambiente de desenvolvimento.
