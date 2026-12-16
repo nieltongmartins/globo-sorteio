@@ -1,6 +1,6 @@
-import {Globe,defaults,letter} from './physics.js';
-import {Studio,colors} from './studio.js';
-import {normalizeCinema,canStart} from './cinema.js';
+import {Globe,defaults,letter} from './physics.js?v=1.2.3';
+import {Studio,colors} from './studio.js?v=1.2.3';
+import {normalizeCinema,canStart} from './cinema.js?v=1.2.3';
 const $=id=>document.getElementById(id);
 const limits={power:['Potência do motor',0,100,1,'%'],suction:['Força de sucção',0,100,1,'%'],turbulence:['Turbulência',0,100,1,'%'],mass:['Massa das bolas',1,10,.1,' g'],gravity:['Gravidade virtual',1,20,.1,''],friction:['Atrito entre bolas',0,1,.01,''],wallFriction:['Atrito com acrílico',0,1,.01,''],bounce:['Elasticidade',0,1,.01,''],drag:['Resistência do ar',0,1,.01,''],swirl:['Circulação lateral',0,1,.01,''],compensation:['Compensação do fluxo',0,1,.01,'']};
 const storageKey='globo-signature-config-v1';
@@ -41,5 +41,5 @@ $('save').addEventListener('click',()=>download(config(),'globo-config.json'));$
 function processEvents(){while(sim.events.length){const event=sim.events.shift();if(event.type==='capture'){studio.startTransport(sim.pending)}else if(event.type==='purge'){toast('Recuperando sucção · tentativa '+event.attempt,3)}else if(event.type==='timeout'){nextDraw=sim.elapsed+interval();toast('Nenhuma bola capturada. Ajuste a sucção ou tente novamente.',6);if(!sim.drawn.length)locked=false;if(auto){auto=false}}else if(event.type==='draw'){refreshBoard();soundNumber(event.number);window.dispatchEvent(new CustomEvent('globo:draw',{detail:Object.freeze({...event})}));if(sim.drawn.length===75){auto=false;sim.setMotor(false)}}}}
 function frame(now){const dt=Math.min(.1,Math.max(0,(now-lastFrame)/1000));lastFrame=now;acc+=dt;const h=1/120;while(acc>=h){if(studio.returning){studio.advanceReturn(h);acc-=h;continue}sim.step(h);processEvents();if(studio.transport){const ended=studio.advance(h);processEvents();if(ended)nextDraw=sim.elapsed+interval()}if(auto&&canStart({open:sim.open,pending:sim.pending,returning:studio.returning,presentation:studio.transport,elapsed:sim.elapsed,nextDraw})&&sim.mixTime>=1.5&&sim.drawn.length<75)request();acc-=h}studio.render();frames++;if(now-fpsTime>=1000){fps=Math.round(frames*1000/(now-fpsTime));$('fps').textContent=fps+' FPS';fpsTime=now;frames=0}if(now-lastUi>100){updateUi();lastUi=now}requestAnimationFrame(frame)}
 document.addEventListener('visibilitychange',()=>{lastFrame=performance.now();acc=0});
-window.GloboSorteio=Object.freeze({version:'1.2.2',snapshot:()=>({remaining:75-sim.drawn.length-Number(!!sim.pending),pending:sim.pending?.n??null,drawn:[...sim.drawn],motor:sim.motor,state:studio.returning?'returning':studio.transport?'presentation':sim.status,route:studio.transport?.controller.name??null}),startMotor:()=>motor(true),stopMotor:()=>motor(false),draw:()=>!auto&&request()});
+window.GloboSorteio=Object.freeze({version:'1.2.3',snapshot:()=>({remaining:75-sim.drawn.length-Number(!!sim.pending),pending:sim.pending?.n??null,drawn:[...sim.drawn],motor:sim.motor,state:studio.returning?'returning':studio.transport?'presentation':sim.status,route:studio.transport?.controller.name??null}),startMotor:()=>motor(true),stopMotor:()=>motor(false),draw:()=>!auto&&request()});
 apply(cfg);refreshBoard();updateUi();requestAnimationFrame(frame);

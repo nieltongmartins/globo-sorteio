@@ -1,10 +1,10 @@
 import * as T from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
-import {letter} from './physics.js';
-import {rackIndex} from './transport.js';
-import {Presentation,normalizeCinema,rackDistance} from './cinema.js';
-import {ballColor,textureSize,renderScale,exhibitDistance,studioFov,cameraFov} from './visual.js';
+import {letter} from './physics.js?v=1.2.3';
+import {rackIndex} from './transport.js?v=1.2.3';
+import {Presentation,normalizeCinema,rackDistance} from './cinema.js?v=1.2.3';
+import {paintBallFace,pigmentShader,textureSize,renderScale,exhibitDistance,studioFov,cameraFov} from './visual.js?v=1.2.3';
 export const colors=['#3689ec','#e85e62','#4ac995','#e5b85c','#a78be9'];
 const V=(x,y,z)=>new T.Vector3(x,y,z);
 const offset=-2.7;
@@ -12,14 +12,15 @@ const mat=(color,metalness=.15,roughness=.36)=>new T.MeshStandardMaterial({color
 function mesh(geo,material,x=0,y=0,z=0){const m=new T.Mesh(geo,material);m.position.set(x,y,z);return m}
 function label(text,w,h,color='#b4e9ec',size=48){const c=document.createElement('canvas');c.width=512;c.height=128;const ctx=c.getContext('2d');ctx.clearRect(0,0,512,128);ctx.fillStyle=color;ctx.font='700 '+size+'px Arial';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(text,256,64);const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;const m=mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false}));return m}
 function ballTexture(n,style,size=512,anisotropy=4){
- const c=document.createElement('canvas');c.width=c.height=size;const ctx=c.getContext('2d');ctx.scale(size/256,size/256);
- ctx.fillStyle=ballColor(n,style);ctx.fillRect(0,0,256,256);
- // Six discrete white discs, separated by the colored spherical surface.
- ctx.fillStyle='#f1f2ed';ctx.beginPath();ctx.arc(128,128,96,0,Math.PI*2);ctx.fill();
- ctx.fillStyle='#101820';ctx.textAlign='center';ctx.textBaseline='alphabetic';
- ctx.font='900 63px Arial';ctx.fillText(letter(n),128,105,90);
- ctx.font='900 125px Arial';ctx.fillText(String(n).padStart(2,'0'),128,188,150);
+ const c=document.createElement('canvas');c.width=c.height=size;const ctx=c.getContext('2d');
+ paintBallFace(ctx,n,style,size);
  const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=anisotropy;return tex
+}
+function ballMaterial(map){
+ const material=new T.MeshPhysicalMaterial({map,color:'#ffffff',roughness:.65,metalness:0,clearcoat:0,specularIntensity:.12,envMapIntensity:.35,toneMapped:false});
+ material.onBeforeCompile=shader=>{shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',pigmentShader)};
+ material.customProgramCacheKey=()=> 'signature-pigment-1.2.3';
+ return material;
 }
 function ballGeometry(r){const g=new T.BoxGeometry(2*r,2*r,2*r,12,12,12);const p=g.attributes.position,normal=g.attributes.normal;const v=new T.Vector3();for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i).normalize();normal.setXYZ(i,v.x,v.y,v.z);p.setXYZ(i,v.x*r,v.y*r,v.z*r)}g.clearGroups();g.computeBoundingSphere();return g}
 export class Studio{
@@ -30,7 +31,7 @@ export class Studio{
  }
  light(){const scene=this.scene;scene.add(new T.HemisphereLight('#d9f6ff','#303747',2.2));const key=new T.DirectionalLight('#fff0d7',3.1);key.position.set(-4,10,7);key.castShadow=true;key.shadow.mapSize.set(1024,1024);key.shadow.camera.left=-9;key.shadow.camera.right=9;key.shadow.camera.top=9;key.shadow.camera.bottom=-9;key.shadow.bias=-.0004;scene.add(key);const rim=new T.DirectionalLight('#60c8ff',2.4);rim.position.set(5,6,-5);scene.add(rim);const fill=new T.DirectionalLight('#d7edff',1.2);fill.position.set(6,3,9);scene.add(fill);const edge=new T.DirectionalLight('#fce4bc',1.8);edge.position.set(-7,5,-3);scene.add(edge)}
  build(){const s=this.scene,g=this.sim;const dark=mat('#142532',.72,.28),metal=mat('#8195a4',.83,.21),black=mat('#09121c',.5,.33),gold=mat('#c2a46e',.85,.26),led=new T.MeshStandardMaterial({color:'#54d8d1',emissive:'#31c9c4',emissiveIntensity:1.8,roughness:.3});this.led=led;
- const glass=new T.MeshPhysicalMaterial({color:'#f0fbff',metalness:0,roughness:.065,clearcoat:1,clearcoatRoughness:.04,transmission:1,thickness:.055,ior:1.49,attenuationColor:new T.Color('#c6edf5'),attenuationDistance:7,transparent:false,opacity:1,depthWrite:false,side:T.FrontSide,envMapIntensity:1.35});this.glass=glass;const tubeMat=glass.clone();tubeMat.transmission=0;tubeMat.transparent=true;tubeMat.opacity=.20;tubeMat.side=T.DoubleSide;this.tubeMat=tubeMat;
+ const glass=new T.MeshPhysicalMaterial({color:'#d5e8ef',metalness:0,roughness:.15,clearcoat:.3,clearcoatRoughness:.18,transmission:0,thickness:.055,ior:1.49,transparent:true,opacity:.065,depthWrite:false,side:T.FrontSide,envMapIntensity:.4});this.glass=glass;const tubeMat=glass.clone();tubeMat.transmission=0;tubeMat.transparent=true;tubeMat.opacity=.20;tubeMat.side=T.DoubleSide;this.tubeMat=tubeMat;
  const floor=mesh(new T.PlaneGeometry(100,100),mat('#1a2736',.23,.45),0,-.05,0);floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;s.add(floor);
  const platform=mesh(new T.BoxGeometry(11.65,.24,5.4),dark,.25,.12,0);platform.castShadow=true;platform.receiveShadow=true;s.add(platform);
  s.add(mesh(new T.BoxGeometry(11.5,.035,5.25),metal,.25,.25,0));s.add(mesh(new T.BoxGeometry(11.4,.04,.025),led,.25,.17,2.71));
@@ -81,12 +82,12 @@ export class Studio{
  ballSlot(n){return this.slot(rackIndex(n,this.sim.drawn,this.rackMode))}
  slot(n){const row=Math.floor((n-1)/15),col=(n-1)%15;return V(.68+col*.35,.65+(4-row)*.41,.93)}
  rebuildBalls(){this.releaseFeatured();for(const m of this.objects.values()){this.scene.remove(m);m.material.map.dispose();m.material.dispose()}this.objects.clear();this.ballGeo??=ballGeometry(this.sim.r);
- for(const b of this.sim.balls){const m=mesh(this.ballGeo,new T.MeshPhysicalMaterial({map:this.makeBallTexture(b.n),color:'#e2e4e2',roughness:.60,metalness:0,clearcoat:.06,clearcoatRoughness:.65,specularIntensity:.22,envMapIntensity:.50}));m.castShadow=true;m.receiveShadow=true;this.objects.set(b.n,m);this.scene.add(m)}this.sync()}
+ for(const b of this.sim.balls){const m=mesh(this.ballGeo,ballMaterial(this.makeBallTexture(b.n)));m.castShadow=true;m.receiveShadow=true;this.objects.set(b.n,m);this.scene.add(m)}this.sync()}
  makeBallTexture(n,featured=false){return ballTexture(n,this.style,textureSize(this.quality,featured),Math.min(8,this.renderer.capabilities.getMaxAnisotropy()))}
  featureBall(n){this.releaseFeatured();const m=this.objects.get(n);if(!m)return;const base=m.material.map;m.material.map=this.makeBallTexture(n,true);this.featured={n,base};}
  releaseFeatured(){if(!this.featured)return;const m=this.objects.get(this.featured.n);if(m){m.material.map.dispose();m.material.map=this.featured.base}this.featured=null}
 
- setQuality(q){const previous=this.quality;this.quality=q==='light'?'light':'premium';const premium=this.quality==='premium';this.glass.transmission=premium?1:0;this.glass.transparent=!premium;this.glass.opacity=premium?1:.10;this.glass.needsUpdate=true;this.renderer.shadowMap.enabled=premium;this.resize();if(previous!==this.quality){this.rebuildBalls();if(this.transport&&!this.transport.controller.confirmed)this.featureBall(this.transport.n)}}
+ setQuality(q){const previous=this.quality;this.quality=q==='light'?'light':'premium';const premium=this.quality==='premium';this.glass.transmission=0;this.glass.transparent=true;this.glass.opacity=premium ? .065 : .04;this.glass.needsUpdate=true;this.renderer.shadowMap.enabled=premium;this.resize();if(previous!==this.quality){this.rebuildBalls();if(this.transport&&!this.transport.controller.confirmed)this.featureBall(this.transport.n)}}
  setFlow(on){this.showFlow=!!on;this.flowGroup.visible=this.showFlow}
  setStyle(style){if(style===this.style)return;this.style=style;this.rebuildBalls()}
  resize(){const w=Math.max(1,this.el.clientWidth),h=Math.max(1,this.el.clientHeight);this.camera.aspect=w/h;this.camera.fov=this.follow&&this.transport?cameraFov(w/h,this.transport.controller.name):studioFov(w/h);this.camera.updateProjectionMatrix();this.renderer.setPixelRatio(renderScale(window.devicePixelRatio,w,h,this.quality));this.renderer.setSize(w,h,false)}
@@ -145,6 +146,6 @@ export class Studio{
  this.returning={elapsed:0,moving,duration:2.3+Math.max(0,...moving.map(x=>x.delay))}
  }
  advanceReturn(h){if(!this.returning)return;this.returning.elapsed+=h;if(this.returning.elapsed>=this.returning.duration)this.returning=null}
- sync(){for(const b of this.sim.balls){const m=this.objects.get(b.n);if(!m)continue;if(b.state==='globe'){m.position.set(b.x+offset,b.y,b.z);m.quaternion.set(...b.q)}else if(b.state==='stored'){m.position.copy(this.ballSlot(b.n));m.quaternion.identity()}else if(this.transport&&this.transport.n===b.n){m.position.copy(this.transport.position);m.quaternion.copy(this.transport.rotation)}}if(this.returning){for(const item of this.returning.moving){const m=this.objects.get(item.n);if(!m)continue;const u=Math.max(0,Math.min(1,(this.returning.elapsed-item.delay)/2.3));m.position.copy(item.curve?item.curve.getPointAt(u):item.start.clone().lerp(item.dest,u));m.rotation.set(u*6,u*9,0)}}this.valve.position.x=offset+.57*this.sim.valve;this.sensor.emissiveIntensity=this.sim.open?1.7:(this.transport&&this.transport.controller.phase<=1?3:0);const phase=this.transport?.controller.name;this.routeGroup.visible=phase==='rear_ramp'||phase==='slot_delivery'||phase==='slot_settle';this.exhibitLight.intensity=phase?.startsWith('exhibit_') ? .65 : 0;const highlight=this.cinema.highlight?this.sim.drawn.at(-1):null;const highlightSlot=highlight?rackIndex(highlight,this.sim.drawn,this.rackMode):0;for(let i=0;i<this.rackRings.length;i++){const m=this.rackRings[i].material;const active=highlightSlot===i+1;m.emissive.set(active?'#e7be72':'#000000');m.emissiveIntensity=active?1.3:0}this.led.emissiveIntensity=.65+this.sim.air*1.8;this.glow.intensity=1.5+this.sim.air*5;this.flowGroup.visible=this.showFlow&&this.sim.flow>.015;if(this.flowGroup.visible){const time=this.sim.elapsed*this.sim.flow*.65;for(let i=0;i<this.flowDots.length;i++){const t=(i/this.flowDots.length+time)%1,a=i*2.39996+t*2.5;const y=this.sim.floor+.18+Math.sin(t*Math.PI)*3.15;const rho=Math.min(Math.sqrt(Math.max(0,(this.sim.R-.13)**2-(y-this.sim.cy)**2)),.18+1.35*Math.sin(t*Math.PI)**2);this.flowDots[i].position.set(offset+Math.cos(a)*rho,y,Math.sin(a)*rho)}}}
+ sync(){for(const b of this.sim.balls){const m=this.objects.get(b.n);if(!m)continue;if(b.state==='globe'){m.position.set(b.x+offset,b.y,b.z);m.quaternion.set(...b.q)}else if(b.state==='stored'){m.position.copy(this.ballSlot(b.n));m.quaternion.identity()}else if(this.transport&&this.transport.n===b.n){m.position.copy(this.transport.position);m.quaternion.copy(this.transport.rotation)}}if(this.returning){for(const item of this.returning.moving){const m=this.objects.get(item.n);if(!m)continue;const u=Math.max(0,Math.min(1,(this.returning.elapsed-item.delay)/2.3));m.position.copy(item.curve?item.curve.getPointAt(u):item.start.clone().lerp(item.dest,u));m.rotation.set(u*6,u*9,0)}}this.valve.position.x=offset+.57*this.sim.valve;this.sensor.emissiveIntensity=this.sim.open?1.7:(this.transport&&this.transport.controller.phase<=1?3:0);const phase=this.transport?.controller.name;this.routeGroup.visible=phase==='rear_ramp'||phase==='slot_delivery'||phase==='slot_settle';this.exhibitLight.intensity=phase?.startsWith('exhibit_') ? .4 : 0;const highlight=this.cinema.highlight?this.sim.drawn.at(-1):null;const highlightSlot=highlight?rackIndex(highlight,this.sim.drawn,this.rackMode):0;for(let i=0;i<this.rackRings.length;i++){const m=this.rackRings[i].material;const active=highlightSlot===i+1;m.emissive.set(active?'#e7be72':'#000000');m.emissiveIntensity=active?1.3:0}this.led.emissiveIntensity=.65+this.sim.air*1.8;this.glow.intensity=1.5+this.sim.air*5;this.flowGroup.visible=this.showFlow&&this.sim.flow>.015;if(this.flowGroup.visible){const time=this.sim.elapsed*this.sim.flow*.65;for(let i=0;i<this.flowDots.length;i++){const t=(i/this.flowDots.length+time)%1,a=i*2.39996+t*2.5;const y=this.sim.floor+.18+Math.sin(t*Math.PI)*3.15;const rho=Math.min(Math.sqrt(Math.max(0,(this.sim.R-.13)**2-(y-this.sim.cy)**2)),.18+1.35*Math.sin(t*Math.PI)**2);this.flowDots[i].position.set(offset+Math.cos(a)*rho,y,Math.sin(a)*rho)}}}
  render(){this.sync();if(this.orbit.enabled)this.orbit.update();this.renderer.render(this.scene,this.camera)}
 }
