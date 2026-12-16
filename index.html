@@ -18,12 +18,12 @@
   <p id="message" class="message" aria-live="polite">Ligue o motor para começar a mistura.</p>
  </section>
  <aside class="console">
- <div class="section-title"><div><small>CONTROLE DO OPERADOR</small><h2>Laboratório</h2></div><span class="tiny">V1.0</span></div>
- <div id="settings"></div>
+ <div class="section-title"><div><small>CONTROLE DO OPERADOR</small><h2>Laboratório</h2></div><span class="tiny">V1.1</span></div>
+ <div class="air-telemetry"><div><span>FLUXO EFETIVO</span><strong id="flowReading">0%</strong></div><meter id="flowMeter" min="0" max="100" value="0"></meter><div><span>VELOCIDADE MÉDIA VIRTUAL</span><strong id="motionReading">0.0</strong></div></div><div id="settings"></div>
  <details><summary>Física avançada</summary><div id="advanced"></div></details>
  <label class="select-label">Acabamento das bolas<select id="finish"><option value="classic">Brancas · clássico</option><option value="color">Coloridas · por letra</option></select></label>
  <label class="select-label">Intervalo automático (s)<input id="interval" type="number" min="1.5" max="60" step=".5" value="4"></label>
- <label class="check"><input id="voice" type="checkbox"> Locução dos números</label>
+ <label class="select-label">Qualidade 3D<select id="quality"><option value="premium">Premium · acrílico refrativo</option><option value="light">Leve · dispositivos modestos</option></select></label><label class="check"><input id="showFlow" type="checkbox"> Visualizar fluxo de ar (esquemático)</label><label class="check"><input id="voice" type="checkbox"> Locução dos números</label>
  <div class="config-actions"><button id="save">Exportar JSON</button><button id="load">Importar JSON</button><input id="file" type="file" accept=".json,application/json" hidden><button id="defaults">Restaurar ajustes</button></div>
  <p class="muted">A física é ajustável antes do primeiro sorteio. Após o início, os parâmetros ficam bloqueados até reiniciar a sessão.</p>
  </aside>
