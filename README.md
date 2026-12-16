@@ -1,4 +1,4 @@
-# Globo Sorteio — Signature 75
+# Globo Sorteio — Signature 75 · V1.1
 
 Simulador experimental de uma máquina pneumática de bingo, com renderização 3D real, 75 bolas numeradas e uma sequência de captura, transporte e conferência.
 
@@ -46,7 +46,7 @@ A API não é um protocolo de segurança nem possui integração de rede nesta v
 npm test
 ```
 
-Os cinco cenários de teste cobrem: 75 identificadores únicos; correspondência B/I/N/G/O; válvula fechada; três sessões completas de 75 capturas sem repetição; recusa de captura concorrente; reset e timeout sem resultado fictício. A lógica foi executada em ambiente JavaScript durante o desenvolvimento. A renderização WebGL, desempenho no celular e áudio de locução dependem de homologação em navegador.
+Os onze cenários de teste cobrem: 75 identificadores únicos; correspondência B/I/N/G/O; válvula fechada; cinco sessões completas de 75 capturas sem repetição (375 capturas); recusa de captura concorrente; reset, timeout sem resultado fictício, aceleração e desaceleração, compensação da carga, sucção zero, contenção e rotação normalizada. A lógica foi executada em ambiente JavaScript durante o desenvolvimento. A renderização WebGL, desempenho no celular e áudio de locução dependem de homologação em navegador.
 
 A física é uma aproximação pneumática, não CFD. O sorteio por captura física **não é certificado nem demonstrado estatisticamente uniforme**. Não utilizar para sorteios oficiais ou com apostas/prêmios sem auditoria adequada. A primeira versão usa motor de esferas próprio em vez de Rapier, para manter a física independente e testável. Diâmetros do globo e bolas são fixos nesta versão; os parâmetros físicos são configuráveis. A locução depende das vozes instaladas no navegador.
 
@@ -55,3 +55,11 @@ A física é uma aproximação pneumática, não CFD. O sorteio por captura fís
 - Homologar qualidade visual, transparência, câmera, tempo de transporte e desempenho em desktop/celular.
 - Acrescentar áudio pneumático e impactos, modelos adicionais de rampa, ajustes de dimensões e iluminação.
 - Executar testes estatísticos de distribuição, calibrar a física e integrar ao Bingo Online.
+
+## Novidades V1.1 — etapas 02 e 03
+
+- Acrílico com transmissão, índice de refração 1,49 e espessura óptica aproximada; acabamento polido, iluminação de recorte e detalhes metálicos. A opção **Leve** substitui a refração por transparência simples, reduz a resolução e desliga sombras.
+- Campo pneumático pulsante, intensidade de circulação lateral ajustável e compensação do fluxo (redução gradual de até 32% multiplicada pela regulagem de compensação quando o globo esvazia). Arranque e parada progressivos.
+- Telemetria de fluxo efetivo e velocidade média virtual; partículas opcionais ilustram o fluxo, sem representar moléculas ou resolver dinâmica de fluidos.
+- Configurações V1 anteriores continuam sendo importadas; os novos campos recebem valores padrão. O transporte guiado e a API de integração foram preservados.
+- Homologação visual real em WebGL e desempenho móvel ainda pendentes; o motor é experimental e os testes de captura não certificam imparcialidade estatística.
