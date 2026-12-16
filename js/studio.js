@@ -4,18 +4,28 @@ import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {letter} from './physics.js';
 import {rackIndex} from './transport.js';
 import {Presentation,normalizeCinema,rackDistance} from './cinema.js';
+import {ballColor,textureSize,renderScale,exhibitDistance,studioFov,cameraFov} from './visual.js';
 export const colors=['#3689ec','#e85e62','#4ac995','#e5b85c','#a78be9'];
 const V=(x,y,z)=>new T.Vector3(x,y,z);
 const offset=-2.7;
 const mat=(color,metalness=.15,roughness=.36)=>new T.MeshStandardMaterial({color,metalness,roughness});
 function mesh(geo,material,x=0,y=0,z=0){const m=new T.Mesh(geo,material);m.position.set(x,y,z);return m}
 function label(text,w,h,color='#b4e9ec',size=48){const c=document.createElement('canvas');c.width=512;c.height=128;const ctx=c.getContext('2d');ctx.clearRect(0,0,512,128);ctx.fillStyle=color;ctx.font='700 '+size+'px Arial';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(text,256,64);const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;const m=mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false}));return m}
-function ballTexture(n,style){const c=document.createElement('canvas');c.width=c.height=256;const ctx=c.getContext('2d');const color=colors[Math.floor((n-1)/15)];ctx.fillStyle=style==='color'?color:'#f4f5ee';ctx.fillRect(0,0,256,256);ctx.fillStyle='#fffdf6';ctx.beginPath();ctx.arc(128,128,119,0,Math.PI*2);ctx.fill();ctx.strokeStyle=style==='color'?'#e9f3f6':color;ctx.lineWidth=3;ctx.stroke();ctx.fillStyle='#122332';ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='900 70px Arial';ctx.fillText(letter(n),128,65);ctx.font='900 126px Arial';ctx.fillText(String(n).padStart(2,'0'),128,157);const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4;return tex}
+function ballTexture(n,style,size=512,anisotropy=4){
+ const c=document.createElement('canvas');c.width=c.height=size;const ctx=c.getContext('2d');ctx.scale(size/256,size/256);
+ ctx.fillStyle=ballColor(n,style);ctx.fillRect(0,0,256,256);
+ // Six discrete white discs, separated by the colored spherical surface.
+ ctx.fillStyle='#f1f2ed';ctx.beginPath();ctx.arc(128,128,96,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle='#101820';ctx.textAlign='center';ctx.textBaseline='alphabetic';
+ ctx.font='900 63px Arial';ctx.fillText(letter(n),128,105,90);
+ ctx.font='900 125px Arial';ctx.fillText(String(n).padStart(2,'0'),128,188,150);
+ const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=anisotropy;return tex
+}
 function ballGeometry(r){const g=new T.BoxGeometry(2*r,2*r,2*r,12,12,12);const p=g.attributes.position,normal=g.attributes.normal;const v=new T.Vector3();for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i).normalize();normal.setXYZ(i,v.x,v.y,v.z);p.setXYZ(i,v.x*r,v.y*r,v.z*r)}g.clearGroups();g.computeBoundingSphere();return g}
 export class Studio{
- constructor(el,sim){this.el=el;this.sim=sim;this.scene=new T.Scene();this.scene.background=new T.Color('#0e1825');this.scene.fog=new T.Fog('#0e1825',23,42);this.camera=new T.PerspectiveCamera(39,1,.1,80);this.renderer=new T.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance'});this.renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));this.renderer.outputColorSpace=T.SRGBColorSpace;this.renderer.toneMapping=T.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1.12;this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=T.PCFSoftShadowMap;el.prepend(this.renderer.domElement);
+ constructor(el,sim){this.el=el;this.sim=sim;this.scene=new T.Scene();this.scene.background=new T.Color('#0e1825');this.scene.fog=new T.Fog('#0e1825',23,42);this.camera=new T.PerspectiveCamera(39,1,.1,80);this.renderer=new T.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance'});this.renderer.setPixelRatio(1);this.renderer.outputColorSpace=T.SRGBColorSpace;this.renderer.toneMapping=T.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1.12;this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=T.PCFSoftShadowMap;el.prepend(this.renderer.domElement);
  const pmrem=new T.PMREMGenerator(this.renderer),room=new RoomEnvironment();this.env=pmrem.fromScene(room,.06);this.scene.environment=this.env.texture;room.dispose();pmrem.dispose();
- this.orbit=new OrbitControls(this.camera,this.renderer.domElement);this.orbit.enableDamping=true;this.orbit.minDistance=1.2;this.orbit.maxDistance=29;this.orbit.maxPolarAngle=Math.PI*.48;this.orbit.target.set(.4,2.75,0);this.follow=false;this.transport=null;this.style='classic';this.objects=new Map();
+ this.orbit=new OrbitControls(this.camera,this.renderer.domElement);this.orbit.enableDamping=true;this.orbit.minDistance=1.2;this.orbit.maxDistance=29;this.orbit.maxPolarAngle=Math.PI*.48;this.orbit.target.set(.4,2.75,0);this.follow=false;this.transport=null;this.style='color';this.objects=new Map();
  this.rackMode='number';this.cinema=normalizeCinema();this.hold=5;this.returning=null;this.quality='premium';this.showFlow=false;this.light();this.build();this.setCamera('studio');this.resizeObserver=new ResizeObserver(()=>this.resize());this.resizeObserver.observe(el);this.resize();this.rebuildBalls();
  }
  light(){const scene=this.scene;scene.add(new T.HemisphereLight('#d9f6ff','#303747',2.2));const key=new T.DirectionalLight('#fff0d7',3.1);key.position.set(-4,10,7);key.castShadow=true;key.shadow.mapSize.set(1024,1024);key.shadow.camera.left=-9;key.shadow.camera.right=9;key.shadow.camera.top=9;key.shadow.camera.bottom=-9;key.shadow.bias=-.0004;scene.add(key);const rim=new T.DirectionalLight('#60c8ff',2.4);rim.position.set(5,6,-5);scene.add(rim);const fill=new T.DirectionalLight('#d7edff',1.2);fill.position.set(6,3,9);scene.add(fill);const edge=new T.DirectionalLight('#fce4bc',1.8);edge.position.set(-7,5,-3);scene.add(edge)}
@@ -43,7 +53,7 @@ export class Studio{
  const collar=mesh(new T.CylinderGeometry(.34,.34,.12,64),metal,offset,5.25,0);s.add(collar);
  this.lift=new T.CatmullRomCurve3([V(offset,g.mouth,0),V(offset,4.35,0),V(offset,5.18,0),V(offset+.25,5.50,0),V(offset+.65,5.55,0)]);
  this.ramp=new T.CatmullRomCurve3([V(offset+.65,5.55,0),V(.3,5.15,0),V(3.85,4.65,0),V(4.22,4.43,0),V(4.05,4.15,.08),V(1.03,3.65,.15),V(.80,3.43,.25),V(1.15,3.17,.55),V(2.92,2.82,1.22)]);
- const pipe=(curve)=>{const p=mesh(new T.TubeGeometry(curve,100,.237,24,false),tubeMat);p.renderOrder=8;s.add(p);for(let i=0;i<=1;i+=.2){const q=curve.getPointAt(Math.min(i,1)),d=curve.getTangentAt(Math.min(i,1));const r=mesh(new T.TorusGeometry(.242,.017,8,32),metal,q.x,q.y,q.z);r.quaternion.setFromUnitVectors(V(0,0,1),d);s.add(r)}};pipe(this.lift);pipe(this.ramp);
+ const pipe=(curve,openEnd=false)=>{const end=openEnd?Math.max(.9,1-.32/curve.getLength()):1;const shown=openEnd?new T.CatmullRomCurve3(Array.from({length:81},(_,i)=>curve.getPointAt(i/80*end))):curve;const p=mesh(new T.TubeGeometry(shown,100,.237,24,false),tubeMat);p.renderOrder=8;s.add(p);for(let i=0;i<=(openEnd ? .81 : 1.001);i+=.2){const q=curve.getPointAt(Math.min(i,1)),d=curve.getTangentAt(Math.min(i,1));const r=mesh(new T.TorusGeometry(.242,.017,8,32),metal,q.x,q.y,q.z);r.quaternion.setFromUnitVectors(V(0,0,1),d);s.add(r)}};pipe(this.lift);pipe(this.ramp,true);
  // Bracket legs behind the tube.
  for(const [x,y,z] of [[4.2,4.45,-.45],[.82,3.6,-.45]]){s.add(mesh(new T.CylinderGeometry(.045,.065,y-.4,16),dark,x,(y+.4)/2,z));s.add(mesh(new T.BoxGeometry(.5,.08,.52),metal,x,.34,z));s.add(mesh(new T.BoxGeometry(.08,.08,.55),metal,x,y,z+.22))}
  // Open rack frame with individual rear-entry apertures, rather than solid backing.
@@ -70,26 +80,30 @@ export class Studio{
  setRackMode(mode){this.rackMode=mode==='order'?'order':'number';for(const [letter,ordinal] of this.rowLabels){letter.visible=this.rackMode==='number';ordinal.visible=!letter.visible}for(let i=0;i<75;i++)this.rackRings[i].material.color.set(this.rackMode==='order'?'#8195a4':colors[Math.floor(i/15)])}
  ballSlot(n){return this.slot(rackIndex(n,this.sim.drawn,this.rackMode))}
  slot(n){const row=Math.floor((n-1)/15),col=(n-1)%15;return V(.68+col*.35,.65+(4-row)*.41,.93)}
- rebuildBalls(){for(const m of this.objects.values()){this.scene.remove(m);m.material.map.dispose();m.material.dispose()}this.objects.clear();this.ballGeo??=ballGeometry(this.sim.r);
- for(const b of this.sim.balls){const m=mesh(this.ballGeo,new T.MeshPhysicalMaterial({map:ballTexture(b.n,this.style),roughness:.25,metalness:0,clearcoat:.42,clearcoatRoughness:.20}));m.castShadow=true;m.receiveShadow=true;this.objects.set(b.n,m);this.scene.add(m)}this.sync()}
- setQuality(q){this.quality=q==='light'?'light':'premium';const premium=this.quality==='premium';this.glass.transmission=premium?1:0;this.glass.transparent=!premium;this.glass.opacity=premium?1:.10;this.glass.needsUpdate=true;this.renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,premium?1.5:1));this.renderer.shadowMap.enabled=premium;this.resize()}
+ rebuildBalls(){this.releaseFeatured();for(const m of this.objects.values()){this.scene.remove(m);m.material.map.dispose();m.material.dispose()}this.objects.clear();this.ballGeo??=ballGeometry(this.sim.r);
+ for(const b of this.sim.balls){const m=mesh(this.ballGeo,new T.MeshPhysicalMaterial({map:this.makeBallTexture(b.n),color:'#e2e4e2',roughness:.60,metalness:0,clearcoat:.06,clearcoatRoughness:.65,specularIntensity:.22,envMapIntensity:.50}));m.castShadow=true;m.receiveShadow=true;this.objects.set(b.n,m);this.scene.add(m)}this.sync()}
+ makeBallTexture(n,featured=false){return ballTexture(n,this.style,textureSize(this.quality,featured),Math.min(8,this.renderer.capabilities.getMaxAnisotropy()))}
+ featureBall(n){this.releaseFeatured();const m=this.objects.get(n);if(!m)return;const base=m.material.map;m.material.map=this.makeBallTexture(n,true);this.featured={n,base};}
+ releaseFeatured(){if(!this.featured)return;const m=this.objects.get(this.featured.n);if(m){m.material.map.dispose();m.material.map=this.featured.base}this.featured=null}
+
+ setQuality(q){const previous=this.quality;this.quality=q==='light'?'light':'premium';const premium=this.quality==='premium';this.glass.transmission=premium?1:0;this.glass.transparent=!premium;this.glass.opacity=premium?1:.10;this.glass.needsUpdate=true;this.renderer.shadowMap.enabled=premium;this.resize();if(previous!==this.quality){this.rebuildBalls();if(this.transport&&!this.transport.controller.confirmed)this.featureBall(this.transport.n)}}
  setFlow(on){this.showFlow=!!on;this.flowGroup.visible=this.showFlow}
  setStyle(style){if(style===this.style)return;this.style=style;this.rebuildBalls()}
- resize(){const w=Math.max(1,this.el.clientWidth),h=Math.max(1,this.el.clientHeight);this.camera.aspect=w/h;this.camera.fov=w/h<1?Math.min(78,Math.max(53,2*Math.atan(Math.tan(39*Math.PI/360)/(w/h))*180/Math.PI)):39;this.camera.updateProjectionMatrix();this.renderer.setSize(w,h,false)}
- setCamera(mode){this.follow=false;this.cinema.enabled=false;this.orbit.enabled=true;const views={studio:[7.5,5.9,17.7],front:[.5,4.5,19.5],top:[.4,16,7]};this.camera.position.set(...(views[mode]||views.studio));this.orbit.target.set(.4,2.75,0);this.orbit.update()}
+ resize(){const w=Math.max(1,this.el.clientWidth),h=Math.max(1,this.el.clientHeight);this.camera.aspect=w/h;this.camera.fov=this.follow&&this.transport?cameraFov(w/h,this.transport.controller.name):studioFov(w/h);this.camera.updateProjectionMatrix();this.renderer.setPixelRatio(renderScale(window.devicePixelRatio,w,h,this.quality));this.renderer.setSize(w,h,false)}
+ setCamera(mode){this.follow=false;this.cinema.enabled=false;this.orbit.enabled=true;this.camera.fov=studioFov(this.camera.aspect);this.camera.updateProjectionMatrix();const views={studio:[7.5,5.9,17.7],front:[.5,4.5,19.5],top:[.4,16,7]};this.camera.position.set(...(views[mode]||views.studio));this.orbit.target.set(.4,2.75,0);this.orbit.update()}
  setCinema(options){this.cinema={...options};this.follow=!!options.enabled;this.hold=options.hold}
  clearRoute(){for(const m of [...this.routeGroup.children]){this.routeGroup.remove(m);m.geometry.dispose()} }
- clearPresentation(){this.transport=null;this.clearRoute();this.orbit.enabled=true;this.cameraPose=null}
+ clearPresentation(){this.releaseFeatured();this.transport=null;this.clearRoute();this.orbit.enabled=true;this.cameraPose=null}
  startTransport(b){
-  this.clearRoute();const start=V(b.x+offset,b.y,b.z),entry=this.lift.getPointAt(0),approach=new T.CatmullRomCurve3([start,start.clone().lerp(entry,.6),entry.clone()]),slot=this.ballSlot(b.n),end=this.ramp.getPointAt(1);
+  this.clearRoute();this.featureBall(b.n);const start=V(b.x+offset,b.y,b.z),entry=this.lift.getPointAt(0),approach=new T.CatmullRomCurve3([start,start.clone().lerp(entry,.6),entry.clone()]),slot=this.ballSlot(b.n),end=this.ramp.getPointAt(1);
   // Shared top manifold then selected column behind the open rack; rear-to-front socket entry.
   const rear=new T.CatmullRomCurve3([end,V(end.x,2.80,.40),V(end.x,2.94,-.78),V((end.x+slot.x)/2,2.93,-.78),V(slot.x,2.91,-.78),V(slot.x,Math.max(slot.y+.23,2.65),-.78),V(slot.x,slot.y,-.78)]);
   const delivery=new T.CatmullRomCurve3([V(slot.x,slot.y,-.78),V(slot.x,slot.y,-.22),V(slot.x,slot.y,.42),slot]);
   for(const curve of [rear,delivery]){const p=mesh(new T.TubeGeometry(curve,80,.204,16,false),this.rearActiveMaterial);p.renderOrder=8;this.routeGroup.add(p)}
-  this.diverter.position.x=slot.x;
+  this.routeGroup.visible=false;this.diverter.position.x=slot.x;
   const curves={entry:approach,lift:this.lift,front_ramp:this.ramp,rear_ramp:rear,slot_delivery:delivery};
   const controller=new Presentation(Object.fromEntries(Object.entries(curves).map(([k,v])=>[k,v.getLength()])),this.cinema,this.sim.settings);
-  this.transport={n:b.n,curves,controller,position:start,rotation:new T.Quaternion(...b.q),home:{position:this.camera.position.clone(),target:this.orbit.target.clone()},cameraFrom:null,phase:null};
+  this.transport={n:b.n,curves,controller,position:start,rotation:new T.Quaternion(...b.q),home:{position:this.camera.position.clone(),target:this.orbit.target.clone(),fov:this.camera.fov},cameraFrom:null,phase:null};
  }
  advance(h){
   const tr=this.transport;if(!tr)return false;const ctl=tr.controller,name=ctl.name,curve=tr.curves[name];
@@ -99,7 +113,7 @@ export class Studio{
   if(name==='exhibit_approach'||name==='exhibit_hold'){const direction=V(.45,.22,1).normalize();const q=new T.Quaternion().setFromUnitVectors(V(0,0,1),direction);tr.rotation.slerp(q,1-Math.exp(-h*10))}
   if(name==='slot_settle')tr.rotation.slerp(new T.Quaternion(),1-Math.exp(-h*12));
   if(name==='rear_ramp'||name==='slot_delivery')this.shuttle.position.x=tr.position.x;
-  if(confirm){this.sim.finish();this.clearRoute()}
+  if(confirm){this.sim.finish();this.clearRoute();this.releaseFeatured()}
   this.directCamera(h,tr);
   if(ctl.done){this.clearPresentation();return true}return false
  }
@@ -108,13 +122,13 @@ export class Studio{
   if(!this.follow){this.orbit.enabled=true;return}
   const exhibit=name==='exhibit_approach'||name==='exhibit_hold',rack=name==='rack_approach'||name==='rack_showcase',rear=name==='rear_ramp'||name==='slot_delivery'||name==='slot_settle',returning=name==='return_home'||name==='ready';
   if((exhibit&&!o.exhibit)||(rack&&!o.rack)||(rear&&!o.rear)||(returning&&!o.returnHome)||(!exhibit&&!rack&&!rear&&!returning&&!o.capture)){this.orbit.enabled=true;return}
-  this.orbit.enabled=false;let target=tr.position.clone(),dest;
-  if(exhibit){target=this.exhibitPoint.clone();dest=target.clone().add(V(.45,.22,1).normalize().multiplyScalar(Math.max(1.45,rackDistance(.95,.75,this.camera.aspect,this.camera.fov,1.05))))}
-  else if(rack){target=V(2.97,1.50,.93);dest=target.clone().add(V(0,.0,rackDistance(5.95,2.55,this.camera.aspect,this.camera.fov)))}
+  this.orbit.enabled=false;const desiredFov=returning?tr.home.fov:cameraFov(this.camera.aspect,name);let target=tr.position.clone(),dest;
+  if(exhibit){target=this.exhibitPoint.clone();dest=target.clone().add(V(.45,.22,1).normalize().multiplyScalar(exhibitDistance(this.camera.aspect,desiredFov)))}
+  else if(rack){target=V(2.97,1.50,.93);dest=target.clone().add(V(0,.0,rackDistance(5.86,2.44,this.camera.aspect,desiredFov,1.045)))}
   else if(returning){target=tr.home.target.clone();dest=tr.home.position.clone()}
   else if(rear){dest=target.clone().add(V(3.4,2.2,-5.4));dest.y=Math.max(dest.y,3.6)}
   else {const scale=name==='front_ramp'?1-.45*ctl.progress:1;dest=target.clone().add(V(2.4*scale,1.6*scale,5.9*scale))}
-  if(tr.phase!==name){tr.phase=name;tr.cameraFrom={position:this.camera.position.clone(),target:this.orbit.target.clone()};tr.cameraTime=0}
+  if(tr.phase!==name){tr.phase=name;tr.cameraFrom={position:this.camera.position.clone(),target:this.orbit.target.clone(),fov:this.camera.fov};tr.cameraTime=0}
   tr.cameraTime+=h;
   if(name==='rear_ramp'&&tr.cameraTime<o.transition*1.6){const u=Math.min(1,tr.cameraTime/(o.transition*1.6)),k=u*u*(3-2*u),from=tr.cameraFrom;this.camera.position.copy(from.position).lerp(dest,k);this.camera.position.y+=Math.sin(Math.PI*u)*Math.max(0,8-(from.position.y+dest.y)/2);this.orbit.target.copy(from.target).lerp(target,k)}
   else if(name==='exhibit_approach'||name==='rack_approach'||name==='return_home'||name==='ready'){
@@ -124,13 +138,13 @@ export class Studio{
    if(from.position.z*dest.z<0)this.camera.position.y+=Math.sin(Math.PI*u)*Math.max(0,7.0-(from.position.y+dest.y)/2)
   }else if(exhibit||rack){this.camera.position.copy(dest);this.orbit.target.copy(target)}
   else {const k=1-Math.exp(-h*3.8);const next=this.camera.position.clone().lerp(dest,k);if(this.camera.position.z*dest.z<0&&Math.abs(next.z)<3){next.y=Math.max(next.y,6.3)}this.camera.position.copy(next);this.orbit.target.lerp(target,k)}
-  this.camera.lookAt(this.orbit.target);
+  const transition=name==='exhibit_approach'||name==='rack_approach'||name==='return_home';const u=ctl.progress;this.camera.fov=transition?T.MathUtils.lerp(tr.cameraFrom.fov,desiredFov,u*u*(3-2*u)):exhibit||rack||name==='ready'?desiredFov:T.MathUtils.lerp(this.camera.fov,desiredFov,1-Math.exp(-h*4));this.camera.updateProjectionMatrix();this.camera.lookAt(this.orbit.target);
  }
  beginReturn(outside){
  const moving=[];for(const b of this.sim.balls){const m=this.objects.get(b.n),dest=V(b.x+offset,b.y,b.z);if(m){const start=m.position.clone(),needs=outside.has(b.n);const curve=needs?new T.CatmullRomCurve3([start,start.clone().add(V(0,.25,-.5)),V(.15,2.9,-1.7),V(offset,4.8,-.9),dest]):null;moving.push({n:b.n,start,dest,curve,delay:curve?(moving.filter(x=>x.curve).length)*.035:0})}}
  this.returning={elapsed:0,moving,duration:2.3+Math.max(0,...moving.map(x=>x.delay))}
  }
  advanceReturn(h){if(!this.returning)return;this.returning.elapsed+=h;if(this.returning.elapsed>=this.returning.duration)this.returning=null}
- sync(){for(const b of this.sim.balls){const m=this.objects.get(b.n);if(!m)continue;if(b.state==='globe'){m.position.set(b.x+offset,b.y,b.z);m.quaternion.set(...b.q)}else if(b.state==='stored'){m.position.copy(this.ballSlot(b.n));m.quaternion.identity()}else if(this.transport&&this.transport.n===b.n){m.position.copy(this.transport.position);m.quaternion.copy(this.transport.rotation)}}if(this.returning){for(const item of this.returning.moving){const m=this.objects.get(item.n);if(!m)continue;const u=Math.max(0,Math.min(1,(this.returning.elapsed-item.delay)/2.3));m.position.copy(item.curve?item.curve.getPointAt(u):item.start.clone().lerp(item.dest,u));m.rotation.set(u*6,u*9,0)}}this.valve.position.x=offset+.57*this.sim.valve;this.sensor.emissiveIntensity=this.sim.open?1.7:(this.transport&&this.transport.controller.phase<=1?3:0);this.exhibitLight.intensity=this.transport?.controller.name?.startsWith('exhibit_')?7:0;const highlight=this.cinema.highlight?this.sim.drawn.at(-1):null;const highlightSlot=highlight?rackIndex(highlight,this.sim.drawn,this.rackMode):0;for(let i=0;i<this.rackRings.length;i++){const m=this.rackRings[i].material;const active=highlightSlot===i+1;m.emissive.set(active?'#e7be72':'#000000');m.emissiveIntensity=active?1.3:0}this.led.emissiveIntensity=.65+this.sim.air*1.8;this.glow.intensity=1.5+this.sim.air*5;this.flowGroup.visible=this.showFlow&&this.sim.flow>.015;if(this.flowGroup.visible){const time=this.sim.elapsed*this.sim.flow*.65;for(let i=0;i<this.flowDots.length;i++){const t=(i/this.flowDots.length+time)%1,a=i*2.39996+t*2.5;const y=this.sim.floor+.18+Math.sin(t*Math.PI)*3.15;const rho=Math.min(Math.sqrt(Math.max(0,(this.sim.R-.13)**2-(y-this.sim.cy)**2)),.18+1.35*Math.sin(t*Math.PI)**2);this.flowDots[i].position.set(offset+Math.cos(a)*rho,y,Math.sin(a)*rho)}}}
+ sync(){for(const b of this.sim.balls){const m=this.objects.get(b.n);if(!m)continue;if(b.state==='globe'){m.position.set(b.x+offset,b.y,b.z);m.quaternion.set(...b.q)}else if(b.state==='stored'){m.position.copy(this.ballSlot(b.n));m.quaternion.identity()}else if(this.transport&&this.transport.n===b.n){m.position.copy(this.transport.position);m.quaternion.copy(this.transport.rotation)}}if(this.returning){for(const item of this.returning.moving){const m=this.objects.get(item.n);if(!m)continue;const u=Math.max(0,Math.min(1,(this.returning.elapsed-item.delay)/2.3));m.position.copy(item.curve?item.curve.getPointAt(u):item.start.clone().lerp(item.dest,u));m.rotation.set(u*6,u*9,0)}}this.valve.position.x=offset+.57*this.sim.valve;this.sensor.emissiveIntensity=this.sim.open?1.7:(this.transport&&this.transport.controller.phase<=1?3:0);const phase=this.transport?.controller.name;this.routeGroup.visible=phase==='rear_ramp'||phase==='slot_delivery'||phase==='slot_settle';this.exhibitLight.intensity=phase?.startsWith('exhibit_') ? .65 : 0;const highlight=this.cinema.highlight?this.sim.drawn.at(-1):null;const highlightSlot=highlight?rackIndex(highlight,this.sim.drawn,this.rackMode):0;for(let i=0;i<this.rackRings.length;i++){const m=this.rackRings[i].material;const active=highlightSlot===i+1;m.emissive.set(active?'#e7be72':'#000000');m.emissiveIntensity=active?1.3:0}this.led.emissiveIntensity=.65+this.sim.air*1.8;this.glow.intensity=1.5+this.sim.air*5;this.flowGroup.visible=this.showFlow&&this.sim.flow>.015;if(this.flowGroup.visible){const time=this.sim.elapsed*this.sim.flow*.65;for(let i=0;i<this.flowDots.length;i++){const t=(i/this.flowDots.length+time)%1,a=i*2.39996+t*2.5;const y=this.sim.floor+.18+Math.sin(t*Math.PI)*3.15;const rho=Math.min(Math.sqrt(Math.max(0,(this.sim.R-.13)**2-(y-this.sim.cy)**2)),.18+1.35*Math.sin(t*Math.PI)**2);this.flowDots[i].position.set(offset+Math.cos(a)*rho,y,Math.sin(a)*rho)}}}
  render(){this.sync();if(this.orbit.enabled)this.orbit.update();this.renderer.render(this.scene,this.camera)}
 }
