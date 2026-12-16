@@ -79,3 +79,11 @@ A física é uma aproximação pneumática, não CFD. O sorteio por captura fís
 - Rack aberto com trilhos traseiros, direcionador e tubo transparente ativo para a coluna/casa selecionada. Percurso guiado com velocidades dependentes da inclinação, curvatura e atrito, não física livre de colisão em tubos. As etapas motorizadas têm velocidade mínima para evitar travamento.
 - Câmera com aproximação, acompanhamento traseiro e enquadramento frontal adaptado à proporção da tela. Passagem elevada entre frente e traseira reduz risco de interseção; não há detector de colisão da câmera. Opções cinematográficas persistidas e exportáveis em JSON; arquivos antigos adotam os novos padrões de 5 s (o antigo hold isolado é substituído). Desativar acompanhamento mantém os tempos de apresentação.
 - 23 cenários automatizados, incluindo 75 capturas com o controlador novo, cinco sessões de regressão física, tempos, bloqueios, reset e enquadramento matemático. Testes de lógica não constituem homologação visual. O ambiente de execução não conseguiu resolver DNS para obter os módulos WebGL externos; confirmar aparência, encaixe, desempenho e câmera no navegador real.
+
+## V1.2.2 — Legibilidade das bolas e câmera
+
+- Seis discos brancos separados pela cor do grupo, com dois acabamentos (intenso e suave); configurações antigas são preservadas, mas o antigo estilo branco agora usa cores suaves.
+- Material menos especular, iluminação do expositor reduzida e retirada do aro frontal da saída da rampa.
+- Texturas de 512 px no Premium, 256 px no Leve e 1024 px apenas na bola em trânsito; resolução de renderização adaptativa até DPR 2 no Premium.
+- Campo de visão de 24 graus no expositor e 30 graus no rack, com enquadramento adaptado ao formato da tela e transições suaves.
+- Física, captura, histórico, integração e tempos cinematográficos preservados. 27 testes de lógica; homologação visual WebGL em dispositivos reais ainda necessária.
