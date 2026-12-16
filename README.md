@@ -1,4 +1,4 @@
-# Globo Sorteio — Signature 75 · V1.2
+# Globo Sorteio — Signature 75 · V1.2.1
 
 Simulador experimental de uma máquina pneumática de bingo, com renderização 3D real, 75 bolas numeradas e uma sequência de captura, transporte e conferência.
 
@@ -13,7 +13,7 @@ Simulador experimental de uma máquina pneumática de bingo, com renderização 
 1. Ligue o motor e aguarde a mistura inicial (1,5 s).
 2. Acione **Sortear bola** ou **Automático**. A válvula abre; a primeira bola a cruzar a região de captura segue pelo tubo. Nenhum número é escolhido previamente.
 3. A captura bloqueia imediatamente outra bola; a válvula fecha progressivamente. O número é confirmado somente quando a bola chega ao seu lugar no rack de conferência.
-4. O modo automático aguarda o intervalo definido após a confirmação. Duas tentativas de reforço de sucção ocorrem aos 7 e 14 s; uma tentativa que não captura em 22 s interrompe o automático sem inventar um resultado.
+4. O modo automático aguarda a apresentação cinematográfica inteira e, depois, o intervalo definido. Duas tentativas de reforço de sucção ocorrem aos 7 e 14 s; uma tentativa que não captura em 22 s interrompe o automático sem inventar um resultado.
 5. Use as câmeras de estúdio, frontal, superior ou de acompanhamento; também é possível arrastar para orbitar e usar zoom.
 6. Ajuste a física antes do primeiro sorteio. Importe/exporte configurações JSON e exporte o histórico. Reiniciar retorna as 75 bolas ao globo.
 
@@ -46,7 +46,7 @@ A API não é um protocolo de segurança nem possui integração de rede nesta v
 npm test
 ```
 
-Os dezesseis cenários de teste cobrem: 75 identificadores únicos; correspondência B/I/N/G/O; válvula fechada; cinco sessões completas de 75 capturas sem repetição (375 capturas); recusa de captura concorrente; reset, timeout sem resultado fictício, aceleração e desaceleração, compensação da carga, sucção zero, contenção e rotação normalizada. A lógica foi executada em ambiente JavaScript durante o desenvolvimento. A renderização WebGL, desempenho no celular e áudio de locução dependem de homologação em navegador.
+Os cenários de regressão física cobrem: 75 identificadores únicos; correspondência B/I/N/G/O; válvula fechada; cinco sessões completas de 75 capturas sem repetição (375 capturas); recusa de captura concorrente; reset, timeout sem resultado fictício, aceleração e desaceleração, compensação da carga, sucção zero, contenção e rotação normalizada. A lógica foi executada em ambiente JavaScript durante o desenvolvimento. A renderização WebGL, desempenho no celular e áudio de locução dependem de homologação em navegador.
 
 A física é uma aproximação pneumática, não CFD. O sorteio por captura física **não é certificado nem demonstrado estatisticamente uniforme**. Não utilizar para sorteios oficiais ou com apostas/prêmios sem auditoria adequada. A primeira versão usa motor de esferas próprio em vez de Rapier, para manter a física independente e testável. Diâmetros do globo e bolas são fixos nesta versão; os parâmetros físicos são configuráveis. A locução depende das vozes instaladas no navegador.
 
@@ -71,3 +71,11 @@ A física é uma aproximação pneumática, não CFD. O sorteio por captura fís
 - Expositor iluminado com duração de 0 a 8 segundos e painel de acompanhamento; a confirmação e o evento `globo:draw` acontecem somente no rack.
 - Rack configurável por número/letra ou ordem de sorteio, com 75 posições únicas. Reiniciar limpa a sessão e anima o retorno das bolas que estavam fora do globo; a física e novos sorteios ficam bloqueados até terminar. O retorno é uma transição visual, não um mecanismo físico simulado.
 - Configurações anteriores continuam compatíveis. 16 testes incluem cinco partidas completas (375 capturas), fases de transporte, exposição, falhas e organização do rack. Homologação visual em navegador e uniformidade estatística permanecem pendentes.
+
+## Novidades V1.2.1 — apresentação cinematográfica
+
+- Identificação das seis faces com números de 126 px (50% maiores que os 84 px anteriores), letras ampliadas e círculo de impressão maior.
+- `js/cinema.js`: controlador independente de transporte e apresentação, com transições, exposição da bola (5 s) e do rack (5 s), confirmação única após acomodação e retorno da câmera. O modo automático aguarda toda a apresentação e o intervalo; o modo manual e a API bloqueiam nova captura enquanto a apresentação está ativa.
+- Rack aberto com trilhos traseiros, direcionador e tubo transparente ativo para a coluna/casa selecionada. Percurso guiado com velocidades dependentes da inclinação, curvatura e atrito, não física livre de colisão em tubos. As etapas motorizadas têm velocidade mínima para evitar travamento.
+- Câmera com aproximação, acompanhamento traseiro e enquadramento frontal adaptado à proporção da tela. Passagem elevada entre frente e traseira reduz risco de interseção; não há detector de colisão da câmera. Opções cinematográficas persistidas e exportáveis em JSON; arquivos antigos adotam os novos padrões de 5 s (o antigo hold isolado é substituído). Desativar acompanhamento mantém os tempos de apresentação.
+- 23 cenários automatizados, incluindo 75 capturas com o controlador novo, cinco sessões de regressão física, tempos, bloqueios, reset e enquadramento matemático. Testes de lógica não constituem homologação visual. O ambiente de execução não conseguiu resolver DNS para obter os módulos WebGL externos; confirmar aparência, encaixe, desempenho e câmera no navegador real.
