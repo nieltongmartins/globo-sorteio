@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Globo Sorteio • Signature 75</title>
-<link rel="stylesheet" href="./css/style.css">
+<link rel="stylesheet" href="./css/style.css?v=1.2.3">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.1/examples/jsm/"}}</script>
 </head>
 <body>
@@ -18,7 +18,7 @@
   <p id="message" class="message" aria-live="polite">Ligue o motor para começar a mistura.</p>
  </section>
  <aside class="console">
- <div class="section-title"><div><small>CONTROLE DO OPERADOR</small><h2>Laboratório</h2></div><span class="tiny">V1.2.2</span></div>
+ <div class="section-title"><div><small>CONTROLE DO OPERADOR</small><h2>Laboratório</h2></div><span class="tiny">V1.2.3</span></div>
  <div class="air-telemetry"><div><span>FLUXO EFETIVO</span><strong id="flowReading">0%</strong></div><meter id="flowMeter" min="0" max="100" value="0"></meter><div><span>VELOCIDADE MÉDIA VIRTUAL</span><strong id="motionReading">0.0</strong></div></div><div id="settings"></div>
  <details><summary>Física avançada</summary><div id="advanced"></div></details>
  <label class="select-label">Acabamento das bolas<select id="finish"><option value="classic">Cores suaves com discos brancos</option><option value="color" selected>Cores intensas com discos brancos</option></select></label>
@@ -31,6 +31,6 @@
 <section class="board-card"><div class="section-title"><div><small>CONFERÊNCIA EM TEMPO REAL</small><h2>Painel de bolas</h2></div><span id="progress">0 / 75</span></div><div class="board-scroll"><div id="board"></div></div><div class="history-head"><b>Ordem de sorteio</b><button id="exportHistory">Exportar histórico</button></div><div id="history" class="history" aria-live="polite">Nenhuma bola sorteada.</div></section>
 <footer>GLOBO SORTEIO · Simulador físico experimental · Não certificado para sorteios oficiais</footer>
 </main>
-<script type="module" src="./js/main.js"></script>
+<script type="module" src="./js/main.js?v=1.2.3"></script>
 <script>setTimeout(()=>{const el=document.getElementById("loading");if(el&&!el.hidden)el.textContent="Se o estúdio não carregar, verifique a conexão com a internet e o suporte a WebGL. Abra por um servidor HTTP.";},12000)</script>
 </body></html>
