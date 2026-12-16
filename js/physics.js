@@ -37,7 +37,7 @@ export class Globe {
     for(const b of live){const rho=Math.hypot(b.x,b.z),jet=Math.exp(-rho*rho/1.45),height=clamp((b.y-this.floor)/3.5,0,1),t=this.elapsed;
       let ax=power*m*(-b.x*(7*(1-height)-2.5*height)-b.z*2.2),az=power*m*(-b.z*(7*(1-height)-2.5*height)+b.x*2.2),ay=-s.gravity+power*m*(32*jet+8*(1-jet)*(1-height)-5*height);
       ax+=power*m*noise*(8*Math.sin(t*5.2+b.z*3.2)+12*(this.rnd()-.5));az+=power*m*noise*(8*Math.cos(t*4.1+b.x*3.1)+12*(this.rnd()-.5));ay+=power*m*noise*10*Math.sin(t*6+b.x*4+b.z*3);
-      if(this.open&&b.y<this.mouth+.04){const dx=-b.x,dy=this.mouth-.04-b.y,dz=-b.z,d=Math.hypot(dx,dy,dz),pull=s.suction/100*m*58/(1+d*d*.65);if(d>.02){ax+=dx/d*pull;ay+=dy/d*pull;az+=dz/d*pull}if(d<.6){b.vx*=Math.exp(-h*8);b.vz*=Math.exp(-h*8)}}
+      if(this.open){const target=b.y>this.mouth-.28&&rho>.39?this.mouth-.48:this.mouth-.10;const dx=-b.x,dy=target-b.y,dz=-b.z,d=Math.hypot(dx,dy,dz),pull=s.suction/100*m*77/(1+d*d*.18);if(d>.02){ax+=dx/d*pull;ay+=dy/d*pull;az+=dz/d*pull}if(d<.6){b.vx*=Math.exp(-h*8);b.vz*=Math.exp(-h*8)}}
       b.vx=(b.vx+ax*h)*drag;b.vy=(b.vy+ay*h)*drag;b.vz=(b.vz+az*h)*drag;const speed=Math.hypot(b.vx,b.vy,b.vz);if(speed>12){b.vx*=12/speed;b.vy*=12/speed;b.vz*=12/speed}
       b.x+=b.vx*h;b.y+=b.vy*h;b.z+=b.vz*h;
       if(this.open&&b.y>this.mouth-.25&&b.y<this.mouth+.10&&Math.hypot(b.x,b.z)<.15){this.open=false;this.pending=b;b.state="transport";this.status="transport";this.events.push({type:"capture",number:b.n});continue}
