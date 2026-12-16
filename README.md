@@ -1,3 +1,57 @@
-# Globo Sorteio
+# Globo Sorteio — Signature 75
 
-Simulador pneumático 3D de bingo. Desenvolvimento em branches e revisão por pull request.
+Simulador experimental de uma máquina pneumática de bingo, com renderização 3D real, 75 bolas numeradas e uma sequência de captura, transporte e conferência.
+
+## Executar
+
+- Hospedagem estática: publique a raiz do repositório em GitHub Pages ou outro servidor HTTP.
+- Local: com Node.js 20+ instalado, execute `npm start` e abra http://localhost:8080. Alternativamente use qualquer servidor HTTP estático.
+- Não abra o HTML diretamente via file://. A versão usa módulos ES e Three.js 0.160.1 via CDN, portanto precisa de conexão à internet e WebGL.
+
+## Operar
+
+1. Ligue o motor e aguarde a mistura inicial (1,5 s).
+2. Acione **Sortear bola** ou **Automático**. A válvula abre; a primeira bola a cruzar a região de captura segue pelo tubo. Nenhum número é escolhido previamente.
+3. A válvula fecha imediatamente. O número é confirmado somente quando a bola chega ao seu lugar no rack de conferência.
+4. O modo automático aguarda o intervalo definido após a confirmação. Uma tentativa que não captura em 22 s interrompe o automático sem inventar um resultado.
+5. Use as câmeras de estúdio, frontal, superior ou de acompanhamento; também é possível arrastar para orbitar e usar zoom.
+6. Ajuste a física antes do primeiro sorteio. Importe/exporte configurações JSON e exporte o histórico. Reiniciar retorna as 75 bolas ao globo.
+
+## Arquitetura
+
+- `js/physics.js`: física de esferas 3D com passo fixo de 1/120 s, colisões por impulso, atrito, gravidade, rotação, contenção esférica, campo de ar e captura. Massa igual para todas as bolas. A semente inicial usa Web Crypto; o campo de força usa PRNG interno.
+- `js/studio.js`: Three.js, câmera orbital, materiais de acrílico e metal, seis regiões de identificação por bola (geometria de cubo projetada sobre esfera), iluminação, tubo e rack com 75 posições. O transporte usa percurso guiado por curvas com velocidade influenciada pela inclinação; não é uma simulação de colisão livre dentro do tubo.
+- `js/main.js`: estados da operação, interface, persistência de ajustes, locução opcional, sorteio automático e API de integração.
+- `tests/physics.test.js`: testes do motor físico, independentes de navegador.
+
+## Integração futura com o Bingo Online
+
+O módulo expõe `window.GloboSorteio` no mesmo contexto da página:
+
+```js
+window.addEventListener('globo:draw', ({detail}) => {
+  // detail: {type: 'draw', number: 54, letter: 'G', index: 1}
+  console.log(detail);
+});
+window.GloboSorteio.startMotor();
+window.GloboSorteio.snapshot(); // remaining, pending, drawn, motor, state
+// draw() retorna false se a mistura ainda não estiver pronta ou houver sorteio ativo.
+```
+
+A API não é um protocolo de segurança nem possui integração de rede nesta versão. Para integrar via iframe ou backend, implementar uma camada autenticada de comunicação e definir a fonte de verdade.
+
+## Testes e limites
+
+```sh
+npm test
+```
+
+Os cinco cenários de teste cobrem: 75 identificadores únicos; correspondência B/I/N/G/O; válvula fechada; três sessões completas de 75 capturas sem repetição; recusa de captura concorrente; reset e timeout sem resultado fictício. A lógica foi executada em ambiente JavaScript durante o desenvolvimento. A renderização WebGL, desempenho no celular e áudio de locução dependem de homologação em navegador.
+
+A física é uma aproximação pneumática, não CFD. O sorteio por captura física **não é certificado nem demonstrado estatisticamente uniforme**. Não utilizar para sorteios oficiais ou com apostas/prêmios sem auditoria adequada. A primeira versão usa motor de esferas próprio em vez de Rapier, para manter a física independente e testável. Diâmetros do globo e bolas são fixos nesta versão; os parâmetros físicos são configuráveis. A locução depende das vozes instaladas no navegador.
+
+## Evolução
+
+- Homologar qualidade visual, transparência, câmera, tempo de transporte e desempenho em desktop/celular.
+- Acrescentar áudio pneumático e impactos, modelos adicionais de rampa, ajustes de dimensões e iluminação.
+- Executar testes estatísticos de distribuição, calibrar a física e integrar ao Bingo Online.

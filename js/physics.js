@@ -1,0 +1,48 @@
+export const defaults = {
+  "power": 68,
+  "suction": 78,
+  "turbulence": 35,
+  "mass": 3,
+  "gravity": 9.8,
+  "friction": 0.24,
+  "wallFriction": 0.12,
+  "bounce": 0.67,
+  "drag": 0.22
+};
+export function letter(n){return "BINGO"[Math.floor((n-1)/15)]}
+function clamp(v,a,b){return Math.max(a,Math.min(b,v))}
+function randomSeed(){return crypto.getRandomValues(new Uint32Array(1))[0]||1}
+export class Globe {
+  constructor(settings={},seed=randomSeed()){this.settings={...defaults,...settings};this.seed=seed>>>0||1;this.r=.17;this.R=2.25;this.cy=3.05;this.floor=1.17;this.mouth=3.76;this.reset()}
+  rnd(){let x=this.seed;x^=x<<13;x^=x>>>17;x^=x<<5;this.seed=x>>>0;return this.seed/4294967296}
+  reset(){this.balls=[];this.drawn=[];this.pending=null;this.motor=false;this.air=0;this.open=false;this.elapsed=0;this.captureTime=0;this.status="idle";this.events=[];this.mixTime=0;
+    for(let n=1;n<=75;n++){let p;for(let tries=0;tries<10000;tries++){p={x:(this.rnd()-.5)*3.6,y:this.floor+this.r+this.rnd()*1.05,z:(this.rnd()-.5)*3.6};if(Math.hypot(p.x,p.y-this.cy,p.z)<this.R-this.r-.03&&this.balls.every(b=>Math.hypot(b.x-p.x,b.y-p.y,b.z-p.z)>2*this.r+.005))break}
+      this.balls.push({...p,n,vx:0,vy:0,vz:0,q:[0,0,0,1],wx:0,wy:0,wz:0,state:"globe"})}
+  }
+  setMotor(on){if(this.open&&!on)return false;this.motor=!!on;if(!this.motor)this.mixTime=0;return true}
+  request(){if(!this.motor||this.open||this.pending||this.drawn.length===75||this.mixTime<1.5)return false;this.open=true;this.captureTime=0;this.status="capture";return true}
+  finish(){if(!this.pending)return null;const b=this.pending;b.state="stored";this.drawn.push(b.n);this.pending=null;this.status=this.drawn.length===75?"complete":"idle";this.events.push({type:"draw",number:b.n,letter:letter(b.n),index:this.drawn.length});return b.n}
+  rotate(b,h){const [x,y,z,w]=b.q,a=b.wx*h*.5,c=b.wy*h*.5,d=b.wz*h*.5;const q=[x+a*w+c*z-d*y,y-a*z+c*w+d*x,z+a*y-c*x+d*w,w-a*x-c*y-d*z];const l=Math.hypot(...q)||1;b.q=q.map(v=>v/l)}
+  wall(b,nx,ny,nz,penetration){b.x-=nx*penetration;b.y-=ny*penetration;b.z-=nz*penetration;const v=b.vx*nx+b.vy*ny+b.vz*nz;if(v<=0)return;const s=this.settings,f=s.wallFriction;const tx=b.vx-v*nx,ty=b.vy-v*ny,tz=b.vz-v*nz;b.vx=tx*(1-f)-s.bounce*v*nx;b.vy=ty*(1-f)-s.bounce*v*ny;b.vz=tz*(1-f)-s.bounce*v*nz;b.wx+=(ny*tz-nz*ty)*f/this.r;b.wy+=(nz*tx-nx*tz)*f/this.r;b.wz+=(nx*ty-ny*tx)*f/this.r}
+  bounds(b){const r=this.r,rr=this.R-r;let dx=b.x,dy=b.y-this.cy,dz=b.z,l=Math.hypot(dx,dy,dz);if(l>rr)this.wall(b,dx/l,dy/l,dz/l,l-rr);const low=this.floor+r;if(b.y<low)this.wall(b,0,-1,0,low-b.y);
+    // Outside of the central pipe, including its closed cap.
+    const radial=Math.hypot(b.x,b.z),edge=.245+r;
+    if(b.y>=this.mouth+r*.22&&radial<edge){if(b.y<this.mouth+r&&b.vy>0&&radial<.245){this.wall(b,0,1,0,b.y-(this.mouth-r));}else{const nx=radial>1e-8?b.x/radial:1,nz=radial>1e-8?b.z/radial:0;this.wall(b,-nx,0,-nz,edge-radial)}}
+    if(!this.open&&b.y>this.mouth-r&&b.y<this.mouth+r*.22&&radial<.245+r*.55)this.wall(b,0,1,0,b.y-(this.mouth-r))
+  }
+  pair(a,b){let x=b.x-a.x,y=b.y-a.y,z=b.z-a.z,l=Math.hypot(x,y,z),diam=2*this.r;if(l>=diam)return;if(l<1e-8){x=1;y=z=0;l=1e-8}const nx=x/Math.hypot(x,y,z),ny=y/Math.hypot(x,y,z),nz=z/Math.hypot(x,y,z),p=(diam-l)*.5;a.x-=nx*p;a.y-=ny*p;a.z-=nz*p;b.x+=nx*p;b.y+=ny*p;b.z+=nz*p;const vx=b.vx-a.vx,vy=b.vy-a.vy,vz=b.vz-a.vz,v=vx*nx+vy*ny+vz*nz;if(v>=0)return;const j=-(1+this.settings.bounce)*v*.5,tx=vx-v*nx,ty=vy-v*ny,tz=vz-v*nz,t=Math.hypot(tx,ty,tz),f=t?Math.min(this.settings.friction*j,t*.25)/t:0;const ix=j*nx-f*tx,iy=j*ny-f*ty,iz=j*nz-f*tz;a.vx-=ix;a.vy-=iy;a.vz-=iz;b.vx+=ix;b.vy+=iy;b.vz+=iz;const k=f/this.r;const wx=(ny*tz-nz*ty)*k,wy=(nz*tx-nx*tz)*k,wz=(nx*ty-ny*tx)*k;a.wx-=wx;a.wy-=wy;a.wz-=wz;b.wx-=wx;b.wy-=wy;b.wz-=wz}
+  step(h){const s=this.settings;this.elapsed+=h;this.air+=(Number(this.motor)-this.air)*Math.min(1,h*3);if(this.motor)this.mixTime+=h;
+    const live=this.balls.filter(b=>b.state==="globe"),power=s.power/100*this.air,m=3/s.mass,noise=s.turbulence/100,drag=Math.exp(-h*(.13+s.drag));
+    if(this.open){this.captureTime+=h;if(this.captureTime>22){this.open=false;this.status="idle";this.events.push({type:"timeout"})}}
+    for(const b of live){const rho=Math.hypot(b.x,b.z),jet=Math.exp(-rho*rho/1.45),height=clamp((b.y-this.floor)/3.5,0,1),t=this.elapsed;
+      let ax=power*m*(-b.x*(7*(1-height)-2.5*height)-b.z*2.2),az=power*m*(-b.z*(7*(1-height)-2.5*height)+b.x*2.2),ay=-s.gravity+power*m*(32*jet+8*(1-jet)*(1-height)-5*height);
+      ax+=power*m*noise*(8*Math.sin(t*5.2+b.z*3.2)+12*(this.rnd()-.5));az+=power*m*noise*(8*Math.cos(t*4.1+b.x*3.1)+12*(this.rnd()-.5));ay+=power*m*noise*10*Math.sin(t*6+b.x*4+b.z*3);
+      if(this.open){const target=b.y>this.mouth-.28&&rho>.39?this.mouth-.48:this.mouth-.10;const dx=-b.x,dy=target-b.y,dz=-b.z,d=Math.hypot(dx,dy,dz),pull=s.suction/100*m*77/(1+d*d*.18);if(d>.02){ax+=dx/d*pull;ay+=dy/d*pull;az+=dz/d*pull}if(d<.6){b.vx*=Math.exp(-h*8);b.vz*=Math.exp(-h*8)}}
+      b.vx=(b.vx+ax*h)*drag;b.vy=(b.vy+ay*h)*drag;b.vz=(b.vz+az*h)*drag;const speed=Math.hypot(b.vx,b.vy,b.vz);if(speed>12){b.vx*=12/speed;b.vy*=12/speed;b.vz*=12/speed}
+      b.x+=b.vx*h;b.y+=b.vy*h;b.z+=b.vz*h;
+      if(this.open&&b.y>this.mouth-.25&&b.y<this.mouth+.10&&Math.hypot(b.x,b.z)<.15){this.open=false;this.pending=b;b.state="transport";this.status="transport";this.events.push({type:"capture",number:b.n});continue}
+      this.bounds(b);const spin=power*noise*2;b.wx=(b.wx+spin*Math.sin(t+b.n)*h)*Math.exp(-h*.6);b.wy=(b.wy+spin*Math.cos(t+b.n)*h)*Math.exp(-h*.6);b.wz=(b.wz+spin*Math.sin(t*2+b.n)*h)*Math.exp(-h*.6);this.rotate(b,h)
+    }
+    const remaining=live.filter(b=>b.state==="globe");for(let k=0;k<2;k++){for(let i=0;i<remaining.length;i++)for(let j=i+1;j<remaining.length;j++)this.pair(remaining[i],remaining[j]);for(const b of remaining)this.bounds(b)}
+  }
+}
