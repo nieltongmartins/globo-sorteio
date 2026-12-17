@@ -10,4 +10,4 @@ export const themes={
 };
 export function normalizeTheme(value){return typeof value==='string'&&Object.hasOwn(themes,value)?value:'classic'}
 export function smoothStep(t){t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)}
-export function rackCamera(aspect){const fov=26,t=Math.tan(fov*Math.PI/360),distance=1.045*Math.max(2.36/(2*t),5.83/(2*t*Math.max(.1,aspect)));return {fov,distance,target:[2.97,1.48,rack.ballZ]}}
+export function rackCamera(aspect,fov=26){const t=Math.tan(fov*Math.PI/360),distance=1.045*Math.max(2.36/(2*t),5.83/(2*t*Math.max(.1,aspect)));return {fov,distance,target:[2.97,1.48,rack.ballZ]}}
