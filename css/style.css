@@ -77,3 +77,5 @@ button.context-help-close{cursor:pointer;font-size:19px}
 
 /* Section help remains visible while collapsed. */
 summary>.context-help-section{margin:0 0 0 8px;vertical-align:middle} .lab-toggle>.context-help-section{margin-left:auto}.tv-mode #tv{display:inline-block}
+
+.lab-controls>.context-help-field:first-child{grid-column:1/-1}.palette-grid>.context-help-action{grid-column:1/-1}.palette-grid>.context-help-field>label{min-width:0;gap:4px}.palette-grid .context-help-field>.context-help-icon{margin:0}.lab-controls>.context-help-wrap{min-width:0}.lab-controls .context-help-field>.context-help-icon{margin-right:0}.context-help-field>label:has(>meter){flex-wrap:wrap}.context-help-reading>p{flex:1}.tv-mode .controls>.context-help-action{flex:1}.tv-mode .context-help-wrap{gap:0}
