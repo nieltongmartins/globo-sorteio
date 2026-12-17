@@ -1,7 +1,7 @@
 import * as T from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
-import {letter,airFeatures,jetLayout,deflectorLayout,normalizeHardware} from './physics.js?v=1.11.0';
+import {letter,airFeatures,jetLayout,deflectorLayout,normalizeHardware} from './physics.js?v=1.11.2';
 import {rackIndex} from './transport.js?v=1.9.0';
 import {Presentation,normalizeCinema,rackDistance} from './cinema.js?v=1.9.1';
 import {paintBallFace,pigmentShader,textureSize,renderScale,exhibitDistance,studioFov,cameraFov} from './visual.js?v=1.9.0';
