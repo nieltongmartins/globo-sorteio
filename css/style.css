@@ -35,3 +35,5 @@ body[data-theme] .primary:hover:not(:disabled){filter:brightness(1.08)}
 
 /* Native disclosure: collapsing does not stop the worker or discard results. */
 .lab-toggle{cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:12px}.lab-toggle::-webkit-details-marker{display:none}.lab-toggle-label{font-size:12px;color:var(--accent);white-space:nowrap}.lab-toggle-label::before{content:'Mostrar ▾'}.lab-card[open] .lab-toggle-label::before{content:'Ocultar ▴'}.lab-toggle:focus-visible{outline:2px solid var(--accent);outline-offset:-3px;border-radius:8px}
+
+#calSummary{font-size:13px;line-height:1.65;margin:10px 0}#calSummary p{margin:4px 0}#calRows td{white-space:nowrap}#calPlan{margin:8px 0}.lab-card .lab-scroll{overflow:auto}.lab-card .config-actions{flex-wrap:wrap}
