@@ -1,12 +1,13 @@
 import * as T from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
-import {letter} from './physics.js?v=1.4.1';
-import {rackIndex} from './transport.js?v=1.4.1';
-import {Presentation,normalizeCinema,rackDistance} from './cinema.js?v=1.4.1';
-import {paintBallFace,pigmentShader,textureSize,renderScale,exhibitDistance,studioFov,cameraFov} from './visual.js?v=1.4.1';
-import {rack,rackSlot,cleanRackView,themes,normalizeTheme,smoothStep,rackCamera} from './premium.js?v=1.4.1';
-import {exitPoints,exhibitCenter,normalizeEquipment,rearRail,rackModeName} from './equipment.js?v=1.4.1';
+import {letter} from './physics.js?v=1.5.0';
+import {rackIndex} from './transport.js?v=1.5.0';
+import {Presentation,normalizeCinema,rackDistance} from './cinema.js?v=1.5.0';
+import {paintBallFace,pigmentShader,textureSize,renderScale,exhibitDistance,studioFov,cameraFov} from './visual.js?v=1.5.0';
+import {rack,rackSlot,cleanRackView,themes,normalizeTheme,smoothStep,rackCamera} from './premium.js?v=1.5.0';
+import {exitPoints,exhibitCenter,normalizeEquipment,rearRail,rackModeName} from './equipment.js?v=1.5.0';
+import {normalizeDimensions,floorRadius,sizeRatio} from './dimensions.js?v=1.5.0';
 export const colors=['#3689ec','#e85e62','#4ac995','#e5b85c','#a78be9'];
 const V=(x,y,z)=>new T.Vector3(x,y,z);
 const offset=-2.7;
@@ -22,7 +23,7 @@ function ballTexture(n,style,size=512,anisotropy=4){
 function ballMaterial(map){
  const material=new T.MeshPhysicalMaterial({map,color:'#ffffff',roughness:.65,metalness:0,clearcoat:0,specularIntensity:.12,envMapIntensity:.35,toneMapped:false});
  material.onBeforeCompile=shader=>{shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',pigmentShader)};
- material.customProgramCacheKey=()=> 'signature-pigment-1.4.1';
+ material.customProgramCacheKey=()=> 'signature-pigment-1.5.0';
  return material;
 }
 function ballGeometry(r){const g=new T.BoxGeometry(2*r,2*r,2*r,12,12,12);const p=g.attributes.position,normal=g.attributes.normal;const v=new T.Vector3();for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i).normalize();normal.setXYZ(i,v.x,v.y,v.z);p.setXYZ(i,v.x*r,v.y*r,v.z*r)}g.clearGroups();g.computeBoundingSphere();return g}
@@ -30,7 +31,7 @@ export class Studio{
  constructor(el,sim){this.el=el;this.sim=sim;this.scene=new T.Scene();this.scene.background=new T.Color('#0e1825');this.scene.fog=new T.Fog('#0e1825',23,42);this.camera=new T.PerspectiveCamera(39,1,.1,120);this.renderer=new T.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance'});this.renderer.setPixelRatio(1);this.renderer.outputColorSpace=T.SRGBColorSpace;this.renderer.toneMapping=T.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1.12;this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=T.PCFSoftShadowMap;el.prepend(this.renderer.domElement);
  const pmrem=new T.PMREMGenerator(this.renderer),room=new RoomEnvironment();this.env=pmrem.fromScene(room,.06);this.scene.environment=this.env.texture;room.dispose();pmrem.dispose();
  this.orbit=new OrbitControls(this.camera,this.renderer.domElement);this.orbit.enableDamping=true;this.orbit.minDistance=1.2;this.orbit.maxDistance=29;this.orbit.maxPolarAngle=Math.PI*.48;this.orbit.target.set(.4,2.75,0);this.follow=false;this.transport=null;this.style='color';this.objects=new Map();
- this.rackMode='number';this.cinema=normalizeCinema();this.hold=5;this.returning=null;this.quality='premium';this.showFlow=false;this.theme='classic';this.equipment=normalizeEquipment();this.light();this.build();this.setTheme('classic');this.setCamera('studio');this.resizeObserver=new ResizeObserver(()=>this.resize());this.resizeObserver.observe(el);this.resize();this.rebuildBalls();
+ this.rackMode='number';this.cinema=normalizeCinema();this.hold=5;this.returning=null;this.quality='premium';this.showFlow=false;this.theme='classic';this.equipment=normalizeEquipment();this.dimensions=normalizeDimensions({ballRadius:sim.r,globeRadius:sim.R});this.light();this.build();this.setTheme('classic');this.setCamera('studio');this.resizeObserver=new ResizeObserver(()=>this.resize());this.resizeObserver.observe(el);this.resize();this.rebuildBalls();
  }
  light(){const scene=this.scene;scene.add(new T.HemisphereLight('#d9f6ff','#303747',2.2));const key=new T.DirectionalLight('#fff0d7',3.1);key.position.set(-4,10,7);key.castShadow=true;key.shadow.mapSize.set(1024,1024);key.shadow.camera.left=-9;key.shadow.camera.right=9;key.shadow.camera.top=9;key.shadow.camera.bottom=-9;key.shadow.bias=-.0004;scene.add(key);const rim=new T.DirectionalLight('#60c8ff',2.4);rim.position.set(5,6,-5);scene.add(rim);const fill=new T.DirectionalLight('#d7edff',1.2);fill.position.set(6,3,9);scene.add(fill);const edge=new T.DirectionalLight('#fce4bc',1.8);edge.position.set(-7,5,-3);scene.add(edge)}
  build(){const s=this.scene,g=this.sim;const dark=mat('#142532',.72,.28),metal=mat('#8195a4',.83,.21),black=mat('#09121c',.5,.33),gold=mat('#c2a46e',.85,.26),led=new T.MeshStandardMaterial({color:'#54d8d1',emissive:'#31c9c4',emissiveIntensity:1.8,roughness:.3});this.led=led;this.finishMaterials={dark,metal,black,gold,led};
@@ -40,18 +41,18 @@ export class Studio{
  s.add(mesh(new T.BoxGeometry(11.5,.035,5.25),metal,.25,.25,0));s.add(mesh(new T.BoxGeometry(11.4,.04,.025),led,.25,.17,2.71));
  const base=mesh(new T.CylinderGeometry(1.8,2.03,.67,96),dark,offset,.62,0);base.castShadow=true;s.add(base);s.add(mesh(new T.CylinderGeometry(1.53,1.73,.18,96),metal,offset,1.00,0));s.add(mesh(new T.CylinderGeometry(1.22,1.37,.10,96),black,offset,1.13,0));
  for(const y of [.35,.90,1.09]){const ring=mesh(new T.TorusGeometry(y===1.09?1.35:1.78,.028,12,96),y===.90?led:gold,offset,y,0);ring.rotation.x=Math.PI/2;s.add(ring)}
- const top=mesh(new T.CylinderGeometry(1.20,1.20,.035,64),black,offset,g.floor-.018,0);s.add(top);
+ const top=mesh(new T.CylinderGeometry(1.20,1.20,.035,64),black,offset,g.floor-.018,0);this.globeFloor=top;s.add(top);
  for(let i=0;i<36;i++){const a=i*Math.PI*2/36;const slot=mesh(new T.BoxGeometry(.055,.018,.25),metal,offset+Math.cos(a)*.95,g.floor+.003,Math.sin(a)*.95);slot.rotation.y=-a+Math.PI/2;s.add(slot)}
  for(let i=0;i<48;i++){const a=i*Math.PI*2/48;const vent=mesh(new T.BoxGeometry(.05,.21,.026),black,offset+1.82*Math.cos(a),.61,1.82*Math.sin(a));vent.rotation.y=-a+Math.PI/2;s.add(vent)}
  const logo=label('SIGNATURE  75',1.85,.32,'#d4b47a',52);logo.position.set(offset,.68,1.9);s.add(logo);
- const shell=mesh(new T.SphereGeometry(g.R,96,64),glass,offset,g.cy,0);shell.renderOrder=6;s.add(shell);
- const back=mesh(new T.SphereGeometry(g.R,64,48),new T.MeshPhysicalMaterial({color:'#71b7da',transparent:true,opacity:.035,side:T.BackSide,depthWrite:false,roughness:.16}),offset,g.cy,0);back.renderOrder=1;s.add(back);this.back=back;
+ const shell=mesh(new T.SphereGeometry(2.25,96,64),glass,offset,g.cy,0);shell.renderOrder=6;s.add(shell);
+ const back=mesh(new T.SphereGeometry(2.25,64,48),new T.MeshPhysicalMaterial({color:'#71b7da',transparent:true,opacity:.035,side:T.BackSide,depthWrite:false,roughness:.16}),offset,g.cy,0);back.renderOrder=1;s.add(back);this.back=back;
  // Fresnel rim highlights remain visible even in the lightweight rendering mode.
- const rimMat=new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{},vertexShader:'varying vec3 n; varying vec3 v; void main(){vec4 p=modelViewMatrix*vec4(position,1.0); n=normalize(normalMatrix*normal); v=normalize(-p.xyz); gl_Position=projectionMatrix*p;}',fragmentShader:'varying vec3 n; varying vec3 v; void main(){float f=pow(1.0-max(0.0,dot(normalize(n),normalize(v))),3.2); gl_FragColor=vec4(0.66,0.86,0.96,f*0.38);}' });const rimShell=mesh(new T.SphereGeometry(g.R+.004,72,48),rimMat,offset,g.cy,0);rimShell.renderOrder=9;s.add(rimShell);
+ const rimMat=new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{},vertexShader:'varying vec3 n; varying vec3 v; void main(){vec4 p=modelViewMatrix*vec4(position,1.0); n=normalize(normalMatrix*normal); v=normalize(-p.xyz); gl_Position=projectionMatrix*p;}',fragmentShader:'varying vec3 n; varying vec3 v; void main(){float f=pow(1.0-max(0.0,dot(normalize(n),normalize(v))),3.2); gl_FragColor=vec4(0.66,0.86,0.96,f*0.38);}' });const rimShell=mesh(new T.SphereGeometry(2.254,72,48),rimMat,offset,g.cy,0);rimShell.renderOrder=9;s.add(rimShell);
  this.flowGroup=new T.Group();this.flowGroup.visible=false;this.flowDots=[];const dotGeo=new T.SphereGeometry(.022,8,6),dotMat=new T.MeshBasicMaterial({color:'#67e9ff',transparent:true,opacity:.55,depthWrite:false});for(let i=0;i<80;i++){const dot=mesh(dotGeo,dotMat);this.flowGroup.add(dot);this.flowDots.push(dot)}s.add(this.flowGroup);
- const equator=mesh(new T.TorusGeometry(g.R,.012,8,128),new T.MeshStandardMaterial({color:'#abc8d9',metalness:.5,roughness:.2,transparent:true,opacity:.48,depthWrite:false}),offset,g.cy,0);equator.rotation.x=Math.PI/2;equator.renderOrder=7;s.add(equator);
+ const equator=mesh(new T.TorusGeometry(2.25,.012,8,128),new T.MeshStandardMaterial({color:'#abc8d9',metalness:.5,roughness:.2,transparent:true,opacity:.48,depthWrite:false}),offset,g.cy,0);equator.rotation.x=Math.PI/2;equator.renderOrder=7;s.add(equator);
  // Thin acrylic seam follows a vertical great circle, not a solid frame.
- const seam=mesh(new T.TorusGeometry(g.R,.009,8,128),new T.MeshBasicMaterial({color:'#c5e7ff',transparent:true,opacity:.32,depthWrite:false}),offset,g.cy,0);seam.rotation.y=.6;seam.renderOrder=7;s.add(seam);
+ const seam=mesh(new T.TorusGeometry(2.25,.009,8,128),new T.MeshBasicMaterial({color:'#c5e7ff',transparent:true,opacity:.32,depthWrite:false}),offset,g.cy,0);seam.rotation.y=.6;seam.renderOrder=7;s.add(seam);this.globeShells=[shell,back,rimShell,equator,seam];
  const mouth=mesh(new T.TorusGeometry(.235,.028,12,48),metal,offset,g.mouth,0);mouth.rotation.x=Math.PI/2;s.add(mouth);
  this.valve=mesh(new T.BoxGeometry(.48,.035,.48),mat('#9db0b7',.8,.24),offset,g.mouth-.015,0);s.add(this.valve);
  const collar=mesh(new T.CylinderGeometry(.34,.34,.12,64),metal,offset,5.25,0);s.add(collar);
@@ -82,7 +83,7 @@ export class Studio{
  this.exhibitLight=new T.PointLight('#fce2a2',0,2,2);this.exhibitLight.position.copy(exhibit).add(V(0,.4,.25));s.add(this.exhibitLight);this.sensor=new T.MeshStandardMaterial({color:'#385965',emissive:'#50e5c9',emissiveIntensity:0});const sensor=mesh(new T.TorusGeometry(.27,.028,12,48),this.sensor,offset,g.mouth+.20,0);sensor.rotation.x=Math.PI/2;s.add(sensor);
  const rail=mesh(new T.CylinderGeometry(rearRail.radius,rearRail.radius,5.3,12),metal,2.98,rearRail.y,rearRail.z);rail.rotation.z=Math.PI/2;this.rearRailMesh=rail;s.add(rail);
  this.shuttle=mesh(new T.BoxGeometry(.42,.08,rearRail.shuttleDepth),dark,2.92,rearRail.shuttleY,rearRail.z);s.add(this.shuttle);
- const glow=new T.PointLight('#43d9e4',4,5,2);glow.position.set(offset,1.32,.1);s.add(glow);this.glow=glow;this.buildExit();this.buildPlatform();
+ const glow=new T.PointLight('#43d9e4',4,5,2);glow.position.set(offset,1.32,.1);s.add(glow);this.glow=glow;this.buildExit();this.buildPlatform();this.applyDimensionVisuals();
  }
  clearEquipmentGroup(group){for(const m of [...group.children]){group.remove(m);m.geometry.dispose()}}
  setEquipment(raw){if(this.transport||this.returning)return false;const next=normalizeEquipment(raw),old=this.equipment;this.equipment=next;if(old.exitStyle!==next.exitStyle)this.buildExit();if(old.platformStyle!==next.platformStyle)this.buildPlatform();return true}
@@ -91,11 +92,11 @@ export class Studio{
   this.ramp=new T.CatmullRomCurve3(exitPoints(this.equipment.exitStyle).map(p=>V(...p)));
   const length=this.ramp.getLength(),end=Math.max(.82,1-.34/length),open=this.equipment.exitStyle==='open';
   const section=new T.CatmullRomCurve3(Array.from({length:81},(_,i)=>this.ramp.getPointAt(i/80*end)));
-  if(!open){const tube=mesh(new T.TubeGeometry(section,100,.237,24,false),this.tubeMat);tube.renderOrder=8;group.add(tube);
-   for(let u=.13;u<end-.04;u+=.19){const p=this.ramp.getPointAt(u),t=this.ramp.getTangentAt(u),r=mesh(new T.TorusGeometry(.248,.012,8,40),m.metal,p.x,p.y,p.z);r.quaternion.setFromUnitVectors(V(0,0,1),t);group.add(r)}}
+  if(!open){const tube=mesh(new T.TubeGeometry(section,100,this.dimensions.tubeRadius,24,false),this.tubeMat);tube.renderOrder=8;group.add(tube);
+   for(let u=.13;u<end-.04;u+=.19){const p=this.ramp.getPointAt(u),t=this.ramp.getTangentAt(u),r=mesh(new T.TorusGeometry(this.dimensions.tubeRadius+.011,.012,8,40),m.metal,p.x,p.y,p.z);r.quaternion.setFromUnitVectors(V(0,0,1),t);group.add(r)}}
   // Both tube and open track have a pair of unobstructed lower support rails at the outlet.
   const from=open?0:end-.03;
-  for(const side of [-1,1]){const pts=[];for(let i=0;i<=60;i++){const u=from+(1-from)*i/60,p=this.ramp.getPointAt(u),t=this.ramp.getTangentAt(u),cross=V(-t.z,0,t.x).normalize();p.addScaledVector(cross,side*.14);p.y-=.15;pts.push(p)}const curve=new T.CatmullRomCurve3(pts);group.add(mesh(new T.TubeGeometry(curve,80,.014,8,false),open?this.cradleMaterial:m.metal))}
+  for(const side of [-1,1]){const pts=[];for(let i=0;i<=60;i++){const u=from+(1-from)*i/60,p=this.ramp.getPointAt(u),t=this.ramp.getTangentAt(u),cross=V(-t.z,0,t.x).normalize();p.addScaledVector(cross,side*.14*sizeRatio(this.dimensions));p.y-=.15*sizeRatio(this.dimensions);pts.push(p)}const curve=new T.CatmullRomCurve3(pts);group.add(mesh(new T.TubeGeometry(curve,80,.014,8,false),open?this.cradleMaterial:m.metal))}
   // Supports are offset behind the track rather than placed through its centerline.
   if(open){for(const u of [.25,.55,.77]){const p=this.ramp.getPointAt(u),z=p.z-.36,h=p.y-.43;group.add(mesh(new T.CylinderGeometry(.027,.035,h,12),m.dark,p.x,.25+h/2,z));group.add(mesh(new T.BoxGeometry(.25,.035,.32),m.metal,p.x,p.y-.25,z+.14))}}
  }
@@ -109,12 +110,14 @@ export class Studio{
   if(style==='cup'){for(const angle of [Math.PI/2,Math.PI*1.5])add(new T.CylinderGeometry(.19,.15,.06,24,1,true,angle-Math.PI*.19,Math.PI*.38),this.cradleMaterial,-.155)}
   if(style==='premium'){const halo=add(new T.TorusGeometry(.21,.009,8,48),this.exhibitHalo,-.195);halo.rotation.x=Math.PI/2}
  }
+ setDimensions(raw){if(this.transport||this.returning)return false;this.dimensions=normalizeDimensions(raw);this.buildExit();this.buildPlatform();this.applyDimensionVisuals();return true}
+ applyDimensionVisuals(){const d=this.dimensions,k=sizeRatio(d);for(const m of this.globeShells)m.scale.setScalar(d.globeRadius/2.25);const base=floorRadius(d.globeRadius)/floorRadius(2.25);this.globeFloor.scale.set(base,1,base);this.tubeMat.opacity=d.tubeOpacity;this.platformGroup.scale.setScalar(k);this.platformGroup.position.copy(this.exhibitPoint).multiplyScalar(1-k);for(const m of this.objects.values())m.scale.setScalar(k)}
  setTheme(name){this.theme=normalizeTheme(name);const t=themes[this.theme],m=this.finishMaterials;this.scene.background.set(t.background);this.scene.fog.color.set(t.background);this.floorMaterial.color.set(t.floor);m.dark.color.set(t.body);m.black.color.set(t.rack);m.metal.color.set(t.metal);m.gold.color.set(t.trim);m.led.color.set(t.accent);m.led.emissive.set(t.accent);this.glow.color.set(t.glow);this.rackBackdrop.material.color.set(t.rack);this.exhibitHalo.color.set(t.trim);this.exhibitHalo.emissive.set(t.accent)}
  setRackMode(mode){this.rackMode=mode==='order'?'order':'number';this.rackTitles[0].visible=this.rackMode==='number';this.rackTitles[1].visible=this.rackMode==='order';for(const [letter,ordinal] of this.rowLabels){letter.visible=this.rackMode==='number';ordinal.visible=!letter.visible}for(let i=0;i<75;i++)this.rackRings[i].material.color.set(this.rackMode==='order'?'#8195a4':colors[Math.floor(i/15)])}
- ballSlot(n){return this.slot(rackIndex(n,this.sim.drawn,this.rackMode))}
+ ballSlot(n){const p=this.slot(rackIndex(n,this.sim.drawn,this.rackMode));p.y+=this.sim.r-.17;return p}
  slot(n){return V(...rackSlot(n))}
- rebuildBalls(){this.releaseFeatured();for(const m of this.objects.values()){this.scene.remove(m);m.material.map.dispose();m.material.dispose()}this.objects.clear();this.ballGeo??=ballGeometry(this.sim.r);
- for(const b of this.sim.balls){const m=mesh(this.ballGeo,ballMaterial(this.makeBallTexture(b.n)));m.castShadow=true;m.receiveShadow=true;this.objects.set(b.n,m);this.scene.add(m)}this.sync()}
+ rebuildBalls(){this.releaseFeatured();for(const m of this.objects.values()){this.scene.remove(m);m.material.map.dispose();m.material.dispose()}this.objects.clear();this.ballGeo??=ballGeometry(.17);
+ for(const b of this.sim.balls){const m=mesh(this.ballGeo,ballMaterial(this.makeBallTexture(b.n)));m.castShadow=true;m.receiveShadow=true;m.scale.setScalar(this.sim.r/.17);this.objects.set(b.n,m);this.scene.add(m)}this.sync()}
  makeBallTexture(n,featured=false){return ballTexture(n,this.style,textureSize(this.quality,featured),Math.min(8,this.renderer.capabilities.getMaxAnisotropy()))}
  featureBall(n){this.releaseFeatured();const m=this.objects.get(n);if(!m)return;const base=m.material.map;m.material.map=this.makeBallTexture(n,true);this.featured={n,base};}
  releaseFeatured(){if(!this.featured)return;const m=this.objects.get(this.featured.n);if(m){m.material.map.dispose();m.material.map=this.featured.base}this.featured=null}
