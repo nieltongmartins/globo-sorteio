@@ -1,7 +1,7 @@
 import * as T from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
-import {letter} from './physics.js?v=1.9.0';
+import {letter,airFeatures,jetLayout,deflectorLayout} from './physics.js?v=1.10.0';
 import {rackIndex} from './transport.js?v=1.9.0';
 import {Presentation,normalizeCinema,rackDistance} from './cinema.js?v=1.9.1';
 import {paintBallFace,pigmentShader,textureSize,renderScale,exhibitDistance,studioFov,cameraFov} from './visual.js?v=1.9.0';
@@ -43,7 +43,7 @@ export class Studio{
  s.add(mesh(new T.BoxGeometry(11.5,.035,5.25),metal,.25,.25,0));s.add(mesh(new T.BoxGeometry(11.4,.04,.025),led,.25,.17,2.71));
  const base=mesh(new T.CylinderGeometry(1.8,2.03,.67,96),dark,offset,.62,0);base.castShadow=true;s.add(base);s.add(mesh(new T.CylinderGeometry(1.53,1.73,.18,96),metal,offset,1.00,0));s.add(mesh(new T.CylinderGeometry(1.22,1.37,.10,96),black,offset,1.13,0));
  for(const y of [.35,.90,1.09]){const ring=mesh(new T.TorusGeometry(y===1.09?1.35:1.78,.028,12,96),y===.90?led:gold,offset,y,0);ring.rotation.x=Math.PI/2;s.add(ring)}
- const top=mesh(new T.CylinderGeometry(1.20,1.20,.035,64),black,offset,g.floor-.018,0);this.globeFloor=top;s.add(top);
+ const top=mesh(new T.CylinderGeometry(1.20,1.20,.035,64),black,offset,g.floor-.018,0);this.globeFloor=top;s.add(top);this.airHardware=new T.Group();s.add(this.airHardware);this.hardwareKey='';this.airNozzles=new T.Group();s.add(this.airNozzles);
  for(let i=0;i<36;i++){const a=i*Math.PI*2/36;const slot=mesh(new T.BoxGeometry(.055,.018,.25),metal,offset+Math.cos(a)*.95,g.floor+.003,Math.sin(a)*.95);slot.rotation.y=-a+Math.PI/2;s.add(slot)}
  for(let i=0;i<48;i++){const a=i*Math.PI*2/48;const vent=mesh(new T.BoxGeometry(.05,.21,.026),black,offset+1.82*Math.cos(a),.61,1.82*Math.sin(a));vent.rotation.y=-a+Math.PI/2;s.add(vent)}
  const logo=label('SIGNATURE  '+g.total,1.85,.32,'#d4b47a',52);logo.position.set(offset,.68,1.9);s.add(logo);
@@ -210,5 +210,17 @@ export class Studio{
  }
  advanceReturn(h){if(!this.returning)return;this.returning.elapsed+=h;if(this.returning.elapsed>=this.returning.duration)this.returning=null}
  sync(){for(const b of this.sim.balls){const m=this.objects.get(b.n);if(!m)continue;if(b.state==='globe'){m.position.set(b.x+offset,b.y,b.z);m.quaternion.set(...b.q)}else if(b.state==='stored'){if(this.transport?.replay&&this.transport.n===b.n&&!this.transport.controller.confirmed){m.position.copy(this.transport.position);m.quaternion.copy(this.transport.rotation)}else{m.position.copy(this.ballSlot(b.n));m.quaternion.identity()}}else {const tr=this.testTracks.find(t=>t.n===b.n)||this.transport;if(tr&&tr.n===b.n){m.position.copy(tr.position);m.quaternion.copy(tr.rotation)}}}if(this.returning){for(const item of this.returning.moving){const m=this.objects.get(item.n);if(!m)continue;const u=Math.max(0,Math.min(1,(this.returning.elapsed-item.delay)/2.3));m.position.copy(item.curve?item.curve.getPointAt(u):item.start.clone().lerp(item.dest,u));m.rotation.set(u*6,u*9,0)}}this.valve.position.x=offset+.57*this.sim.valve;this.sensor.emissiveIntensity=this.sim.open?1.7:(this.transport&&this.transport.controller.phase<=1?3:0);const phase=this.transport?.controller.name;const clean=cleanRackView(phase,this.transport?.controller.progress??0,this.follow,this.transport?.controller.options.rack);this.rackBackdrop.visible=clean;this.rearGroup.visible=!clean;this.diverter.visible=!clean;this.shuttle.visible=!clean;this.rearRailMesh.visible=!clean;const rackShot=this.follow&&this.transport?.controller.options.rack&&phase?.startsWith('rack_');this.scene.fog.near=rackShot?75:23;this.scene.fog.far=rackShot?110:42;this.routeGroup.visible=phase==='rear_ramp'||phase==='slot_delivery'||phase==='slot_settle';this.exhibitLight.intensity=phase?.startsWith('exhibit_') ? .4 : 0;this.exhibitHalo.emissiveIntensity=phase?.startsWith('exhibit_')?1.1:.08;const highlight=this.cinema.highlight?this.sim.drawn.at(-1):null;const highlightSlot=highlight?rackIndex(highlight,this.sim.drawn,this.rackMode,this.sim.total):0;const occupied=new Set(this.sim.drawn.map(n=>rackIndex(n,this.sim.drawn,this.rackMode,this.sim.total)));if(this.transport?.replay&&!this.transport.controller.confirmed)occupied.delete(rackIndex(this.transport.n,this.sim.drawn,this.rackMode,this.sim.total));for(let i=0;i<this.rackRings.length;i++){const m=this.rackRings[i].material;const active=highlightSlot===i+1;this.rackLabels[i].visible=!occupied.has(i+1);m.emissive.set(active?themes[this.theme].accent:'#000000');m.emissiveIntensity=active ? .65 : 0}this.led.emissiveIntensity=.65+this.sim.air*1.8;this.glow.intensity=1.5+this.sim.air*5;this.flowGroup.visible=this.showFlow&&this.sim.flow>.015;if(this.flowGroup.visible){const time=this.sim.elapsed*this.sim.flow*.65;for(let i=0;i<this.flowDots.length;i++){const t=(i/this.flowDots.length+time)%1,a=i*2.39996+t*2.5;const y=this.sim.floor+.18+Math.sin(t*Math.PI)*3.15;const rho=Math.min(Math.sqrt(Math.max(0,(this.sim.R-.13)**2-(y-this.sim.cy)**2)),.18+1.35*Math.sin(t*Math.PI)**2);this.flowDots[i].position.set(offset+Math.cos(a)*rho,y,Math.sin(a)*rho)}}}
- render(){this.sync();if(this.orbit.enabled)this.orbit.update();this.renderer.render(this.scene,this.camera)}
+ syncAirHardware(){
+ const g=this.sim,f=airFeatures(g.settings),key=[g.settings.airModel||'original',f.deflectors,g.R].join(':');
+ if(key!==this.hardwareKey){this.hardwareKey=key;this.clearEquipmentGroup(this.airHardware);this.clearEquipmentGroup(this.airNozzles);
+ const m=this.finishMaterials;
+ if(f.jets){if(f.rotary){const disk=mesh(new T.CylinderGeometry(.89,.89,.035,64),m.metal,0,g.floor+.022,0);this.airNozzles.add(disk)}
+ for(const j of jetLayout()){const port=mesh(new T.CylinderGeometry(.085,.11,.065,24),m.metal,j.x,g.floor+.045,j.z);this.airNozzles.add(port);const ring=mesh(new T.TorusGeometry(.065,.013,8,24),m.led,j.x,g.floor+.085,j.z);ring.rotation.x=Math.PI/2;this.airNozzles.add(ring)}}
+ if(f.deflectors)for(const d of deflectorLayout(g.R,g.cy)){const part=mesh(new T.CapsuleGeometry(d.radius,d.half*2,8,20),this.glass,d.x+offset,d.y,d.z);part.material=this.cradleMaterial;part.renderOrder=7;this.airHardware.add(part)}
+ if(f.valve){const collar=mesh(new T.TorusGeometry(.30,.045,10,40),m.gold,offset,g.mouth+.26,0);collar.rotation.x=Math.PI/2;this.airHardware.add(collar)}
+ if(f.adaptive){for(const a of [0,Math.PI/2,Math.PI,Math.PI*1.5]){const sensor=mesh(new T.SphereGeometry(.06,12,8),m.led,offset+(g.R-.025)*Math.cos(a),g.cy,(g.R-.025)*Math.sin(a));this.airHardware.add(sensor)}}
+ }
+ this.airNozzles.position.x=offset;this.airNozzles.rotation.y=f.rotary?-g.airAngle:0;
+ }
+ render(){this.syncAirHardware();this.sync();if(this.orbit.enabled)this.orbit.update();this.renderer.render(this.scene,this.camera)}
 }
