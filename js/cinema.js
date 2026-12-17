@@ -4,7 +4,7 @@ export function normalizeCinema(raw={}){
  const c=raw.cinema&&typeof raw.cinema==='object'?raw.cinema:{};
  const flag=k=>c[k]!==false;
  const num=(v,d,min,max)=>typeof v==='number'&&Number.isFinite(v)?clamp(v,min,max):d;
- return {enabled:flag('enabled'),capture:flag('capture'),rear:flag('rear'),exhibit:flag('exhibit'),rack:flag('rack'),highlight:flag('highlight'),returnHome:flag('returnHome'),hold:num(c.hold,5,0,15),rackHold:num(c.rackHold,5,0,15),transition:num(c.transition,1.25,.5,3)};
+ return {enabled:flag('enabled'),capture:flag('capture'),rear:flag('rear'),exhibit:flag('exhibit'),rack:flag('rack'),highlight:flag('highlight'),returnHome:flag('returnHome'),hold:num(c.hold,5,0,60),rackHold:num(c.rackHold,5,0,60),transition:num(c.transition,1.25,.5,3)};
 }
 export const sequence=['entry','lift','front_ramp','exhibit_approach','exhibit_hold','rear_ramp','slot_delivery','slot_settle','rack_approach','rack_showcase','return_home'];
 export function rackDistance(width,height,aspect,fov,padding=1.12){
