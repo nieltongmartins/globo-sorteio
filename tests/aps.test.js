@@ -1,0 +1,11 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {Globe,AntiPinning,normalizeHardware,apsSector} from '../js/physics.js';
+import {factoryConfig,isOriginal2} from '../js/factory.js';
+import {simulateSession} from '../js/statistics.js';
+const hw=normalizeHardware({apsEnabled:1}),context={motor:true,open:false,floor:1.34,top:5.13,mouth:3.76},h=1/120;
+test('APS detecta permanência no topo e reduz somente o setor afetado',()=>{const a=new AntiPinning(),ball={x:1,y:4.5,z:.2,vx:0,vy:0,vz:0};for(let i=0;i<95;i++)a.step([ball],h,hw,context);assert.equal(a.activations,0);for(let i=0;i<40;i++)a.step([ball],h,hw,context);assert.equal(a.activations,1);assert.ok(Math.abs(a.gains[apsSector(ball.x,ball.z)]-.3)<1e-9);assert.equal(a.gains[4],1);ball.y=2;for(let i=0;i<200;i++)a.step([ball],h,hw,context);assert.equal(a.gains[0],1)});
+test('APS ignora bolas rápidas e protege região de sucção',()=>{const a=new AntiPinning(),ball={x:.3,y:4.2,z:.1,vx:0,vy:0,vz:0};for(let i=0;i<200;i++)a.step([ball],h,hw,{...context,open:true});assert.equal(a.activations,0);ball.x=1;ball.y=4.5;ball.vx=2;for(let i=0;i<200;i++)a.step([ball],h,hw,context);assert.equal(a.activations,0)});
+test('APS desligado preserva Original-2 e não altera os resultados',()=>{const c=factoryConfig();assert.equal(normalizeHardware(c.physics).apsEnabled,0);assert.equal(isOriginal2({...c.physics,apsEnabled:1}),false);const a=simulateSession(Globe,c.physics,c.dimensions,42,'five',75),b=simulateSession(Globe,{...c.physics,apsEnabled:0},c.dimensions,42,'five',75);assert.deepEqual(a,b)});
+test('APS habilitado é determinístico e independente do número',()=>{const c=factoryConfig(),p={...c.physics,power:95,apsEnabled:1},a=new Globe(p,42,c.dimensions),b=new Globe(p,42,c.dimensions);for(const x of b.balls)x.n=76-x.n;a.setMotor(true);b.setMotor(true);for(let i=0;i<900;i++){a.step(h);b.step(h)}assert.deepEqual(a.balls.map(({n,...x})=>x),b.balls.map(({n,...x})=>x));assert.deepEqual(a.aps.gains,b.aps.gains);assert.equal(a.aps.activations,b.aps.activations)});
+test('APS ativo completa cinco capturas únicas',()=>{const c=factoryConfig(),s=simulateSession(Globe,{...c.physics,apsEnabled:1},c.dimensions,42,'five',75);assert.equal(s.timeout,false);assert.equal(new Set(s.draws).size,5);assert.ok(s.aps.activations>=0)});
