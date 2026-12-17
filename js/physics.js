@@ -11,6 +11,7 @@ export const defaults = {
   "swirl": 0.38,
   "compensation": 0.65
 };
+export const testPulse={open:2.0,rest:1.2};
 export function letter(n,total=75){return total===90?'':"BINGO"[Math.floor((n-1)/15)]}
 function clamp(v,a,b){return Math.max(a,Math.min(b,v))}
 function randomSeed(){return crypto.getRandomValues(new Uint32Array(1))[0]||1}
@@ -18,14 +19,21 @@ export class Globe {
   constructor(settings={},seed=randomSeed(),dimensions={},total=75){this.total=total===90?90:75;this.settings={...defaults,...settings};this.seed=seed>>>0||1;this.cy=3.05;this.floor=1.17;this.mouth=3.76;this.setDimensions(dimensions);this.reset()}
   setDimensions(d={}){this.r=Number.isFinite(d.ballRadius)?clamp(d.ballRadius,.145,this.total===90 ? .145:.17):(this.total===90 ? .145:.17);this.R=Number.isFinite(d.globeRadius)?clamp(d.globeRadius,2.15,2.35):2.25}
   rnd(){let x=this.seed;x^=x<<13;x^=x>>>17;x^=x<<5;this.seed=x>>>0;return this.seed/4294967296}
-  reset(){this.continuous=false;this.testAccept=false;this.inFlight=[];this.balls=[];this.drawn=[];this.pending=null;this.motor=false;this.air=0;this.open=false;this.elapsed=0;this.captureTime=0;this.status="idle";this.events=[];this.mixTime=0;this.flow=0;this.motion=0;this.peakImpact=0;this.valve=0;this.suctionLevel=0;this.purgeCount=0;
+  reset(){this.continuous=false;this.testAccept=false;this.nextPulseAt=0;this.pulseEndsAt=0;this.inFlight=[];this.balls=[];this.drawn=[];this.pending=null;this.motor=false;this.air=0;this.open=false;this.elapsed=0;this.captureTime=0;this.status="idle";this.events=[];this.mixTime=0;this.flow=0;this.motion=0;this.peakImpact=0;this.valve=0;this.suctionLevel=0;this.purgeCount=0;
     for(let n=1;n<=this.total;n++){let p;for(let tries=0;tries<10000;tries++){p={x:(this.rnd()-.5)*3.6,y:this.floor+this.r+this.rnd()*1.05,z:(this.rnd()-.5)*3.6};if(Math.hypot(p.x,p.y-this.cy,p.z)<this.R-this.r-.03&&this.balls.every(b=>Math.hypot(b.x-p.x,b.y-p.y,b.z-p.z)>2*this.r+.005))break}
       this.balls.push({...p,n,vx:0,vy:0,vz:0,q:[0,0,0,1],wx:0,wy:0,wz:0,state:"globe"})}
   }
   setMotor(on){if(this.open&&!on)return false;this.motor=!!on;if(!this.motor)this.mixTime=0;return true}
   request(){if(this.continuous||this.inFlight.length||!this.motor||this.open||this.pending||this.drawn.length===this.total||this.mixTime<1.5)return false;this.open=true;this.captureTime=0;this.purgeCount=0;this.status="capture";return true}
-  startContinuous(){if(this.pending||this.open||this.drawn.length||this.inFlight.length)return false;this.continuous=true;this.setMotor(true);return true}
-  feedContinuous(accept){if(!this.continuous)return;const active=this.motor&&this.mixTime>=1.5&&this.drawn.length+this.inFlight.length<this.total;this.open=active;this.testAccept=active&&accept&&this.inFlight.length<2;if(!this.testAccept){this.captureTime=0;this.purgeCount=0}}
+  startContinuous(){if(this.pending||this.open||this.drawn.length||this.inFlight.length)return false;this.continuous=true;this.nextPulseAt=this.elapsed;this.pulseEndsAt=0;this.captureTime=0;this.purgeCount=0;this.setMotor(true);return true}
+  closeTestPulse(){this.open=false;this.testAccept=false;this.nextPulseAt=this.elapsed+testPulse.rest;this.pulseEndsAt=0}
+  feedContinuous(accept){
+    if(!this.continuous)return;
+    const available=this.motor&&this.mixTime>=1.5&&this.drawn.length+this.inFlight.length<this.total&&accept&&this.inFlight.length<2;
+    if(this.open&&(!available||this.elapsed>=this.pulseEndsAt-1e-9))this.closeTestPulse();
+    if(!available)return;
+    if(!this.open&&this.elapsed>=this.nextPulseAt-1e-9){this.open=true;this.testAccept=true;this.pulseEndsAt=this.elapsed+testPulse.open}
+  }
   stopContinuous(){this.continuous=false;this.testAccept=false;this.open=false;this.motor=false;this.mixTime=0}
   finishTest(n){const i=this.inFlight.findIndex(b=>b.n===n);if(i<0)return null;const [b]=this.inFlight.splice(i,1);b.state="stored";this.drawn.push(n);this.events.push({type:"testDraw",number:n,index:this.drawn.length});if(this.drawn.length===this.total)this.stopContinuous();return n}
   finish(){if(!this.pending)return null;const b=this.pending;b.state="stored";this.drawn.push(b.n);this.pending=null;this.status=this.drawn.length===this.total?"complete":"idle";this.events.push({type:"draw",number:b.n,letter:letter(b.n,this.total),index:this.drawn.length});return b.n}
@@ -47,7 +55,7 @@ export class Globe {
       if(this.open&&s.suction>0){const target=b.y>this.mouth-.28&&rho>.39?this.mouth-.48:this.mouth-.10;const dx=-b.x,dy=target-b.y,dz=-b.z,d=Math.hypot(dx,dy,dz),pull=s.suction/100*m*77*this.suctionLevel*(1+.09*this.purgeCount)/(1+d*d*.18);if(d>.02){ax+=dx/d*pull;ay+=dy/d*pull;az+=dz/d*pull}if(d<.6){b.vx*=Math.exp(-h*8);b.vz*=Math.exp(-h*8)}}
       b.vx=(b.vx+ax*h)*drag;b.vy=(b.vy+ay*h)*drag;b.vz=(b.vz+az*h)*drag;const speed=Math.hypot(b.vx,b.vy,b.vz);if(speed>12){b.vx*=12/speed;b.vy*=12/speed;b.vz*=12/speed}speedSum+=Math.min(speed,12);
       b.x+=b.vx*h;b.y+=b.vy*h;b.z+=b.vz*h;
-      if(this.open&&(!this.continuous||this.testAccept)&&this.valve>.75&&s.suction>0&&b.y>this.mouth-.25&&b.y<this.mouth+.10&&Math.hypot(b.x,b.z)<.15){if(this.continuous){this.testAccept=false;this.captureTime=0;this.purgeCount=0;this.inFlight.push(b);b.state="transport";this.events.push({type:"testCapture",number:b.n})}else{this.open=false;this.pending=b;b.state="transport";this.status="transport";this.events.push({type:"capture",number:b.n})}continue}
+      if(this.open&&(!this.continuous||this.testAccept)&&this.valve>.75&&s.suction>0&&b.y>this.mouth-.25&&b.y<this.mouth+.10&&Math.hypot(b.x,b.z)<.15){if(this.continuous){this.closeTestPulse();this.captureTime=0;this.purgeCount=0;this.inFlight.push(b);b.state="transport";this.events.push({type:"testCapture",number:b.n})}else{this.open=false;this.pending=b;b.state="transport";this.status="transport";this.events.push({type:"capture",number:b.n})}continue}
       this.bounds(b);const spin=power*noise*2;b.wx=(b.wx+spin*Math.sin(t+b.n)*h)*Math.exp(-h*.6);b.wy=(b.wy+spin*Math.cos(t+b.n)*h)*Math.exp(-h*.6);b.wz=(b.wz+spin*Math.sin(t*2+b.n)*h)*Math.exp(-h*.6);if(!this.motor&&this.air<.03&&b.y<this.floor+this.r+.04){b.vx*=Math.exp(-h*2.5);b.vz*=Math.exp(-h*2.5);b.wx*=Math.exp(-h*3);b.wy*=Math.exp(-h*3);b.wz*=Math.exp(-h*3);if(Math.abs(b.vy)<.12)b.vy=0}this.rotate(b,h)
     }
     this.motion=live.length?speedSum/live.length:0;
