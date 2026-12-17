@@ -4,3 +4,20 @@
 .exhibit-panel{display:flex;justify-content:space-between;align-items:center;gap:15px;padding:10px 18px;background:#0e1925;border-top:1px solid var(--line);transition:background .3s}.exhibit-panel[data-active=true]{background:linear-gradient(105deg,#3a3020,#152b32);box-shadow:inset 3px 0 #e0b97a}.exhibit-panel small{display:block;font-size:10px;letter-spacing:.9px;color:var(--muted)}.exhibit-panel strong{display:block;color:var(--gold);font-size:24px;line-height:1.15}.route-track{width:min(45%,240px);text-align:right}.route-track progress{width:100%;height:7px;accent-color:var(--accent)}@media(max-width:500px){.exhibit-panel{padding:8px 10px}.exhibit-panel small{font-size:8px}}
 
 .cinema-settings{padding:0 0 8px}.cinema-settings .check,.cinema-settings .select-label{margin:9px 2px}.cinema-settings .check input{flex-shrink:0}
+
+/* Presentation themes and responsive broadcast layout. */
+body[data-theme=neon]{--accent:#62f3ff;--gold:#b39bff;--line:#354367;background:radial-gradient(ellipse at 20% 0,#261d46 0,transparent 50%),#0c1020}
+body[data-theme=gold]{--accent:#e8c577;--gold:#f3d9a0;--line:#514330;background:radial-gradient(ellipse at 20% 0,#40331f 0,transparent 50%),#15100b}
+body[data-theme=broadcast]{--accent:#6cb5ff;--gold:#b5d8ff;--line:#294a71;background:radial-gradient(ellipse at 20% 0,#173b67 0,transparent 50%),#081323}
+body[data-theme] .primary{background:var(--accent);color:#08131f}
+body[data-theme] .primary:hover:not(:disabled){filter:brightness(1.08)}
+.tv-result,#tvExit{display:none}
+.tv-mode .console,.tv-mode .board-card,.tv-mode footer,.tv-mode .message,.tv-mode .stage-head,.tv-mode .stage-overlay,.tv-mode .camera-bar,.tv-mode .exhibit-panel{display:none}
+.tv-mode main{max-width:none;padding:0}.tv-mode .workspace{display:block}.tv-mode .stage-card{border:0;border-radius:0}
+.tv-mode .top{padding:8px 14px}.tv-mode #stage{height:calc(100dvh - 164px);min-height:220px}
+.tv-mode .controls{padding:6px 10px}.tv-mode .controls button{min-width:70px;font-size:12px}.tv-mode .metrics>div{padding:6px 10px}.tv-mode .metrics strong{font-size:22px}
+.tv-mode .tv-result{display:flex;position:absolute;top:12px;left:14px;flex-direction:column;gap:2px;align-items:flex-start;pointer-events:none;background:#09131ce0;border-radius:12px;padding:7px 12px;border:1px solid var(--line)}
+.tv-mode .tv-result:has(strong[hidden]){display:none}.tv-result small{font-size:10px;letter-spacing:1.2px;color:#c8d9e8}.tv-result strong{font-size:clamp(24px,4vw,52px);color:var(--gold);line-height:1.05;font-variant-numeric:tabular-nums}
+.tv-mode #tvExit:not([hidden]){display:block;position:absolute;right:12px;bottom:10px;background:#09131ce0;font-size:11px}
+@media(max-width:500px){#tv{padding:7px;font-size:10px;white-space:nowrap}.head-right{gap:5px}.tv-mode #stage{height:calc(100dvh - 182px)}.tv-mode .tv-result{top:8px;left:8px;padding:6px 9px}.tv-mode .controls button{min-width:58px;font-size:10px}}
+@media(max-height:500px) and (orientation:landscape){.tv-mode #stage{height:calc(100dvh - 112px);min-height:140px}.tv-mode .top{display:none}.tv-mode .metrics strong{font-size:18px}.tv-mode .controls{padding:3px 8px}}
