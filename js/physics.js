@@ -15,7 +15,8 @@ export function letter(n){return "BINGO"[Math.floor((n-1)/15)]}
 function clamp(v,a,b){return Math.max(a,Math.min(b,v))}
 function randomSeed(){return crypto.getRandomValues(new Uint32Array(1))[0]||1}
 export class Globe {
-  constructor(settings={},seed=randomSeed()){this.settings={...defaults,...settings};this.seed=seed>>>0||1;this.r=.17;this.R=2.25;this.cy=3.05;this.floor=1.17;this.mouth=3.76;this.reset()}
+  constructor(settings={},seed=randomSeed(),dimensions={}){this.settings={...defaults,...settings};this.seed=seed>>>0||1;this.cy=3.05;this.floor=1.17;this.mouth=3.76;this.setDimensions(dimensions);this.reset()}
+  setDimensions(d={}){this.r=Number.isFinite(d.ballRadius)?clamp(d.ballRadius,.145,.17):.17;this.R=Number.isFinite(d.globeRadius)?clamp(d.globeRadius,2.15,2.35):2.25}
   rnd(){let x=this.seed;x^=x<<13;x^=x>>>17;x^=x<<5;this.seed=x>>>0;return this.seed/4294967296}
   reset(){this.balls=[];this.drawn=[];this.pending=null;this.motor=false;this.air=0;this.open=false;this.elapsed=0;this.captureTime=0;this.status="idle";this.events=[];this.mixTime=0;this.flow=0;this.motion=0;this.peakImpact=0;this.valve=0;this.suctionLevel=0;this.purgeCount=0;
     for(let n=1;n<=75;n++){let p;for(let tries=0;tries<10000;tries++){p={x:(this.rnd()-.5)*3.6,y:this.floor+this.r+this.rnd()*1.05,z:(this.rnd()-.5)*3.6};if(Math.hypot(p.x,p.y-this.cy,p.z)<this.R-this.r-.03&&this.balls.every(b=>Math.hypot(b.x-p.x,b.y-p.y,b.z-p.z)>2*this.r+.005))break}
