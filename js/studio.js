@@ -6,7 +6,7 @@ import {rackIndex} from './transport.js?v=1.9.0';
 import {Presentation,normalizeCinema,rackDistance} from './cinema.js?v=1.9.1';
 import {paintBallFace,pigmentShader,textureSize,renderScale,exhibitDistance,studioFov,cameraFov} from './visual.js?v=1.9.0';
 import {rack,rackSlot,cleanRackView,themes,normalizeTheme,smoothStep,rackCamera} from './premium.js?v=1.9.0';
-import {exitPoints,exhibitCenter,normalizeEquipment,rearRail,rackModeName,roundedExitSegments,serpentineOutletGap} from './equipment.js?v=1.9.2';
+import {exitPoints,exhibitCenter,normalizeEquipment,rearRail,rackModeName,roundedExitSegments,serpentineOutletGap,serpentineReceiver,rackTitleLayout} from './equipment.js?v=1.9.2';
 import {normalizeDimensions,floorRadius,sizeRatio} from './dimensions.js?v=1.9.0';
 import {normalizePalette,normalizeCamera,groupIndex} from './operation.js?v=1.9.0';
 import {canFeed,canAdvance,frontStages} from './diagnostics.js?v=1.9.0';
@@ -79,7 +79,7 @@ export class Studio{
  for(let row=0;row<5;row++){const y=.65+(4-row)*.41;const l=rackLabel(g.total===90?String(row+1):'BINGO'[row],colors[row],.25,.28);l.position.set(.33,y,.74);s.add(l);const ordinal=rackLabel(String(row+1),'#a6c3d4',.25,.28);ordinal.position.copy(l.position);ordinal.visible=false;s.add(ordinal);this.rowLabels.push([l,ordinal]);
  for(let col=0;col<g.total/5;col++){const n=row*(g.total/5)+col+1,p=this.slot(n);const slot=mesh(new T.TorusGeometry(g.total===90 ? .14:rack.ringRadius,g.total===90 ? .005:rack.ringThickness,8,40),new T.MeshStandardMaterial({color:colors[row],metalness:.12,roughness:.68}),p.x,p.y,rack.ringZ);s.add(slot);this.rackRings.push(slot);const num=rackLabel(String(n).padStart(2,'0'),'#9cb0c1',.24,.24);num.position.set(p.x,p.y,rack.ringZ+.012);s.add(num);this.rackLabels.push(num)}
  const shelf=mesh(new T.BoxGeometry(5.45,.025,.48),dark,2.97,y-.19,.79);s.add(shelf)}
- this.rackTitles=['number','order'].map(mode=>{const title=label(rackModeName(mode),2.9,.115,'#9bcbd6',45);title.position.set(2.97,2.56,.691);title.visible=mode==='number';s.add(title);return title});
+ this.rackTitles=['number','order'].map(mode=>{const q=rackTitleLayout,title=label(rackModeName(mode),q.width,q.height,'#9bcbd6',72);title.position.set(q.x,q.y,q.z);title.visible=mode==='number';s.add(title);return title});
  const exhibit=this.exhibitPoint;this.exhibitHalo=new T.MeshStandardMaterial({color:'#d8c18d',emissive:'#e6bc6c',emissiveIntensity:0,roughness:.65});
  this.cradleMaterial=new T.MeshPhysicalMaterial({color:'#c5e7ef',transparent:true,opacity:.22,roughness:.22,depthWrite:false,side:T.DoubleSide});
  this.exhibitLight=new T.PointLight('#fce2a2',0,2,2);this.exhibitLight.position.copy(exhibit).add(V(0,.4,.25));s.add(this.exhibitLight);this.sensor=new T.MeshStandardMaterial({color:'#385965',emissive:'#50e5c9',emissiveIntensity:0});const sensor=mesh(new T.TorusGeometry(.27,.028,12,48),this.sensor,offset,g.mouth+.20,0);sensor.rotation.x=Math.PI/2;s.add(sensor);
@@ -116,12 +116,12 @@ export class Studio{
   const add=(geo,material,dy)=>{const o=mesh(geo,material,p.x,p.y+dy,p.z);g.add(o);return o};
   if(this.equipment.exitStyle==='serpentine'){
    // Cantilever from the rack top beam, outside the ball's rear departure corridor.
-   const k=sizeRatio(this.dimensions),bottom=p.y-.26*k,beamTop=2.62,anchorZ=.54,frontZ=p.z;
+   const {beamTop,anchorZ,frontZ,armY,postBottom,postTop,outlet,lip}=serpentineReceiver(this.dimensions.ballRadius,this.dimensions.tubeRadius);
    const mount=mesh(new T.BoxGeometry(.42,.065,.36),m.dark,p.x,beamTop-.025,anchorZ);this.platformSupport.add(mount);
-   const armY=Math.min(beamTop-.065,bottom-.045),arm=mesh(new T.BoxGeometry(.24,.075,frontZ-anchorZ),m.metal,p.x,armY,(anchorZ+frontZ)/2);this.platformSupport.add(arm);
-   const postBottom=armY-.0375,postTop=bottom+.012,post=mesh(new T.CylinderGeometry(.12,.15,postTop-postBottom,32),m.dark,p.x,(postTop+postBottom)/2,frontZ);this.platformSupport.add(post);
+   const arm=mesh(new T.BoxGeometry(.24,.075,frontZ-anchorZ),m.metal,p.x,armY,(anchorZ+frontZ)/2);this.platformSupport.add(arm);
+   const post=mesh(new T.CylinderGeometry(.12,.15,postTop-postBottom,32),m.dark,p.x,(postTop+postBottom)/2,frontZ);this.platformSupport.add(post);
    // Open transparent funnel extension: its lip remains above the resting ball.
-   const outlet=p.y+serpentineOutletGap,lip=p.y+this.dimensions.ballRadius+.085,h=outlet-lip;
+   const h=outlet-lip;
    const funnel=mesh(new T.CylinderGeometry(this.dimensions.tubeRadius,this.dimensions.tubeRadius+.045,h,48,1,true),this.tubeMat,p.x,(outlet+lip)/2,p.z);this.platformSupport.add(funnel);
   }
   const foot=style==='premium' ? .25 : .205;add(new T.CylinderGeometry(.15,foot,.09,48),m.dark,-.215);
