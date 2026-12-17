@@ -3,7 +3,7 @@ import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {letter,airFeatures,jetLayout,deflectorLayout,normalizeHardware} from './physics.js?v=1.11.2';
 import {rackIndex} from './transport.js?v=1.9.0';
-import {Presentation,normalizeCinema,rackDistance} from './cinema.js?v=1.9.1';
+import {Presentation,normalizeCinema,rackDistance} from './cinema.js?v=1.12.0';
 import {paintBallFace,pigmentShader,textureSize,renderScale,exhibitDistance,studioFov,cameraFov} from './visual.js?v=1.9.0';
 import {rack,rackSlot,cleanRackView,themes,normalizeTheme,smoothStep,rackCamera} from './premium.js?v=1.9.0';
 import {exitPoints,exhibitCenter,normalizeEquipment,rearRail,rackModeName,roundedExitSegments,serpentineOutletGap,serpentineReceiver,rackTitleLayout} from './equipment.js?v=1.9.2';
@@ -165,10 +165,10 @@ export class Studio{
   const controller=new Presentation(Object.fromEntries(Object.entries(curves).map(([k,v])=>[k,v.getLength()])),this.cinema,{...this.sim.settings,frontPowered:this.equipment.exitStyle==='serpentine'},test);
   const tr={n:b.n,replay,test,route,slot,curves,controller,position:start,rotation:new T.Quaternion(...b.q),home:{position:this.camera.position.clone(),target:this.orbit.target.clone(),fov:this.camera.fov},cameraFrom:null,phase:null};if(test)this.testTracks.push(tr);else this.transport=tr;
  }
- advance(h,tr=this.transport){
+ advance(h,tr=this.transport,transportSpeed=1){
   if(!tr)return false;const ctl=tr.controller,name=ctl.name,curve=tr.curves[name];
   let slope=0,curvature=0;if(curve){const u=ctl.progress,t=curve.getTangentAt(u),next=curve.getTangentAt(Math.min(1,u+.015));slope=t.y;curvature=t.angleTo(next)/Math.max(.001,curve.getLength()*.015)}
-  const confirm=ctl.step(h,slope,curvature);
+  const confirm=ctl.step(ctl.duration()===undefined&&!tr.test?h*transportSpeed:h,slope,curvature);
   if(curve){const u=ctl.name===name?ctl.progress:1,next=curve.getPointAt(u),delta=next.clone().sub(tr.position),axis=V(delta.z,0,-delta.x);if(axis.lengthSq()<1e-9&&Math.abs(delta.y)>1e-9)axis.set(0,0,1);if(axis.lengthSq()>1e-9)tr.rotation.premultiply(new T.Quaternion().setFromAxisAngle(axis.normalize(),delta.length()/this.sim.r));tr.position.copy(next)}
   if(name==='exhibit_approach'||name==='exhibit_hold'){const direction=this.exhibitDirection();const q=new T.Quaternion().setFromUnitVectors(V(0,0,1),direction);tr.rotation.slerp(q,1-Math.exp(-h*10))}
   if(name==='slot_settle')tr.rotation.slerp(new T.Quaternion(),1-Math.exp(-h*12));
