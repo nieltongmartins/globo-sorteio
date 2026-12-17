@@ -48,7 +48,7 @@ export class Globe {
   closeTestPulse(){this.open=false;this.testAccept=false;this.nextPulseAt=this.elapsed+testPulse.rest+(airFeatures(this.settings).valve?this.rnd()*.8:0);this.pulseEndsAt=0}
   feedContinuous(accept){
     if(!this.continuous)return;
-    const available=this.motor&&this.mixTime>=1.5&&this.drawn.length+this.inFlight.length<this.total&&accept&&this.inFlight.length<2;
+    const available=this.motor&&this.mixTime>=1.5+(airFeatures(this.settings).valve?this.mixJitter:0)&&this.drawn.length+this.inFlight.length<this.total&&accept&&this.inFlight.length<2;
     if(this.open&&(!available||this.elapsed>=this.pulseEndsAt-1e-9))this.closeTestPulse();
     if(!available)return;
     if(!this.open&&this.elapsed>=this.nextPulseAt-1e-9){this.open=true;this.testAccept=true;this.pulseEndsAt=this.elapsed+testPulse.open}
@@ -70,7 +70,7 @@ export class Globe {
     const live=this.balls.filter(b=>b.state==="globe"),fill=live.length/this.total,correction=1-s.compensation*.32*(1-fill),power=s.power/100*this.air*correction,m=3/s.mass,noise=s.turbulence/100,drag=Math.exp(-h*(.13+s.drag));this.flow=power;let speedSum=0;
     const signature=(s.airModel||'original')+':'+(s.deflectors===true)+':'+this.R;if(signature!==this.airSignature){this.airSignature=signature;this.airState=airFeatures(s);this.bumpers=this.airState.deflectors?deflectorLayout(this.R,this.cy):[];this.airGain=1}
     const feat=this.airState,t=this.elapsed;if(t>=this.sensorAt){this.airSensors=mixingSensors(live,this.cy,this.mouth);this.sensorAt=t+.25}
-    if(feat.rotary)this.airAngle+=h*(.9+.65*Math.sin(t*.47));else this.airAngle=0;
+    if(feat.rotary)this.airAngle+=h*(.35+1.05*Math.sin(t*.47));else this.airAngle=0;
     const gainTarget=feat.adaptive?clamp(1+.32*this.airSensors.slow+.22*this.airSensors.near+.12*(1-fill),1,1.5):1;this.airGain+=(gainTarget-this.airGain)*(1-Math.exp(-h*2));
     const jets=feat.jets?jetLayout(this.airAngle):null,pressure=feat.valve?1+.13*Math.sin(t*3.1)+.08*Math.sin(t*5.7):1;
     // Shuffle the physical solver order independently of the printed number.
