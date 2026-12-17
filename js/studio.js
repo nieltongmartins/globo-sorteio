@@ -1,13 +1,14 @@
 import * as T from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
-import {letter} from './physics.js?v=1.5.0';
-import {rackIndex} from './transport.js?v=1.5.0';
-import {Presentation,normalizeCinema,rackDistance} from './cinema.js?v=1.5.0';
-import {paintBallFace,pigmentShader,textureSize,renderScale,exhibitDistance,studioFov,cameraFov} from './visual.js?v=1.5.0';
-import {rack,rackSlot,cleanRackView,themes,normalizeTheme,smoothStep,rackCamera} from './premium.js?v=1.5.0';
-import {exitPoints,exhibitCenter,normalizeEquipment,rearRail,rackModeName} from './equipment.js?v=1.5.0';
-import {normalizeDimensions,floorRadius,sizeRatio} from './dimensions.js?v=1.5.0';
+import {letter} from './physics.js?v=1.6.0';
+import {rackIndex} from './transport.js?v=1.6.0';
+import {Presentation,normalizeCinema,rackDistance} from './cinema.js?v=1.6.0';
+import {paintBallFace,pigmentShader,textureSize,renderScale,exhibitDistance,studioFov,cameraFov} from './visual.js?v=1.6.0';
+import {rack,rackSlot,cleanRackView,themes,normalizeTheme,smoothStep,rackCamera} from './premium.js?v=1.6.0';
+import {exitPoints,exhibitCenter,normalizeEquipment,rearRail,rackModeName} from './equipment.js?v=1.6.0';
+import {normalizeDimensions,floorRadius,sizeRatio} from './dimensions.js?v=1.6.0';
+import {normalizePalette,normalizeCamera,groupIndex} from './operation.js?v=1.6.0';
 export const colors=['#3689ec','#e85e62','#4ac995','#e5b85c','#a78be9'];
 const V=(x,y,z)=>new T.Vector3(x,y,z);
 const offset=-2.7;
@@ -15,15 +16,15 @@ const mat=(color,metalness=.15,roughness=.36)=>new T.MeshStandardMaterial({color
 function mesh(geo,material,x=0,y=0,z=0){const m=new T.Mesh(geo,material);m.position.set(x,y,z);return m}
 function label(text,w,h,color='#b4e9ec',size=48){const c=document.createElement('canvas');c.width=512;c.height=128;const ctx=c.getContext('2d');ctx.clearRect(0,0,512,128);ctx.fillStyle=color;ctx.font='700 '+size+'px Arial';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(text,256,64);const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;const m=mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false}));return m}
 function rackLabel(text,color='#a6b7c6',width=.30,height=.27){const c=document.createElement('canvas');c.width=c.height=192;const ctx=c.getContext('2d');ctx.font='700 112px Arial';ctx.fillStyle=color;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(text,96,96,168);const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;return mesh(new T.PlaneGeometry(width,height),new T.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false,toneMapped:false}))}
-function ballTexture(n,style,size=512,anisotropy=4){
+function ballTexture(n,style,size=512,anisotropy=4,total=75,palette=[]){
  const c=document.createElement('canvas');c.width=c.height=size;const ctx=c.getContext('2d');
- paintBallFace(ctx,n,style,size);
+ paintBallFace(ctx,n,style,size,total,palette);
  const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=anisotropy;return tex
 }
 function ballMaterial(map){
  const material=new T.MeshPhysicalMaterial({map,color:'#ffffff',roughness:.65,metalness:0,clearcoat:0,specularIntensity:.12,envMapIntensity:.35,toneMapped:false});
  material.onBeforeCompile=shader=>{shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',pigmentShader)};
- material.customProgramCacheKey=()=> 'signature-pigment-1.5.0';
+ material.customProgramCacheKey=()=> 'signature-pigment-1.6.0';
  return material;
 }
 function ballGeometry(r){const g=new T.BoxGeometry(2*r,2*r,2*r,12,12,12);const p=g.attributes.position,normal=g.attributes.normal;const v=new T.Vector3();for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i).normalize();normal.setXYZ(i,v.x,v.y,v.z);p.setXYZ(i,v.x*r,v.y*r,v.z*r)}g.clearGroups();g.computeBoundingSphere();return g}
@@ -31,7 +32,7 @@ export class Studio{
  constructor(el,sim){this.el=el;this.sim=sim;this.scene=new T.Scene();this.scene.background=new T.Color('#0e1825');this.scene.fog=new T.Fog('#0e1825',23,42);this.camera=new T.PerspectiveCamera(39,1,.1,120);this.renderer=new T.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance'});this.renderer.setPixelRatio(1);this.renderer.outputColorSpace=T.SRGBColorSpace;this.renderer.toneMapping=T.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1.12;this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=T.PCFSoftShadowMap;el.prepend(this.renderer.domElement);
  const pmrem=new T.PMREMGenerator(this.renderer),room=new RoomEnvironment();this.env=pmrem.fromScene(room,.06);this.scene.environment=this.env.texture;room.dispose();pmrem.dispose();
  this.orbit=new OrbitControls(this.camera,this.renderer.domElement);this.orbit.enableDamping=true;this.orbit.minDistance=1.2;this.orbit.maxDistance=29;this.orbit.maxPolarAngle=Math.PI*.48;this.orbit.target.set(.4,2.75,0);this.follow=false;this.transport=null;this.style='color';this.objects=new Map();
- this.rackMode='number';this.cinema=normalizeCinema();this.hold=5;this.returning=null;this.quality='premium';this.showFlow=false;this.theme='classic';this.equipment=normalizeEquipment();this.dimensions=normalizeDimensions({ballRadius:sim.r,globeRadius:sim.R});this.light();this.build();this.setTheme('classic');this.setCamera('studio');this.resizeObserver=new ResizeObserver(()=>this.resize());this.resizeObserver.observe(el);this.resize();this.rebuildBalls();
+ this.palette=normalizePalette();this.cameraSettings=normalizeCamera();this.rackMode='number';this.cinema=normalizeCinema();this.hold=5;this.returning=null;this.quality='premium';this.showFlow=false;this.theme='classic';this.equipment=normalizeEquipment();this.dimensions=normalizeDimensions({ballRadius:sim.r,globeRadius:sim.R},sim.total);this.light();this.build();this.setTheme('classic');this.setCamera('studio');this.resizeObserver=new ResizeObserver(()=>this.resize());this.resizeObserver.observe(el);this.resize();this.rebuildBalls();
  }
  light(){const scene=this.scene;scene.add(new T.HemisphereLight('#d9f6ff','#303747',2.2));const key=new T.DirectionalLight('#fff0d7',3.1);key.position.set(-4,10,7);key.castShadow=true;key.shadow.mapSize.set(1024,1024);key.shadow.camera.left=-9;key.shadow.camera.right=9;key.shadow.camera.top=9;key.shadow.camera.bottom=-9;key.shadow.bias=-.0004;scene.add(key);const rim=new T.DirectionalLight('#60c8ff',2.4);rim.position.set(5,6,-5);scene.add(rim);const fill=new T.DirectionalLight('#d7edff',1.2);fill.position.set(6,3,9);scene.add(fill);const edge=new T.DirectionalLight('#fce4bc',1.8);edge.position.set(-7,5,-3);scene.add(edge)}
  build(){const s=this.scene,g=this.sim;const dark=mat('#142532',.72,.28),metal=mat('#8195a4',.83,.21),black=mat('#09121c',.5,.33),gold=mat('#c2a46e',.85,.26),led=new T.MeshStandardMaterial({color:'#54d8d1',emissive:'#31c9c4',emissiveIntensity:1.8,roughness:.3});this.led=led;this.finishMaterials={dark,metal,black,gold,led};
@@ -44,7 +45,7 @@ export class Studio{
  const top=mesh(new T.CylinderGeometry(1.20,1.20,.035,64),black,offset,g.floor-.018,0);this.globeFloor=top;s.add(top);
  for(let i=0;i<36;i++){const a=i*Math.PI*2/36;const slot=mesh(new T.BoxGeometry(.055,.018,.25),metal,offset+Math.cos(a)*.95,g.floor+.003,Math.sin(a)*.95);slot.rotation.y=-a+Math.PI/2;s.add(slot)}
  for(let i=0;i<48;i++){const a=i*Math.PI*2/48;const vent=mesh(new T.BoxGeometry(.05,.21,.026),black,offset+1.82*Math.cos(a),.61,1.82*Math.sin(a));vent.rotation.y=-a+Math.PI/2;s.add(vent)}
- const logo=label('SIGNATURE  75',1.85,.32,'#d4b47a',52);logo.position.set(offset,.68,1.9);s.add(logo);
+ const logo=label('SIGNATURE  '+g.total,1.85,.32,'#d4b47a',52);logo.position.set(offset,.68,1.9);s.add(logo);
  const shell=mesh(new T.SphereGeometry(2.25,96,64),glass,offset,g.cy,0);shell.renderOrder=6;s.add(shell);
  const back=mesh(new T.SphereGeometry(2.25,64,48),new T.MeshPhysicalMaterial({color:'#71b7da',transparent:true,opacity:.035,side:T.BackSide,depthWrite:false,roughness:.16}),offset,g.cy,0);back.renderOrder=1;s.add(back);this.back=back;
  // Fresnel rim highlights remain visible even in the lightweight rendering mode.
@@ -71,11 +72,11 @@ export class Studio{
  const line=(points,r=.025,material=metal)=>{const curve=new T.CatmullRomCurve3(points);const obj=mesh(new T.TubeGeometry(curve,40,r,8,false),material);this.rearGroup.add(obj)};
  // Rear manifold: horizontal rail and fifteen vertical distribution channels.
  for(const y of [2.86,2.98])line([V(.50,y,-1.07),V(5.74,y,-1.07)],.025);
- for(let col=0;col<15;col++){const x=.68+col*.35;for(const dx of [-.115,.115])line([V(x+dx,2.89,-1.02),V(x+dx,.47,-1.02)],.017);for(let row=0;row<5;row++){const p=this.slot(row*15+col+1);for(const dx of [-.14,.14])line([V(p.x+dx,p.y-.15,-.77),V(p.x+dx,p.y-.15,.79)],.014)}}
+ for(let col=0;col<g.total/5;col++){const x=this.slot(col+1).x;for(const dx of [-.115,.115])line([V(x+dx,2.89,-1.02),V(x+dx,.47,-1.02)],.017);for(let row=0;row<5;row++){const p=this.slot(row*(g.total/5)+col+1);for(const dx of [-.14,.14])line([V(p.x+dx,p.y-.15,-.77),V(p.x+dx,p.y-.15,.79)],.014)}}
  this.diverter=mesh(new T.BoxGeometry(.30,.13,.22),gold,2.92,3.28,-1.32);s.add(this.diverter);
  this.rackLabels=[];this.rackRings=[];this.rowLabels=[];this.rackBackdrop=mesh(new T.BoxGeometry(5.48,2.05,.025),new T.MeshStandardMaterial({color:'#101c28',roughness:1,metalness:0}),2.97,1.48,.59);this.rackBackdrop.visible=false;s.add(this.rackBackdrop);
- for(let row=0;row<5;row++){const y=.65+(4-row)*.41;const l=rackLabel('BINGO'[row],colors[row],.25,.28);l.position.set(.33,y,.74);s.add(l);const ordinal=rackLabel(String(row+1),'#a6c3d4',.25,.28);ordinal.position.copy(l.position);ordinal.visible=false;s.add(ordinal);this.rowLabels.push([l,ordinal]);
- for(let col=0;col<15;col++){const n=row*15+col+1,p=this.slot(n);const slot=mesh(new T.TorusGeometry(rack.ringRadius,rack.ringThickness,8,40),new T.MeshStandardMaterial({color:colors[row],metalness:.12,roughness:.68}),p.x,p.y,rack.ringZ);s.add(slot);this.rackRings.push(slot);const num=rackLabel(String(n).padStart(2,'0'),'#9cb0c1',.24,.24);num.position.set(p.x,p.y,rack.ringZ+.012);s.add(num);this.rackLabels.push(num)}
+ for(let row=0;row<5;row++){const y=.65+(4-row)*.41;const l=rackLabel(g.total===90?String(row+1):'BINGO'[row],colors[row],.25,.28);l.position.set(.33,y,.74);s.add(l);const ordinal=rackLabel(String(row+1),'#a6c3d4',.25,.28);ordinal.position.copy(l.position);ordinal.visible=false;s.add(ordinal);this.rowLabels.push([l,ordinal]);
+ for(let col=0;col<g.total/5;col++){const n=row*(g.total/5)+col+1,p=this.slot(n);const slot=mesh(new T.TorusGeometry(g.total===90 ? .14:rack.ringRadius,g.total===90 ? .005:rack.ringThickness,8,40),new T.MeshStandardMaterial({color:colors[row],metalness:.12,roughness:.68}),p.x,p.y,rack.ringZ);s.add(slot);this.rackRings.push(slot);const num=rackLabel(String(n).padStart(2,'0'),'#9cb0c1',.24,.24);num.position.set(p.x,p.y,rack.ringZ+.012);s.add(num);this.rackLabels.push(num)}
  const shelf=mesh(new T.BoxGeometry(5.45,.025,.48),dark,2.97,y-.19,.79);s.add(shelf)}
  this.rackTitles=['number','order'].map(mode=>{const title=label(rackModeName(mode),3.5,.27,'#9bcbd6',45);title.position.set(2.97,2.61,.67);title.visible=mode==='number';s.add(title);return title});
  const exhibit=this.exhibitPoint;this.exhibitHalo=new T.MeshStandardMaterial({color:'#d8c18d',emissive:'#e6bc6c',emissiveIntensity:0,roughness:.65});
@@ -110,15 +111,17 @@ export class Studio{
   if(style==='cup'){for(const angle of [Math.PI/2,Math.PI*1.5])add(new T.CylinderGeometry(.19,.15,.06,24,1,true,angle-Math.PI*.19,Math.PI*.38),this.cradleMaterial,-.155)}
   if(style==='premium'){const halo=add(new T.TorusGeometry(.21,.009,8,48),this.exhibitHalo,-.195);halo.rotation.x=Math.PI/2}
  }
- setDimensions(raw){if(this.transport||this.returning)return false;this.dimensions=normalizeDimensions(raw);this.buildExit();this.buildPlatform();this.applyDimensionVisuals();return true}
+ setDimensions(raw){if(this.transport||this.returning)return false;this.dimensions=normalizeDimensions(raw,this.sim.total);this.buildExit();this.buildPlatform();this.applyDimensionVisuals();return true}
  applyDimensionVisuals(){const d=this.dimensions,k=sizeRatio(d);for(const m of this.globeShells)m.scale.setScalar(d.globeRadius/2.25);const base=floorRadius(d.globeRadius)/floorRadius(2.25);this.globeFloor.scale.set(base,1,base);this.tubeMat.opacity=d.tubeOpacity;this.platformGroup.scale.setScalar(k);this.platformGroup.position.copy(this.exhibitPoint).multiplyScalar(1-k);for(const m of this.objects.values())m.scale.setScalar(k)}
  setTheme(name){this.theme=normalizeTheme(name);const t=themes[this.theme],m=this.finishMaterials;this.scene.background.set(t.background);this.scene.fog.color.set(t.background);this.floorMaterial.color.set(t.floor);m.dark.color.set(t.body);m.black.color.set(t.rack);m.metal.color.set(t.metal);m.gold.color.set(t.trim);m.led.color.set(t.accent);m.led.emissive.set(t.accent);this.glow.color.set(t.glow);this.rackBackdrop.material.color.set(t.rack);this.exhibitHalo.color.set(t.trim);this.exhibitHalo.emissive.set(t.accent)}
- setRackMode(mode){this.rackMode=mode==='order'?'order':'number';this.rackTitles[0].visible=this.rackMode==='number';this.rackTitles[1].visible=this.rackMode==='order';for(const [letter,ordinal] of this.rowLabels){letter.visible=this.rackMode==='number';ordinal.visible=!letter.visible}for(let i=0;i<75;i++)this.rackRings[i].material.color.set(this.rackMode==='order'?'#8195a4':colors[Math.floor(i/15)])}
- ballSlot(n){const p=this.slot(rackIndex(n,this.sim.drawn,this.rackMode));p.y+=this.sim.r-.17;return p}
- slot(n){return V(...rackSlot(n))}
+ setPalette(raw){const next=normalizePalette(raw);if(JSON.stringify(next)===JSON.stringify(this.palette))return;this.palette=next;this.rebuildBalls();this.setRackMode(this.rackMode)}
+ setCameraSettings(raw){this.cameraSettings=normalizeCamera(raw)}
+ setRackMode(mode){this.rackMode=mode==='order'?'order':'number';this.rackTitles[0].visible=this.rackMode==='number';this.rackTitles[1].visible=this.rackMode==='order';for(const [letter,ordinal] of this.rowLabels){letter.visible=this.rackMode==='number';ordinal.visible=!letter.visible}for(let i=0;i<this.sim.total;i++)this.rackRings[i].material.color.set(this.rackMode==='order'?'#8195a4':(this.palette[groupIndex(i+1,this.sim.total)]||colors[groupIndex(i+1,this.sim.total)]))}
+ ballSlot(n){const p=this.slot(rackIndex(n,this.sim.drawn,this.rackMode,this.sim.total));p.y+=this.sim.r-.17;return p}
+ slot(n){return V(...rackSlot(n,this.sim.total))}
  rebuildBalls(){this.releaseFeatured();for(const m of this.objects.values()){this.scene.remove(m);m.material.map.dispose();m.material.dispose()}this.objects.clear();this.ballGeo??=ballGeometry(.17);
  for(const b of this.sim.balls){const m=mesh(this.ballGeo,ballMaterial(this.makeBallTexture(b.n)));m.castShadow=true;m.receiveShadow=true;m.scale.setScalar(this.sim.r/.17);this.objects.set(b.n,m);this.scene.add(m)}this.sync()}
- makeBallTexture(n,featured=false){return ballTexture(n,this.style,textureSize(this.quality,featured),Math.min(8,this.renderer.capabilities.getMaxAnisotropy()))}
+ makeBallTexture(n,featured=false){return ballTexture(n,this.style,textureSize(this.quality,featured),Math.min(8,this.renderer.capabilities.getMaxAnisotropy()),this.sim.total,this.palette)}
  featureBall(n){this.releaseFeatured();const m=this.objects.get(n);if(!m)return;const base=m.material.map;m.material.map=this.makeBallTexture(n,true);this.featured={n,base};}
  releaseFeatured(){if(!this.featured)return;const m=this.objects.get(this.featured.n);if(m){m.material.map.dispose();m.material.map=this.featured.base}this.featured=null}
 
@@ -130,7 +133,7 @@ export class Studio{
  setCinema(options){this.cinema={...options};this.follow=!!options.enabled;this.hold=options.hold}
  clearRoute(){for(const m of [...this.routeGroup.children]){this.routeGroup.remove(m);m.geometry.dispose()} }
  clearPresentation(){this.releaseFeatured();this.transport=null;this.clearRoute();this.orbit.enabled=true;this.cameraPose=null}
- startTransport(b){
+ startTransport(b,replay=false){
   this.clearRoute();this.featureBall(b.n);const start=V(b.x+offset,b.y,b.z),entry=this.lift.getPointAt(0),approach=new T.CatmullRomCurve3([start,start.clone().lerp(entry,.6),entry.clone()]),slot=this.ballSlot(b.n),end=this.ramp.getPointAt(1);
   // Shared top manifold then selected column behind the open rack; rear-to-front socket entry.
   const rear=new T.CatmullRomCurve3([end,V(end.x,2.80,.40),V(end.x,2.94,-.78),V((end.x+slot.x)/2,2.93,-.78),V(slot.x,2.91,-.78),V(slot.x,Math.max(slot.y+.23,2.65),-.78),V(slot.x,slot.y,-.78)]);
@@ -139,28 +142,29 @@ export class Studio{
   this.routeGroup.visible=false;this.diverter.position.x=slot.x;
   const curves={entry:approach,lift:this.lift,front_ramp:this.ramp,rear_ramp:rear,slot_delivery:delivery};
   const controller=new Presentation(Object.fromEntries(Object.entries(curves).map(([k,v])=>[k,v.getLength()])),this.cinema,this.sim.settings);
-  this.transport={n:b.n,curves,controller,position:start,rotation:new T.Quaternion(...b.q),home:{position:this.camera.position.clone(),target:this.orbit.target.clone(),fov:this.camera.fov},cameraFrom:null,phase:null};
+  this.transport={n:b.n,replay,curves,controller,position:start,rotation:new T.Quaternion(...b.q),home:{position:this.camera.position.clone(),target:this.orbit.target.clone(),fov:this.camera.fov},cameraFrom:null,phase:null};
  }
  advance(h){
   const tr=this.transport;if(!tr)return false;const ctl=tr.controller,name=ctl.name,curve=tr.curves[name];
   let slope=0,curvature=0;if(curve){const u=ctl.progress,t=curve.getTangentAt(u),next=curve.getTangentAt(Math.min(1,u+.015));slope=t.y;curvature=t.angleTo(next)/Math.max(.001,curve.getLength()*.015)}
   const confirm=ctl.step(h,slope,curvature);
   if(curve){const u=ctl.name===name?ctl.progress:1,next=curve.getPointAt(u),delta=next.clone().sub(tr.position),axis=V(delta.z,0,-delta.x);if(axis.lengthSq()<1e-9&&Math.abs(delta.y)>1e-9)axis.set(0,0,1);if(axis.lengthSq()>1e-9)tr.rotation.premultiply(new T.Quaternion().setFromAxisAngle(axis.normalize(),delta.length()/this.sim.r));tr.position.copy(next)}
-  if(name==='exhibit_approach'||name==='exhibit_hold'){const direction=V(.45,.22,1).normalize();const q=new T.Quaternion().setFromUnitVectors(V(0,0,1),direction);tr.rotation.slerp(q,1-Math.exp(-h*10))}
+  if(name==='exhibit_approach'||name==='exhibit_hold'){const direction=this.exhibitDirection();const q=new T.Quaternion().setFromUnitVectors(V(0,0,1),direction);tr.rotation.slerp(q,1-Math.exp(-h*10))}
   if(name==='slot_settle')tr.rotation.slerp(new T.Quaternion(),1-Math.exp(-h*12));
   if(name==='rear_ramp'||name==='slot_delivery')this.shuttle.position.x=tr.position.x;
-  if(confirm){this.sim.finish();this.clearRoute();this.releaseFeatured()}
+  if(confirm){if(!tr.replay)this.sim.finish();this.clearRoute();this.releaseFeatured()}
   this.directCamera(h,tr);
   if(ctl.done){this.clearPresentation();return true}return false
  }
+ exhibitDirection(){const a=this.cameraSettings.angle*Math.PI/180,b=this.cameraSettings.height*Math.PI/180;return V(Math.sin(a)*Math.cos(b),Math.sin(b),Math.cos(a)*Math.cos(b)).normalize()}
  directCamera(h,tr){
   const ctl=tr.controller,name=ctl.name,o=ctl.options;
   if(!this.follow){this.orbit.enabled=true;return}
   const exhibit=name==='exhibit_approach'||name==='exhibit_hold',rack=name==='rack_approach'||name==='rack_showcase',rear=name==='rear_ramp'||name==='slot_delivery'||name==='slot_settle',returning=name==='return_home'||name==='ready';
   if((exhibit&&!o.exhibit)||(rack&&!o.rack)||(rear&&!o.rear)||(returning&&!o.returnHome)||(!exhibit&&!rack&&!rear&&!returning&&!o.capture)){this.orbit.enabled=true;return}
-  this.orbit.enabled=false;const desiredFov=returning?tr.home.fov:rack?rackCamera(this.camera.aspect).fov:cameraFov(this.camera.aspect,name);let target=tr.position.clone(),dest;
-  if(exhibit){target=this.exhibitPoint.clone();dest=target.clone().add(V(.45,.22,1).normalize().multiplyScalar(exhibitDistance(this.camera.aspect,desiredFov)))}
-  else if(rack){const shot=rackCamera(this.camera.aspect);target=V(...shot.target);dest=target.clone().add(V(0,0,shot.distance))}
+  this.orbit.enabled=false;const desiredFov=returning?tr.home.fov:rack?this.cameraSettings.rackFov:exhibit?this.cameraSettings.closeFov:cameraFov(this.camera.aspect,name);let target=tr.position.clone(),dest;
+  if(exhibit){target=this.exhibitPoint.clone();dest=target.clone().add(this.exhibitDirection().multiplyScalar(exhibitDistance(this.camera.aspect,desiredFov)))}
+  else if(rack){const shot=rackCamera(this.camera.aspect,this.cameraSettings.rackFov);target=V(...shot.target);dest=target.clone().add(V(0,0,shot.distance))}
   else if(returning){target=tr.home.target.clone();dest=tr.home.position.clone()}
   else if(rear){dest=target.clone().add(V(3.4,2.2,-5.4));dest.y=Math.max(dest.y,3.6)}
   else {const scale=name==='front_ramp'?1-.45*ctl.progress:1;dest=target.clone().add(V(2.4*scale,1.6*scale,5.9*scale))}
@@ -181,6 +185,6 @@ export class Studio{
  this.returning={elapsed:0,moving,duration:2.3+Math.max(0,...moving.map(x=>x.delay))}
  }
  advanceReturn(h){if(!this.returning)return;this.returning.elapsed+=h;if(this.returning.elapsed>=this.returning.duration)this.returning=null}
- sync(){for(const b of this.sim.balls){const m=this.objects.get(b.n);if(!m)continue;if(b.state==='globe'){m.position.set(b.x+offset,b.y,b.z);m.quaternion.set(...b.q)}else if(b.state==='stored'){m.position.copy(this.ballSlot(b.n));m.quaternion.identity()}else if(this.transport&&this.transport.n===b.n){m.position.copy(this.transport.position);m.quaternion.copy(this.transport.rotation)}}if(this.returning){for(const item of this.returning.moving){const m=this.objects.get(item.n);if(!m)continue;const u=Math.max(0,Math.min(1,(this.returning.elapsed-item.delay)/2.3));m.position.copy(item.curve?item.curve.getPointAt(u):item.start.clone().lerp(item.dest,u));m.rotation.set(u*6,u*9,0)}}this.valve.position.x=offset+.57*this.sim.valve;this.sensor.emissiveIntensity=this.sim.open?1.7:(this.transport&&this.transport.controller.phase<=1?3:0);const phase=this.transport?.controller.name;const clean=cleanRackView(phase,this.transport?.controller.progress??0,this.follow,this.transport?.controller.options.rack);this.rackBackdrop.visible=clean;this.rearGroup.visible=!clean;this.diverter.visible=!clean;this.shuttle.visible=!clean;this.rearRailMesh.visible=!clean;const rackShot=this.follow&&this.transport?.controller.options.rack&&phase?.startsWith('rack_');this.scene.fog.near=rackShot?75:23;this.scene.fog.far=rackShot?110:42;this.routeGroup.visible=phase==='rear_ramp'||phase==='slot_delivery'||phase==='slot_settle';this.exhibitLight.intensity=phase?.startsWith('exhibit_') ? .4 : 0;this.exhibitHalo.emissiveIntensity=phase?.startsWith('exhibit_')?1.1:.08;const highlight=this.cinema.highlight?this.sim.drawn.at(-1):null;const highlightSlot=highlight?rackIndex(highlight,this.sim.drawn,this.rackMode):0;const occupied=new Set(this.sim.drawn.map(n=>rackIndex(n,this.sim.drawn,this.rackMode)));for(let i=0;i<this.rackRings.length;i++){const m=this.rackRings[i].material;const active=highlightSlot===i+1;this.rackLabels[i].visible=!occupied.has(i+1);m.emissive.set(active?themes[this.theme].accent:'#000000');m.emissiveIntensity=active ? .65 : 0}this.led.emissiveIntensity=.65+this.sim.air*1.8;this.glow.intensity=1.5+this.sim.air*5;this.flowGroup.visible=this.showFlow&&this.sim.flow>.015;if(this.flowGroup.visible){const time=this.sim.elapsed*this.sim.flow*.65;for(let i=0;i<this.flowDots.length;i++){const t=(i/this.flowDots.length+time)%1,a=i*2.39996+t*2.5;const y=this.sim.floor+.18+Math.sin(t*Math.PI)*3.15;const rho=Math.min(Math.sqrt(Math.max(0,(this.sim.R-.13)**2-(y-this.sim.cy)**2)),.18+1.35*Math.sin(t*Math.PI)**2);this.flowDots[i].position.set(offset+Math.cos(a)*rho,y,Math.sin(a)*rho)}}}
+ sync(){for(const b of this.sim.balls){const m=this.objects.get(b.n);if(!m)continue;if(b.state==='globe'){m.position.set(b.x+offset,b.y,b.z);m.quaternion.set(...b.q)}else if(b.state==='stored'){if(this.transport?.replay&&this.transport.n===b.n&&!this.transport.controller.confirmed){m.position.copy(this.transport.position);m.quaternion.copy(this.transport.rotation)}else{m.position.copy(this.ballSlot(b.n));m.quaternion.identity()}}else if(this.transport&&this.transport.n===b.n){m.position.copy(this.transport.position);m.quaternion.copy(this.transport.rotation)}}if(this.returning){for(const item of this.returning.moving){const m=this.objects.get(item.n);if(!m)continue;const u=Math.max(0,Math.min(1,(this.returning.elapsed-item.delay)/2.3));m.position.copy(item.curve?item.curve.getPointAt(u):item.start.clone().lerp(item.dest,u));m.rotation.set(u*6,u*9,0)}}this.valve.position.x=offset+.57*this.sim.valve;this.sensor.emissiveIntensity=this.sim.open?1.7:(this.transport&&this.transport.controller.phase<=1?3:0);const phase=this.transport?.controller.name;const clean=cleanRackView(phase,this.transport?.controller.progress??0,this.follow,this.transport?.controller.options.rack);this.rackBackdrop.visible=clean;this.rearGroup.visible=!clean;this.diverter.visible=!clean;this.shuttle.visible=!clean;this.rearRailMesh.visible=!clean;const rackShot=this.follow&&this.transport?.controller.options.rack&&phase?.startsWith('rack_');this.scene.fog.near=rackShot?75:23;this.scene.fog.far=rackShot?110:42;this.routeGroup.visible=phase==='rear_ramp'||phase==='slot_delivery'||phase==='slot_settle';this.exhibitLight.intensity=phase?.startsWith('exhibit_') ? .4 : 0;this.exhibitHalo.emissiveIntensity=phase?.startsWith('exhibit_')?1.1:.08;const highlight=this.cinema.highlight?this.sim.drawn.at(-1):null;const highlightSlot=highlight?rackIndex(highlight,this.sim.drawn,this.rackMode,this.sim.total):0;const occupied=new Set(this.sim.drawn.map(n=>rackIndex(n,this.sim.drawn,this.rackMode,this.sim.total)));if(this.transport?.replay&&!this.transport.controller.confirmed)occupied.delete(rackIndex(this.transport.n,this.sim.drawn,this.rackMode,this.sim.total));for(let i=0;i<this.rackRings.length;i++){const m=this.rackRings[i].material;const active=highlightSlot===i+1;this.rackLabels[i].visible=!occupied.has(i+1);m.emissive.set(active?themes[this.theme].accent:'#000000');m.emissiveIntensity=active ? .65 : 0}this.led.emissiveIntensity=.65+this.sim.air*1.8;this.glow.intensity=1.5+this.sim.air*5;this.flowGroup.visible=this.showFlow&&this.sim.flow>.015;if(this.flowGroup.visible){const time=this.sim.elapsed*this.sim.flow*.65;for(let i=0;i<this.flowDots.length;i++){const t=(i/this.flowDots.length+time)%1,a=i*2.39996+t*2.5;const y=this.sim.floor+.18+Math.sin(t*Math.PI)*3.15;const rho=Math.min(Math.sqrt(Math.max(0,(this.sim.R-.13)**2-(y-this.sim.cy)**2)),.18+1.35*Math.sin(t*Math.PI)**2);this.flowDots[i].position.set(offset+Math.cos(a)*rho,y,Math.sin(a)*rho)}}}
  render(){this.sync();if(this.orbit.enabled)this.orbit.update();this.renderer.render(this.scene,this.camera)}
 }
