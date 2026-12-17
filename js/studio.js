@@ -3,10 +3,10 @@ import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {letter} from './physics.js?v=1.9.0';
 import {rackIndex} from './transport.js?v=1.9.0';
-import {Presentation,normalizeCinema,rackDistance} from './cinema.js?v=1.9.0';
+import {Presentation,normalizeCinema,rackDistance} from './cinema.js?v=1.9.1';
 import {paintBallFace,pigmentShader,textureSize,renderScale,exhibitDistance,studioFov,cameraFov} from './visual.js?v=1.9.0';
 import {rack,rackSlot,cleanRackView,themes,normalizeTheme,smoothStep,rackCamera} from './premium.js?v=1.9.0';
-import {exitPoints,exhibitCenter,normalizeEquipment,rearRail,rackModeName} from './equipment.js?v=1.9.0';
+import {exitPoints,exhibitCenter,normalizeEquipment,rearRail,rackModeName,roundedExitSegments,serpentineOutletGap} from './equipment.js?v=1.9.1';
 import {normalizeDimensions,floorRadius,sizeRatio} from './dimensions.js?v=1.9.0';
 import {normalizePalette,normalizeCamera,groupIndex} from './operation.js?v=1.9.0';
 import {canFeed,canAdvance,frontStages} from './diagnostics.js?v=1.9.0';
@@ -91,8 +91,17 @@ export class Studio{
  setEquipment(raw){if(this.transport||this.returning)return false;const next=normalizeEquipment(raw),old=this.equipment;this.equipment=next;if(old.exitStyle!==next.exitStyle)this.buildExit();if(old.platformStyle!==next.platformStyle)this.buildPlatform();return true}
  buildExit(){
   this.clearEquipmentGroup(this.exitGroup);const m=this.finishMaterials,group=this.exitGroup;
-  this.ramp=new T.CatmullRomCurve3(exitPoints(this.equipment.exitStyle).map(p=>V(...p)));
-  const length=this.ramp.getLength(),end=Math.max(.82,1-.34/length),open=this.equipment.exitStyle==='open';
+  const serpentine=this.equipment.exitStyle==='serpentine';
+  if(serpentine){const path=new T.CurvePath();for(const s of roundedExitSegments()){const pts=s.points.map(p=>V(...p));path.add(s.type==='line'?new T.LineCurve3(...pts):new T.QuadraticBezierCurve3(...pts))}path.arcLengthDivisions=1200;this.ramp=path}else this.ramp=new T.CatmullRomCurve3(exitPoints(this.equipment.exitStyle).map(p=>V(...p)));
+  const length=this.ramp.getLength(),end=serpentine?1-serpentineOutletGap/length:Math.max(.82,1-.34/length),open=this.equipment.exitStyle==='open';
+  if(serpentine){
+   // Trim the visible tube above the cradle, leaving a clean vertical drop and an unobstructed close.
+   const ramp=this.ramp,section=new T.Curve();section.getPoint=(t,target)=>{const p=ramp.getPointAt(t*end);return target?target.copy(p):p};section.arcLengthDivisions=1200;
+   const tube=mesh(new T.TubeGeometry(section,Math.ceil(length*30),this.dimensions.tubeRadius,24,false),this.tubeMat);tube.renderOrder=8;group.add(tube);
+   // Thin couplings perpendicular to the route, including its vertical outlet. No lower rails across the display.
+   const ring=(u)=>{const p=ramp.getPointAt(u),t=ramp.getTangentAt(u).normalize();const o=mesh(new T.TorusGeometry(this.dimensions.tubeRadius+.009,.011,8,40),m.metal,p.x,p.y,p.z);o.quaternion.setFromUnitVectors(V(0,0,1),t);group.add(o)};
+   for(let d=1.15;d<length*end-.55;d+=2.3)ring(d/length);ring(end);return;
+  }
   const section=new T.CatmullRomCurve3(Array.from({length:81},(_,i)=>this.ramp.getPointAt(i/80*end)));
   if(!open){const tube=mesh(new T.TubeGeometry(section,100,this.dimensions.tubeRadius,24,false),this.tubeMat);tube.renderOrder=8;group.add(tube);
    for(let u=.13;u<end-.04;u+=.19){const p=this.ramp.getPointAt(u),t=this.ramp.getTangentAt(u),r=mesh(new T.TorusGeometry(this.dimensions.tubeRadius+.011,.012,8,40),m.metal,p.x,p.y,p.z);r.quaternion.setFromUnitVectors(V(0,0,1),t);group.add(r)}}
@@ -143,7 +152,7 @@ export class Studio{
   for(const curve of [rear,delivery]){const p=mesh(new T.TubeGeometry(curve,80,.204,16,false),this.rearActiveMaterial);p.renderOrder=8;route.add(p)}
   route.visible=false;if(!test)this.diverter.position.x=slot.x;
   const curves={entry:approach,lift:this.lift,front_ramp:this.ramp,rear_ramp:rear,slot_delivery:delivery};
-  const controller=new Presentation(Object.fromEntries(Object.entries(curves).map(([k,v])=>[k,v.getLength()])),this.cinema,this.sim.settings,test);
+  const controller=new Presentation(Object.fromEntries(Object.entries(curves).map(([k,v])=>[k,v.getLength()])),this.cinema,{...this.sim.settings,frontPowered:this.equipment.exitStyle==='serpentine'},test);
   const tr={n:b.n,replay,test,route,slot,curves,controller,position:start,rotation:new T.Quaternion(...b.q),home:{position:this.camera.position.clone(),target:this.orbit.target.clone(),fov:this.camera.fov},cameraFrom:null,phase:null};if(test)this.testTracks.push(tr);else this.transport=tr;
  }
  advance(h,tr=this.transport){
@@ -171,6 +180,7 @@ export class Studio{
   else if(rack){const shot=rackCamera(this.camera.aspect,this.cameraSettings.rackFov);target=V(...shot.target);dest=target.clone().add(V(0,0,shot.distance))}
   else if(returning){target=tr.home.target.clone();dest=tr.home.position.clone()}
   else if(rear){dest=target.clone().add(V(3.4,2.2,-5.4));dest.y=Math.max(dest.y,3.6)}
+  else if(name==='front_ramp'&&this.equipment.exitStyle==='serpentine'){const drop=ctl.progress>1-1.5/this.ramp.getLength();dest=target.clone().add(drop?V(2.0,1.2,5.2):V(3.0,3.4,6.3));}
   else {const scale=name==='front_ramp'?1-.45*ctl.progress:1;dest=target.clone().add(V(2.4*scale,1.6*scale,5.9*scale))}
   if(tr.phase!==name){tr.phase=name;tr.cameraFrom={position:this.camera.position.clone(),target:this.orbit.target.clone(),fov:this.camera.fov};tr.cameraTime=0}
   tr.cameraTime+=h;

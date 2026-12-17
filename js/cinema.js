@@ -13,7 +13,7 @@ export function rackDistance(width,height,aspect,fov,padding=1.12){
 export function canStart({open,pending,returning,presentation,elapsed,nextDraw=0}){return !open&&!pending&&!returning&&!presentation&&elapsed>=nextDraw}
 export class Presentation{
  constructor(lengths,options={},settings={},fast=false){
-  this.fast=fast;this.sequence=fast?['entry','lift','front_ramp','rear_ramp','slot_delivery','slot_settle']:sequence;
+  this.fast=fast;this.frontPowered=settings.frontPowered===true;this.sequence=fast?['entry','lift','front_ramp','rear_ramp','slot_delivery','slot_settle']:sequence;
   this.options=normalizeCinema({cinema:options});this.lengths=lengths;
   this.gravity=settings.gravity??9.8;this.friction=settings.friction??.24;this.mass=settings.mass??3;this.suction=settings.suction??78;
   this.phase=0;this.distance=0;this.speed=0;this.time=0;this.elapsed=0;this.done=false;this.confirmed=false;
@@ -26,8 +26,9 @@ export class Presentation{
   if(this.done||h<=0)return false;this.elapsed+=h;const name=this.name,d=this.duration();let confirm=false;
   if(d!==undefined){this.time+=h;if(this.time+1e-9>=d){if(name==='slot_settle'&&!this.confirmed){this.confirmed=true;confirm=true}this.next()}return confirm}
   const L=this.lengths[name]||0,remaining=Math.max(0,L-this.distance);
-  const powered=name==='entry'||name==='lift'||name==='rear_ramp'||name==='slot_delivery';
-  const top=name==='lift'?2.6+this.suction*.018:name==='entry'?2.2:name==='slot_delivery'?1.8:4.2;
+  const longFront=name==='front_ramp'&&this.frontPowered;
+  const powered=name==='entry'||name==='lift'||name==='rear_ramp'||name==='slot_delivery'||(longFront&&slope>-.85);
+  const top=name==='lift'?2.6+this.suction*.018:name==='entry'?2.2:name==='slot_delivery'?1.8:longFront&&slope>-.85?2.7:4.2;
   let target=top;if(!powered){const a=-clamp(slope,-1,1)*this.gravity*5/7-this.friction*.8-.10*this.speed*this.speed*3/Math.max(1,this.mass);target=clamp(this.speed+a*h,.65,top)}
   target=Math.min(target,Math.sqrt(3.6/Math.max(.15,curvature)),Math.max(.28,Math.sqrt(2*3.4*remaining)));
   this.speed+=clamp(target-this.speed,-8*h,6*h);this.distance=Math.min(L,this.distance+Math.max(.15,this.speed)*h);
