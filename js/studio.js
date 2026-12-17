@@ -1,14 +1,15 @@
 import * as T from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
-import {letter} from './physics.js?v=1.6.0';
-import {rackIndex} from './transport.js?v=1.6.0';
-import {Presentation,normalizeCinema,rackDistance} from './cinema.js?v=1.6.0';
-import {paintBallFace,pigmentShader,textureSize,renderScale,exhibitDistance,studioFov,cameraFov} from './visual.js?v=1.6.0';
-import {rack,rackSlot,cleanRackView,themes,normalizeTheme,smoothStep,rackCamera} from './premium.js?v=1.6.0';
-import {exitPoints,exhibitCenter,normalizeEquipment,rearRail,rackModeName} from './equipment.js?v=1.6.0';
-import {normalizeDimensions,floorRadius,sizeRatio} from './dimensions.js?v=1.6.0';
-import {normalizePalette,normalizeCamera,groupIndex} from './operation.js?v=1.6.0';
+import {letter} from './physics.js?v=1.7.0';
+import {rackIndex} from './transport.js?v=1.7.0';
+import {Presentation,normalizeCinema,rackDistance} from './cinema.js?v=1.7.0';
+import {paintBallFace,pigmentShader,textureSize,renderScale,exhibitDistance,studioFov,cameraFov} from './visual.js?v=1.7.0';
+import {rack,rackSlot,cleanRackView,themes,normalizeTheme,smoothStep,rackCamera} from './premium.js?v=1.7.0';
+import {exitPoints,exhibitCenter,normalizeEquipment,rearRail,rackModeName} from './equipment.js?v=1.7.0';
+import {normalizeDimensions,floorRadius,sizeRatio} from './dimensions.js?v=1.7.0';
+import {normalizePalette,normalizeCamera,groupIndex} from './operation.js?v=1.7.0';
+import {canFeed,canAdvance,frontStages} from './diagnostics.js?v=1.7.0';
 export const colors=['#3689ec','#e85e62','#4ac995','#e5b85c','#a78be9'];
 const V=(x,y,z)=>new T.Vector3(x,y,z);
 const offset=-2.7;
@@ -24,14 +25,14 @@ function ballTexture(n,style,size=512,anisotropy=4,total=75,palette=[]){
 function ballMaterial(map){
  const material=new T.MeshPhysicalMaterial({map,color:'#ffffff',roughness:.65,metalness:0,clearcoat:0,specularIntensity:.12,envMapIntensity:.35,toneMapped:false});
  material.onBeforeCompile=shader=>{shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',pigmentShader)};
- material.customProgramCacheKey=()=> 'signature-pigment-1.6.0';
+ material.customProgramCacheKey=()=> 'signature-pigment-1.7.0';
  return material;
 }
 function ballGeometry(r){const g=new T.BoxGeometry(2*r,2*r,2*r,12,12,12);const p=g.attributes.position,normal=g.attributes.normal;const v=new T.Vector3();for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i).normalize();normal.setXYZ(i,v.x,v.y,v.z);p.setXYZ(i,v.x*r,v.y*r,v.z*r)}g.clearGroups();g.computeBoundingSphere();return g}
 export class Studio{
  constructor(el,sim){this.el=el;this.sim=sim;this.scene=new T.Scene();this.scene.background=new T.Color('#0e1825');this.scene.fog=new T.Fog('#0e1825',23,42);this.camera=new T.PerspectiveCamera(39,1,.1,120);this.renderer=new T.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance'});this.renderer.setPixelRatio(1);this.renderer.outputColorSpace=T.SRGBColorSpace;this.renderer.toneMapping=T.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1.12;this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=T.PCFSoftShadowMap;el.prepend(this.renderer.domElement);
  const pmrem=new T.PMREMGenerator(this.renderer),room=new RoomEnvironment();this.env=pmrem.fromScene(room,.06);this.scene.environment=this.env.texture;room.dispose();pmrem.dispose();
- this.orbit=new OrbitControls(this.camera,this.renderer.domElement);this.orbit.enableDamping=true;this.orbit.minDistance=1.2;this.orbit.maxDistance=29;this.orbit.maxPolarAngle=Math.PI*.48;this.orbit.target.set(.4,2.75,0);this.follow=false;this.transport=null;this.style='color';this.objects=new Map();
+ this.orbit=new OrbitControls(this.camera,this.renderer.domElement);this.orbit.enableDamping=true;this.orbit.minDistance=1.2;this.orbit.maxDistance=29;this.orbit.maxPolarAngle=Math.PI*.48;this.orbit.target.set(.4,2.75,0);this.follow=false;this.transport=null;this.testTracks=[];this.style='color';this.objects=new Map();
  this.palette=normalizePalette();this.cameraSettings=normalizeCamera();this.rackMode='number';this.cinema=normalizeCinema();this.hold=5;this.returning=null;this.quality='premium';this.showFlow=false;this.theme='classic';this.equipment=normalizeEquipment();this.dimensions=normalizeDimensions({ballRadius:sim.r,globeRadius:sim.R},sim.total);this.light();this.build();this.setTheme('classic');this.setCamera('studio');this.resizeObserver=new ResizeObserver(()=>this.resize());this.resizeObserver.observe(el);this.resize();this.rebuildBalls();
  }
  light(){const scene=this.scene;scene.add(new T.HemisphereLight('#d9f6ff','#303747',2.2));const key=new T.DirectionalLight('#fff0d7',3.1);key.position.set(-4,10,7);key.castShadow=true;key.shadow.mapSize.set(1024,1024);key.shadow.camera.left=-9;key.shadow.camera.right=9;key.shadow.camera.top=9;key.shadow.camera.bottom=-9;key.shadow.bias=-.0004;scene.add(key);const rim=new T.DirectionalLight('#60c8ff',2.4);rim.position.set(5,6,-5);scene.add(rim);const fill=new T.DirectionalLight('#d7edff',1.2);fill.position.set(6,3,9);scene.add(fill);const edge=new T.DirectionalLight('#fce4bc',1.8);edge.position.set(-7,5,-3);scene.add(edge)}
@@ -132,30 +133,33 @@ export class Studio{
  setCamera(mode){this.follow=false;this.cinema.enabled=false;this.orbit.enabled=true;this.camera.fov=studioFov(this.camera.aspect);this.camera.updateProjectionMatrix();const views={studio:[7.5,5.9,17.7],front:[.5,4.5,19.5],top:[.4,16,7]};this.camera.position.set(...(views[mode]||views.studio));this.orbit.target.set(.4,2.75,0);this.orbit.update()}
  setCinema(options){this.cinema={...options};this.follow=!!options.enabled;this.hold=options.hold}
  clearRoute(){for(const m of [...this.routeGroup.children]){this.routeGroup.remove(m);m.geometry.dispose()} }
- clearPresentation(){this.releaseFeatured();this.transport=null;this.clearRoute();this.orbit.enabled=true;this.cameraPose=null}
- startTransport(b,replay=false){
-  this.clearRoute();this.featureBall(b.n);const start=V(b.x+offset,b.y,b.z),entry=this.lift.getPointAt(0),approach=new T.CatmullRomCurve3([start,start.clone().lerp(entry,.6),entry.clone()]),slot=this.ballSlot(b.n),end=this.ramp.getPointAt(1);
+ clearPresentation(){for(const tr of this.testTracks){for(const m of tr.route.children)m.geometry.dispose();this.scene.remove(tr.route)}this.testTracks=[];this.releaseFeatured();this.transport=null;this.clearRoute();this.orbit.enabled=true;this.cameraPose=null}
+ startTransport(b,replay=false,test=false){
+  if(!test){this.clearRoute();this.featureBall(b.n)}const route=test?new T.Group():this.routeGroup;if(test){route.visible=false;this.scene.add(route)}const start=V(b.x+offset,b.y,b.z),entry=this.lift.getPointAt(0),approach=new T.CatmullRomCurve3([start,start.clone().lerp(entry,.6),entry.clone()]),slot=test?this.slot(rackIndex(b.n,[...this.sim.drawn,...this.sim.inFlight.filter(x=>x.n!==b.n).map(x=>x.n)],this.rackMode,this.sim.total)):this.ballSlot(b.n),end=this.ramp.getPointAt(1);
+  if(test)slot.y+=this.sim.r-.17;
   // Shared top manifold then selected column behind the open rack; rear-to-front socket entry.
   const rear=new T.CatmullRomCurve3([end,V(end.x,2.80,.40),V(end.x,2.94,-.78),V((end.x+slot.x)/2,2.93,-.78),V(slot.x,2.91,-.78),V(slot.x,Math.max(slot.y+.23,2.65),-.78),V(slot.x,slot.y,-.78)]);
   const delivery=new T.CatmullRomCurve3([V(slot.x,slot.y,-.78),V(slot.x,slot.y,-.22),V(slot.x,slot.y,.42),slot]);
-  for(const curve of [rear,delivery]){const p=mesh(new T.TubeGeometry(curve,80,.204,16,false),this.rearActiveMaterial);p.renderOrder=8;this.routeGroup.add(p)}
-  this.routeGroup.visible=false;this.diverter.position.x=slot.x;
+  for(const curve of [rear,delivery]){const p=mesh(new T.TubeGeometry(curve,80,.204,16,false),this.rearActiveMaterial);p.renderOrder=8;route.add(p)}
+  route.visible=false;if(!test)this.diverter.position.x=slot.x;
   const curves={entry:approach,lift:this.lift,front_ramp:this.ramp,rear_ramp:rear,slot_delivery:delivery};
-  const controller=new Presentation(Object.fromEntries(Object.entries(curves).map(([k,v])=>[k,v.getLength()])),this.cinema,this.sim.settings);
-  this.transport={n:b.n,replay,curves,controller,position:start,rotation:new T.Quaternion(...b.q),home:{position:this.camera.position.clone(),target:this.orbit.target.clone(),fov:this.camera.fov},cameraFrom:null,phase:null};
+  const controller=new Presentation(Object.fromEntries(Object.entries(curves).map(([k,v])=>[k,v.getLength()])),this.cinema,this.sim.settings,test);
+  const tr={n:b.n,replay,test,route,slot,curves,controller,position:start,rotation:new T.Quaternion(...b.q),home:{position:this.camera.position.clone(),target:this.orbit.target.clone(),fov:this.camera.fov},cameraFrom:null,phase:null};if(test)this.testTracks.push(tr);else this.transport=tr;
  }
- advance(h){
-  const tr=this.transport;if(!tr)return false;const ctl=tr.controller,name=ctl.name,curve=tr.curves[name];
+ advance(h,tr=this.transport){
+  if(!tr)return false;const ctl=tr.controller,name=ctl.name,curve=tr.curves[name];
   let slope=0,curvature=0;if(curve){const u=ctl.progress,t=curve.getTangentAt(u),next=curve.getTangentAt(Math.min(1,u+.015));slope=t.y;curvature=t.angleTo(next)/Math.max(.001,curve.getLength()*.015)}
   const confirm=ctl.step(h,slope,curvature);
   if(curve){const u=ctl.name===name?ctl.progress:1,next=curve.getPointAt(u),delta=next.clone().sub(tr.position),axis=V(delta.z,0,-delta.x);if(axis.lengthSq()<1e-9&&Math.abs(delta.y)>1e-9)axis.set(0,0,1);if(axis.lengthSq()>1e-9)tr.rotation.premultiply(new T.Quaternion().setFromAxisAngle(axis.normalize(),delta.length()/this.sim.r));tr.position.copy(next)}
   if(name==='exhibit_approach'||name==='exhibit_hold'){const direction=this.exhibitDirection();const q=new T.Quaternion().setFromUnitVectors(V(0,0,1),direction);tr.rotation.slerp(q,1-Math.exp(-h*10))}
   if(name==='slot_settle')tr.rotation.slerp(new T.Quaternion(),1-Math.exp(-h*12));
-  if(name==='rear_ramp'||name==='slot_delivery')this.shuttle.position.x=tr.position.x;
-  if(confirm){if(!tr.replay)this.sim.finish();this.clearRoute();this.releaseFeatured()}
-  this.directCamera(h,tr);
-  if(ctl.done){this.clearPresentation();return true}return false
+  if(name==='rear_ramp'||name==='slot_delivery'){this.shuttle.position.x=tr.position.x;if(tr.test)this.diverter.position.x=tr.slot.x}
+  if(confirm){if(tr.test)this.sim.finishTest(tr.n);else{if(!tr.replay)this.sim.finish();this.clearRoute();this.releaseFeatured()}}
+  if(!tr.test)this.directCamera(h,tr);
+  if(ctl.done){if(tr.test){for(const m of tr.route.children)m.geometry.dispose();this.scene.remove(tr.route)}else this.clearPresentation();return true}return false
  }
+ advanceTests(h){this.testTracks=this.testTracks.filter(tr=>{if(!canAdvance(tr,this.testTracks))return true;const done=this.advance(h,tr);tr.route.visible=!done&&!frontStages.includes(tr.controller.name);return !done})}
+ canFeedTest(){return canFeed(this.testTracks)}
  exhibitDirection(){const a=this.cameraSettings.angle*Math.PI/180,b=this.cameraSettings.height*Math.PI/180;return V(Math.sin(a)*Math.cos(b),Math.sin(b),Math.cos(a)*Math.cos(b)).normalize()}
  directCamera(h,tr){
   const ctl=tr.controller,name=ctl.name,o=ctl.options;
@@ -185,6 +189,6 @@ export class Studio{
  this.returning={elapsed:0,moving,duration:2.3+Math.max(0,...moving.map(x=>x.delay))}
  }
  advanceReturn(h){if(!this.returning)return;this.returning.elapsed+=h;if(this.returning.elapsed>=this.returning.duration)this.returning=null}
- sync(){for(const b of this.sim.balls){const m=this.objects.get(b.n);if(!m)continue;if(b.state==='globe'){m.position.set(b.x+offset,b.y,b.z);m.quaternion.set(...b.q)}else if(b.state==='stored'){if(this.transport?.replay&&this.transport.n===b.n&&!this.transport.controller.confirmed){m.position.copy(this.transport.position);m.quaternion.copy(this.transport.rotation)}else{m.position.copy(this.ballSlot(b.n));m.quaternion.identity()}}else if(this.transport&&this.transport.n===b.n){m.position.copy(this.transport.position);m.quaternion.copy(this.transport.rotation)}}if(this.returning){for(const item of this.returning.moving){const m=this.objects.get(item.n);if(!m)continue;const u=Math.max(0,Math.min(1,(this.returning.elapsed-item.delay)/2.3));m.position.copy(item.curve?item.curve.getPointAt(u):item.start.clone().lerp(item.dest,u));m.rotation.set(u*6,u*9,0)}}this.valve.position.x=offset+.57*this.sim.valve;this.sensor.emissiveIntensity=this.sim.open?1.7:(this.transport&&this.transport.controller.phase<=1?3:0);const phase=this.transport?.controller.name;const clean=cleanRackView(phase,this.transport?.controller.progress??0,this.follow,this.transport?.controller.options.rack);this.rackBackdrop.visible=clean;this.rearGroup.visible=!clean;this.diverter.visible=!clean;this.shuttle.visible=!clean;this.rearRailMesh.visible=!clean;const rackShot=this.follow&&this.transport?.controller.options.rack&&phase?.startsWith('rack_');this.scene.fog.near=rackShot?75:23;this.scene.fog.far=rackShot?110:42;this.routeGroup.visible=phase==='rear_ramp'||phase==='slot_delivery'||phase==='slot_settle';this.exhibitLight.intensity=phase?.startsWith('exhibit_') ? .4 : 0;this.exhibitHalo.emissiveIntensity=phase?.startsWith('exhibit_')?1.1:.08;const highlight=this.cinema.highlight?this.sim.drawn.at(-1):null;const highlightSlot=highlight?rackIndex(highlight,this.sim.drawn,this.rackMode,this.sim.total):0;const occupied=new Set(this.sim.drawn.map(n=>rackIndex(n,this.sim.drawn,this.rackMode,this.sim.total)));if(this.transport?.replay&&!this.transport.controller.confirmed)occupied.delete(rackIndex(this.transport.n,this.sim.drawn,this.rackMode,this.sim.total));for(let i=0;i<this.rackRings.length;i++){const m=this.rackRings[i].material;const active=highlightSlot===i+1;this.rackLabels[i].visible=!occupied.has(i+1);m.emissive.set(active?themes[this.theme].accent:'#000000');m.emissiveIntensity=active ? .65 : 0}this.led.emissiveIntensity=.65+this.sim.air*1.8;this.glow.intensity=1.5+this.sim.air*5;this.flowGroup.visible=this.showFlow&&this.sim.flow>.015;if(this.flowGroup.visible){const time=this.sim.elapsed*this.sim.flow*.65;for(let i=0;i<this.flowDots.length;i++){const t=(i/this.flowDots.length+time)%1,a=i*2.39996+t*2.5;const y=this.sim.floor+.18+Math.sin(t*Math.PI)*3.15;const rho=Math.min(Math.sqrt(Math.max(0,(this.sim.R-.13)**2-(y-this.sim.cy)**2)),.18+1.35*Math.sin(t*Math.PI)**2);this.flowDots[i].position.set(offset+Math.cos(a)*rho,y,Math.sin(a)*rho)}}}
+ sync(){for(const b of this.sim.balls){const m=this.objects.get(b.n);if(!m)continue;if(b.state==='globe'){m.position.set(b.x+offset,b.y,b.z);m.quaternion.set(...b.q)}else if(b.state==='stored'){if(this.transport?.replay&&this.transport.n===b.n&&!this.transport.controller.confirmed){m.position.copy(this.transport.position);m.quaternion.copy(this.transport.rotation)}else{m.position.copy(this.ballSlot(b.n));m.quaternion.identity()}}else {const tr=this.testTracks.find(t=>t.n===b.n)||this.transport;if(tr&&tr.n===b.n){m.position.copy(tr.position);m.quaternion.copy(tr.rotation)}}}if(this.returning){for(const item of this.returning.moving){const m=this.objects.get(item.n);if(!m)continue;const u=Math.max(0,Math.min(1,(this.returning.elapsed-item.delay)/2.3));m.position.copy(item.curve?item.curve.getPointAt(u):item.start.clone().lerp(item.dest,u));m.rotation.set(u*6,u*9,0)}}this.valve.position.x=offset+.57*this.sim.valve;this.sensor.emissiveIntensity=this.sim.open?1.7:(this.transport&&this.transport.controller.phase<=1?3:0);const phase=this.transport?.controller.name;const clean=cleanRackView(phase,this.transport?.controller.progress??0,this.follow,this.transport?.controller.options.rack);this.rackBackdrop.visible=clean;this.rearGroup.visible=!clean;this.diverter.visible=!clean;this.shuttle.visible=!clean;this.rearRailMesh.visible=!clean;const rackShot=this.follow&&this.transport?.controller.options.rack&&phase?.startsWith('rack_');this.scene.fog.near=rackShot?75:23;this.scene.fog.far=rackShot?110:42;this.routeGroup.visible=phase==='rear_ramp'||phase==='slot_delivery'||phase==='slot_settle';this.exhibitLight.intensity=phase?.startsWith('exhibit_') ? .4 : 0;this.exhibitHalo.emissiveIntensity=phase?.startsWith('exhibit_')?1.1:.08;const highlight=this.cinema.highlight?this.sim.drawn.at(-1):null;const highlightSlot=highlight?rackIndex(highlight,this.sim.drawn,this.rackMode,this.sim.total):0;const occupied=new Set(this.sim.drawn.map(n=>rackIndex(n,this.sim.drawn,this.rackMode,this.sim.total)));if(this.transport?.replay&&!this.transport.controller.confirmed)occupied.delete(rackIndex(this.transport.n,this.sim.drawn,this.rackMode,this.sim.total));for(let i=0;i<this.rackRings.length;i++){const m=this.rackRings[i].material;const active=highlightSlot===i+1;this.rackLabels[i].visible=!occupied.has(i+1);m.emissive.set(active?themes[this.theme].accent:'#000000');m.emissiveIntensity=active ? .65 : 0}this.led.emissiveIntensity=.65+this.sim.air*1.8;this.glow.intensity=1.5+this.sim.air*5;this.flowGroup.visible=this.showFlow&&this.sim.flow>.015;if(this.flowGroup.visible){const time=this.sim.elapsed*this.sim.flow*.65;for(let i=0;i<this.flowDots.length;i++){const t=(i/this.flowDots.length+time)%1,a=i*2.39996+t*2.5;const y=this.sim.floor+.18+Math.sin(t*Math.PI)*3.15;const rho=Math.min(Math.sqrt(Math.max(0,(this.sim.R-.13)**2-(y-this.sim.cy)**2)),.18+1.35*Math.sin(t*Math.PI)**2);this.flowDots[i].position.set(offset+Math.cos(a)*rho,y,Math.sin(a)*rho)}}}
  render(){this.sync();if(this.orbit.enabled)this.orbit.update();this.renderer.render(this.scene,this.camera)}
 }
