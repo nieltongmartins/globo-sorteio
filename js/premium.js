@@ -1,6 +1,6 @@
 // Presentation geometry and finishes: never change the simulation.
 export const rack={columns:15,rows:5,pitchX:.35,pitchY:.41,firstX:.68,bottomY:.65,ballZ:.93,ringZ:.73,ringRadius:.158,ringThickness:.007};
-export function rackSlot(n,total=75){if(!Number.isInteger(n)||n<1||n>total)throw RangeError('rack position');const columns=total/5,pitch=total===90 ? .30:rack.pitchX;return [rack.firstX+(n-1)%columns*pitch,rack.bottomY+(4-Math.floor((n-1)/columns))*rack.pitchY,rack.ballZ]}
+export function rackSlot(n,total=75){if(!Number.isInteger(n)||n<1||n>total)throw RangeError('rack position');const columns=total/5,pitch=total===90 ? .295:rack.pitchX;return [(total===90 ? .58:rack.firstX)+(n-1)%columns*pitch,rack.bottomY+(4-Math.floor((n-1)/columns))*rack.pitchY,rack.ballZ]}
 export function cleanRackView(phase,progress,follow,enabled){return !!follow&&!!enabled&&(phase==='rack_showcase'||(phase==='rack_approach'&&progress>=.86))}
 export const themes={
  classic:{name:'Signature Classic',background:'#101b27',floor:'#27323c',body:'#263746',metal:'#a5b5c3',trim:'#b6a17c',accent:'#69e6dc',glow:'#43d9e4',rack:'#101c28'},
