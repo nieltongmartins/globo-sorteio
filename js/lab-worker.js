@@ -1,7 +1,7 @@
-import {compareSummary} from './motor-comparison.js?v=1.10.0';
-import {Globe} from './physics.js?v=1.10.0';
-import {normalizeLab,sessionSeed,simulateSession,makeReport,addSession,summarize} from './statistics.js?v=1.10.0';
-import {normalizeDimensions} from './dimensions.js?v=1.10.0';
+import {compareSummary} from './motor-comparison.js?v=1.11.0';
+import {Globe} from './physics.js?v=1.11.0';
+import {normalizeLab,sessionSeed,simulateSession,makeReport,addSession,summarize} from './statistics.js?v=1.11.0';
+import {normalizeDimensions} from './dimensions.js?v=1.11.0';
 self.onmessage=({data})=>{
  try{const config=normalizeLab(data),physics={...data.physics},dimensions=normalizeDimensions(data.dimensions,config.total),r=makeReport({...config,physics,dimensions}),sequences=[];
  for(let i=0;i<config.sessions;i++){
