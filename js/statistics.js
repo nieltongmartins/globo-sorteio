@@ -8,7 +8,7 @@ export function simulateSession(Globe,physics,dimensions,seed,mode,total=75){
  const g=new Globe(physics,seed,dimensions,total),h=1/120,limit=mode==='full'?total:mode==='five'?5:1;
  g.setMotor(true);const draws=[],times=[];let timeout=false;
  for(let i=0;i<limit;i++){
-  for(let k=0;k<240;k++)g.step(h);
+  for(let k=0;k<Math.ceil(Math.max(1.5,Math.min(12,Number(g.settings.mixSeconds)||1.5))/h);k++)g.step(h);
   if(!g.request()){timeout=true;break}
   let k=0;while(g.open&&k<2700){g.step(h);k++}
   if(!g.pending){timeout=true;break}
@@ -16,17 +16,19 @@ export function simulateSession(Globe,physics,dimensions,seed,mode,total=75){
  }
  return {draws,times,timeout};
 }
-export function makeReport(config){return {config,attempted:0,completed:0,timeouts:0,captures:0,totalSeconds:0,first:Array(config.total||75).fill(0),early:Array(config.total||75).fill(0),earlyTotal:0,duplicates:0}}
+export function makeReport(config){return {config,attempted:0,completed:0,timeouts:0,captures:0,totalSeconds:0,first:Array(config.total||75).fill(0),early:Array(config.total||75).fill(0),earlyTotal:0,duplicates:0,positions:[],positionSamples:[]}}
 export function addSession(r,s){
  r.attempted++;if(s.timeout)r.timeouts++;else r.completed++;
  if(new Set(s.draws).size!==s.draws.length)r.duplicates++;
  r.captures+=s.draws.length;r.totalSeconds+=s.times.reduce((a,b)=>a+b,0);
  if(s.draws.length)r.first[s.draws[0]-1]++;
+ for(const [i,n] of s.draws.entries()){if(!r.positions[i]){r.positions[i]=Array(r.first.length).fill(0);r.positionSamples[i]=0}r.positions[i][n-1]++;r.positionSamples[i]++}
  for(const n of s.draws.slice(0,5)){r.early[n-1]++;r.earlyTotal++}
  return r;
 }
 export function summarize(r){
  const n=r.first.reduce((a,b)=>a+b,0),expected=n/r.first.length;
  const chiSquare=expected>=5?r.first.reduce((a,b)=>a+(b-expected)**2/expected,0):null;
- return {...r,firstSample:n,expected,chiSquare,meanCapture:r.captures?r.totalSeconds/r.captures:null};
+ const positionChi=r.positions.map((counts,i)=>{const e=r.positionSamples[i]/counts.length;return e>=5?counts.reduce((a,b)=>a+(b-e)**2/e,0):null});
+ return {...r,positionChi,firstSample:n,expected,chiSquare,meanCapture:r.captures?r.totalSeconds/r.captures:null};
 }

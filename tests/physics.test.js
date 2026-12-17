@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {Globe,letter} from '../js/physics.js';
+import {Globe,letter,shuffledLabels,cryptoLabels} from '../js/physics.js';
 const h=1/120;
 const step=(g,seconds)=>{for(let i=0;i<Math.round(seconds/h);i++)g.step(h)};
 test('75 bolas únicas, letras e válvula fechada',()=>{const g=new Globe({},123);assert.equal(g.balls.length,75);assert.equal(new Set(g.balls.map(b=>b.n)).size,75);assert.deepEqual([1,15,16,30,31,45,46,60,61,75].map(letter),['B','B','I','I','N','N','G','G','O','O']);assert.equal(g.request(),false);g.setMotor(true);step(g,8);assert.equal(g.pending,null);assert.equal(g.drawn.length,0);assert.equal(g.open,false)});
@@ -11,3 +11,7 @@ test('motor acelera e desacelera progressivamente',()=>{const g=new Globe({},42)
 test('compensação reduz fluxo quando o globo esvazia',()=>{const g=new Globe({},42);g.setMotor(true);step(g,5);const full=g.flow;for(const b of g.balls.slice(0,70))b.state='stored';step(g,1);assert.ok(g.flow<full*.9);g.settings.compensation=0;step(g,1);assert.ok(g.flow>full*.99)});
 test('sucção zero não captura mesmo com motor ligado',()=>{const g=new Globe({suction:0},42);g.setMotor(true);step(g,3);assert.ok(g.request());step(g,23);assert.equal(g.pending,null);assert.equal(g.drawn.length,0);assert.ok(g.events.some(e=>e.type==='timeout'))});
 test('simulação mantém contenção e quaternions normalizados',()=>{const g=new Globe({power:100,turbulence:100,mass:1},42);g.setMotor(true);step(g,15);for(const b of g.balls){assert.ok(Math.hypot(b.x,b.y-g.cy,b.z)<=g.R-g.r+.025);assert.ok(b.y>=g.floor+g.r-.001);assert.ok(Math.abs(Math.hypot(...b.q)-1)<1e-6)}});
+
+test('numeração embaralhada é única e reproduzível no laboratório',()=>{for(const n of [75,90]){const a=shuffledLabels(n,42);assert.equal(new Set(a).size,n);assert.deepEqual([...a].sort((x,y)=>x-y),Array.from({length:n},(_,i)=>i+1));assert.deepEqual(a,shuffledLabels(n,42));assert.ok(a.some((v,i)=>v!==i+1));const live=cryptoLabels(n, {getRandomValues(buffer){for(let i=0;i<buffer.length;i++)buffer[i]=i*1234567;return buffer}});assert.equal(new Set(live).size,n)}});
+test('trocar as etiquetas não muda a trajetória ou a esfera física capturada',()=>{const a=new Globe({},42),b=new Globe({},42);for(const ball of b.balls)ball.n=76-ball.n;const state=g=>g.balls.map(({n,...physical})=>physical);assert.deepEqual(state(a),state(b));a.setMotor(true);b.setMotor(true);step(a,2);step(b,2);assert.deepEqual(state(a),state(b));assert.ok(a.request()&&b.request());for(let i=0;i<2700&&a.open;i++){a.step(h);b.step(h)}assert.ok(a.pending&&b.pending);assert.equal(a.pending.phase,b.pending.phase);assert.equal(a.pending.n+b.pending.n,76);assert.deepEqual(state(a),state(b))});
+test('mistura mínima configurada impede abertura prematura inicial e após confirmação',()=>{const g=new Globe({mixSeconds:3},42);g.setMotor(true);step(g,2);assert.equal(g.request(),false);step(g,1);assert.equal(g.request(),true);for(let i=0;i<2700&&g.open;i++)g.step(h);assert.ok(g.pending);g.finish();step(g,2.9);assert.equal(g.request(),false);step(g,.1);assert.equal(g.request(),true)});
