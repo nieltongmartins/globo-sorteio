@@ -65,7 +65,7 @@ export function runCalibration(options,base,{simulate,makeReport,addSession,emit
  let partial=resume?.partial?JSON.parse(JSON.stringify(resume.partial)):null;
  let total=effort(options),completed=rows.reduce((sum,r)=>sum+(r.screen?.attempted||0)+(r.refinement?.attempted||0)+(r.validation?.attempted||0),0);
  if(partial)completed+=partial.report.attempted;
- const state=()=>({schema:2,engine:'1.9.0',options,base,rows,partial});
+ const state=()=>({schema:2,engine:'1.10.0',options,base,rows,partial});
  function notify(type,stage,id){emit({type,stage,id,completed,total,rows:displayRanking(rows),...(type==='checkpoint'?{checkpoint:state()}:{})})}
  function evaluate(candidate,seeds,mode,key,stage){
   let row=rows.find(r=>r.id===candidate.id);
@@ -87,5 +87,5 @@ export function runCalibration(options,base,{simulate,makeReport,addSession,emit
  const winner=rankRefined(rows)[0],finalists=finalCandidates(rows);
  total=options.candidates*options.screen+refine.length*options.refine+finalists.length*options.validate;
  for(const candidate of finalists)evaluate(candidate,plan.validate,'five','validation','Validação independente');
- return {schema:2,engine:'1.9.0',options,base,seeds:plan,rows:displayRanking(rows),winnerId:winner.id,recommendedId:recommendation(rows),completed,total};
+ return {schema:2,engine:'1.10.0',options,base,seeds:plan,rows:displayRanking(rows),winnerId:winner.id,recommendedId:recommendation(rows),completed,total};
 }
