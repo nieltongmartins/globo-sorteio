@@ -1,0 +1,14 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {Globe} from '../js/physics.js';
+import {rackSlot,rackCamera} from '../js/premium.js';
+import {rackIndex} from '../js/transport.js';
+import {ballColor,paintBallFace} from '../js/visual.js';
+import {normalizeDimensions} from '../js/dimensions.js';
+import {simulateSession,makeReport,addSession,summarize} from '../js/statistics.js';
+import {ballCount,groupIndex,ballLetter,ballLabel,presets,normalizePalette,normalizeCamera,validateCheckpoint,restoreHistory} from '../js/operation.js';
+test('90 bolas físicas, numeração sem letras e partida completa',()=>{const d=normalizeDimensions({},90),g=new Globe({},42,d,90);assert.equal(g.balls.length,90);assert.equal(g.r,.145);assert.equal(ballLabel(90,90),'90');assert.equal(ballLetter(90,90),'');assert.equal(ballLabel(75,75),'O-75');const s=simulateSession(Globe,{},d,42,'full',90);assert.equal(s.timeout,false);assert.equal(s.draws.length,90);assert.equal(new Set(s.draws).size,90)});
+test('rack de 90 posições únicas com espaço para esferas menores',()=>{const p=Array.from({length:90},(_,i)=>rackSlot(i+1,90));assert.equal(new Set(p.map(x=>x.join(','))).size,90);assert.ok(p[17][0]+.145<=5.75);assert.ok(p[1][0]-p[0][0]>=.29);assert.equal(rackIndex(90,[],'order',90),1);assert.equal(rackIndex(90,[],'number',90),90);assert.equal(rackIndex(7,[90,7],'order',90),2)});
+test('recuperação rejeita duplicidades e não recria bolas confirmadas',()=>{const raw={schema:1,total:90,drawn:[90,2,11],config:{total:90}};const saved=validateCheckpoint(raw);assert.ok(saved);assert.equal(validateCheckpoint({...raw,drawn:[90,90]}),null);assert.equal(validateCheckpoint({...raw,drawn:[91]}),null);const g=new Globe({},42,{},90);restoreHistory(g,saved.drawn);assert.deepEqual(g.drawn,raw.drawn);assert.equal(g.balls.filter(b=>b.state==='stored').length,3);assert.equal(g.balls.filter(b=>b.state==='globe').length,87);assert.equal(g.pending,null);assert.equal(g.motor,false);assert.equal(g.events.length,0)});
+test('paleta personalizada e editor de câmera normalizam valores',()=>{const pal=normalizePalette(['#123abc','invalid']);assert.equal(pal[0],'#123abc');assert.equal(pal[1],null);assert.equal(ballColor(1,'color',90,pal),'#123abc');assert.equal(groupIndex(90,90),4);assert.equal(ballCount('90'),90);assert.equal(ballCount(77),75);assert.equal(normalizeCamera({closeFov:99}).closeFov,36);assert.equal(rackCamera(1.2,32).fov,32);assert.equal(Object.keys(presets).length,4)});
+test('relatório estatístico usa 90 categorias',()=>{const r=makeReport({total:90});addSession(r,{draws:[90],times:[1],timeout:false});const s=summarize(r);assert.equal(s.first.length,90);assert.equal(s.first[89],1);assert.equal(s.expected,1/90)});

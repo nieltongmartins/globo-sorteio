@@ -1,8 +1,8 @@
 // Independent transport controller. Distances are virtual world units.
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 export const phases=['entry','lift','ramp','exhibit','delivery'];
-export function rackIndex(number,drawn,mode='number'){
- if(!Number.isInteger(number)||number<1||number>75)throw RangeError('invalid ball');
+export function rackIndex(number,drawn,mode='number',total=75){
+ if(!Number.isInteger(number)||number<1||number>total)throw RangeError('invalid ball');
  if(mode!=='order')return number;
  const i=drawn.indexOf(number);return i<0?drawn.length+1:i+1;
 }

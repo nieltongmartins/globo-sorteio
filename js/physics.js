@@ -11,20 +11,20 @@ export const defaults = {
   "swirl": 0.38,
   "compensation": 0.65
 };
-export function letter(n){return "BINGO"[Math.floor((n-1)/15)]}
+export function letter(n,total=75){return total===90?'':"BINGO"[Math.floor((n-1)/15)]}
 function clamp(v,a,b){return Math.max(a,Math.min(b,v))}
 function randomSeed(){return crypto.getRandomValues(new Uint32Array(1))[0]||1}
 export class Globe {
-  constructor(settings={},seed=randomSeed(),dimensions={}){this.settings={...defaults,...settings};this.seed=seed>>>0||1;this.cy=3.05;this.floor=1.17;this.mouth=3.76;this.setDimensions(dimensions);this.reset()}
-  setDimensions(d={}){this.r=Number.isFinite(d.ballRadius)?clamp(d.ballRadius,.145,.17):.17;this.R=Number.isFinite(d.globeRadius)?clamp(d.globeRadius,2.15,2.35):2.25}
+  constructor(settings={},seed=randomSeed(),dimensions={},total=75){this.total=total===90?90:75;this.settings={...defaults,...settings};this.seed=seed>>>0||1;this.cy=3.05;this.floor=1.17;this.mouth=3.76;this.setDimensions(dimensions);this.reset()}
+  setDimensions(d={}){this.r=Number.isFinite(d.ballRadius)?clamp(d.ballRadius,.145,this.total===90 ? .145:.17):(this.total===90 ? .145:.17);this.R=Number.isFinite(d.globeRadius)?clamp(d.globeRadius,2.15,2.35):2.25}
   rnd(){let x=this.seed;x^=x<<13;x^=x>>>17;x^=x<<5;this.seed=x>>>0;return this.seed/4294967296}
   reset(){this.balls=[];this.drawn=[];this.pending=null;this.motor=false;this.air=0;this.open=false;this.elapsed=0;this.captureTime=0;this.status="idle";this.events=[];this.mixTime=0;this.flow=0;this.motion=0;this.peakImpact=0;this.valve=0;this.suctionLevel=0;this.purgeCount=0;
-    for(let n=1;n<=75;n++){let p;for(let tries=0;tries<10000;tries++){p={x:(this.rnd()-.5)*3.6,y:this.floor+this.r+this.rnd()*1.05,z:(this.rnd()-.5)*3.6};if(Math.hypot(p.x,p.y-this.cy,p.z)<this.R-this.r-.03&&this.balls.every(b=>Math.hypot(b.x-p.x,b.y-p.y,b.z-p.z)>2*this.r+.005))break}
+    for(let n=1;n<=this.total;n++){let p;for(let tries=0;tries<10000;tries++){p={x:(this.rnd()-.5)*3.6,y:this.floor+this.r+this.rnd()*1.05,z:(this.rnd()-.5)*3.6};if(Math.hypot(p.x,p.y-this.cy,p.z)<this.R-this.r-.03&&this.balls.every(b=>Math.hypot(b.x-p.x,b.y-p.y,b.z-p.z)>2*this.r+.005))break}
       this.balls.push({...p,n,vx:0,vy:0,vz:0,q:[0,0,0,1],wx:0,wy:0,wz:0,state:"globe"})}
   }
   setMotor(on){if(this.open&&!on)return false;this.motor=!!on;if(!this.motor)this.mixTime=0;return true}
-  request(){if(!this.motor||this.open||this.pending||this.drawn.length===75||this.mixTime<1.5)return false;this.open=true;this.captureTime=0;this.purgeCount=0;this.status="capture";return true}
-  finish(){if(!this.pending)return null;const b=this.pending;b.state="stored";this.drawn.push(b.n);this.pending=null;this.status=this.drawn.length===75?"complete":"idle";this.events.push({type:"draw",number:b.n,letter:letter(b.n),index:this.drawn.length});return b.n}
+  request(){if(!this.motor||this.open||this.pending||this.drawn.length===this.total||this.mixTime<1.5)return false;this.open=true;this.captureTime=0;this.purgeCount=0;this.status="capture";return true}
+  finish(){if(!this.pending)return null;const b=this.pending;b.state="stored";this.drawn.push(b.n);this.pending=null;this.status=this.drawn.length===this.total?"complete":"idle";this.events.push({type:"draw",number:b.n,letter:letter(b.n,this.total),index:this.drawn.length});return b.n}
   rotate(b,h){const [x,y,z,w]=b.q,a=b.wx*h*.5,c=b.wy*h*.5,d=b.wz*h*.5;const q=[x+a*w+c*z-d*y,y-a*z+c*w+d*x,z+a*y-c*x+d*w,w-a*x-c*y-d*z];const l=Math.hypot(...q)||1;b.q=q.map(v=>v/l)}
   wall(b,nx,ny,nz,penetration){b.x-=nx*penetration;b.y-=ny*penetration;b.z-=nz*penetration;const v=b.vx*nx+b.vy*ny+b.vz*nz;if(v<=0)return;this.peakImpact=Math.max(this.peakImpact,v);const s=this.settings,f=s.wallFriction;const tx=b.vx-v*nx,ty=b.vy-v*ny,tz=b.vz-v*nz;b.vx=tx*(1-f)-s.bounce*v*nx;b.vy=ty*(1-f)-s.bounce*v*ny;b.vz=tz*(1-f)-s.bounce*v*nz;b.wx+=(ny*tz-nz*ty)*f/this.r;b.wy+=(nz*tx-nx*tz)*f/this.r;b.wz+=(nx*ty-ny*tx)*f/this.r}
   bounds(b){const r=this.r,rr=this.R-r;let dx=b.x,dy=b.y-this.cy,dz=b.z,l=Math.hypot(dx,dy,dz);if(l>rr)this.wall(b,dx/l,dy/l,dz/l,l-rr);const low=this.floor+r;if(b.y<low)this.wall(b,0,-1,0,low-b.y);
@@ -35,7 +35,7 @@ export class Globe {
   }
   pair(a,b){let x=b.x-a.x,y=b.y-a.y,z=b.z-a.z,l=Math.hypot(x,y,z),diam=2*this.r;if(l>=diam)return;if(l<1e-8){x=1;y=z=0;l=1e-8}const nx=x/Math.hypot(x,y,z),ny=y/Math.hypot(x,y,z),nz=z/Math.hypot(x,y,z),p=(diam-l)*.5;a.x-=nx*p;a.y-=ny*p;a.z-=nz*p;b.x+=nx*p;b.y+=ny*p;b.z+=nz*p;const vx=b.vx-a.vx,vy=b.vy-a.vy,vz=b.vz-a.vz,v=vx*nx+vy*ny+vz*nz;if(v>=0)return;this.peakImpact=Math.max(this.peakImpact,-v);const j=-(1+this.settings.bounce)*v*.5,tx=vx-v*nx,ty=vy-v*ny,tz=vz-v*nz,t=Math.hypot(tx,ty,tz),f=t?Math.min(this.settings.friction*j,t*.25)/t:0;const ix=j*nx-f*tx,iy=j*ny-f*ty,iz=j*nz-f*tz;a.vx-=ix;a.vy-=iy;a.vz-=iz;b.vx+=ix;b.vy+=iy;b.vz+=iz;const k=f/this.r;const wx=(ny*tz-nz*ty)*k,wy=(nz*tx-nx*tz)*k,wz=(nx*ty-ny*tx)*k;a.wx-=wx;a.wy-=wy;a.wz-=wz;b.wx-=wx;b.wy-=wy;b.wz-=wz}
   step(h){const s=this.settings;this.elapsed+=h;this.air+=(Number(this.motor)-this.air)*(1-Math.exp(-h*(this.motor?2.5:1.7)));this.peakImpact*=Math.exp(-h*5);if(this.motor)this.mixTime+=h;
-    const live=this.balls.filter(b=>b.state==="globe"),fill=live.length/75,correction=1-s.compensation*.32*(1-fill),power=s.power/100*this.air*correction,m=3/s.mass,noise=s.turbulence/100,drag=Math.exp(-h*(.13+s.drag));this.flow=power;let speedSum=0;
+    const live=this.balls.filter(b=>b.state==="globe"),fill=live.length/this.total,correction=1-s.compensation*.32*(1-fill),power=s.power/100*this.air*correction,m=3/s.mass,noise=s.turbulence/100,drag=Math.exp(-h*(.13+s.drag));this.flow=power;let speedSum=0;
     this.valve+=(Number(this.open)-this.valve)*(1-Math.exp(-h*18));this.suctionLevel+=(Number(this.open)-this.suctionLevel)*(1-Math.exp(-h*8));if(this.open){this.captureTime+=h;const p=Math.min(2,Math.floor(this.captureTime/7));if(p>this.purgeCount){this.purgeCount=p;this.events.push({type:"purge",attempt:p})}if(this.captureTime>22){this.open=false;this.status="idle";this.events.push({type:"timeout"})}}
     for(const b of live){const rho=Math.hypot(b.x,b.z),jet=Math.exp(-rho*rho/(1.25+.20*fill)),height=clamp((b.y-this.floor)/3.5,0,1),t=this.elapsed;
       const swirl=5.8*s.swirl*(.85+.15*Math.sin(t*.9)),pulse=1+noise*.12*Math.sin(t*2.7+rho*2.3);let ax=power*m*(-b.x*(7*(1-height)-2.5*height)-b.z*swirl),az=power*m*(-b.z*(7*(1-height)-2.5*height)+b.x*swirl),ay=-s.gravity+power*m*(33*jet*pulse+8*(1-jet)*(1-height)-5*height);
