@@ -1,15 +1,15 @@
 import * as T from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
-import {letter} from './physics.js?v=1.7.1';
-import {rackIndex} from './transport.js?v=1.7.1';
-import {Presentation,normalizeCinema,rackDistance} from './cinema.js?v=1.7.1';
-import {paintBallFace,pigmentShader,textureSize,renderScale,exhibitDistance,studioFov,cameraFov} from './visual.js?v=1.7.1';
-import {rack,rackSlot,cleanRackView,themes,normalizeTheme,smoothStep,rackCamera} from './premium.js?v=1.7.1';
-import {exitPoints,exhibitCenter,normalizeEquipment,rearRail,rackModeName} from './equipment.js?v=1.7.1';
-import {normalizeDimensions,floorRadius,sizeRatio} from './dimensions.js?v=1.7.1';
-import {normalizePalette,normalizeCamera,groupIndex} from './operation.js?v=1.7.1';
-import {canFeed,canAdvance,frontStages} from './diagnostics.js?v=1.7.1';
+import {letter} from './physics.js?v=1.9.0';
+import {rackIndex} from './transport.js?v=1.9.0';
+import {Presentation,normalizeCinema,rackDistance} from './cinema.js?v=1.9.0';
+import {paintBallFace,pigmentShader,textureSize,renderScale,exhibitDistance,studioFov,cameraFov} from './visual.js?v=1.9.0';
+import {rack,rackSlot,cleanRackView,themes,normalizeTheme,smoothStep,rackCamera} from './premium.js?v=1.9.0';
+import {exitPoints,exhibitCenter,normalizeEquipment,rearRail,rackModeName} from './equipment.js?v=1.9.0';
+import {normalizeDimensions,floorRadius,sizeRatio} from './dimensions.js?v=1.9.0';
+import {normalizePalette,normalizeCamera,groupIndex} from './operation.js?v=1.9.0';
+import {canFeed,canAdvance,frontStages} from './diagnostics.js?v=1.9.0';
 export const colors=['#3689ec','#e85e62','#4ac995','#e5b85c','#a78be9'];
 const V=(x,y,z)=>new T.Vector3(x,y,z);
 const offset=-2.7;
@@ -25,7 +25,7 @@ function ballTexture(n,style,size=512,anisotropy=4,total=75,palette=[]){
 function ballMaterial(map){
  const material=new T.MeshPhysicalMaterial({map,color:'#ffffff',roughness:.65,metalness:0,clearcoat:0,specularIntensity:.12,envMapIntensity:.35,toneMapped:false});
  material.onBeforeCompile=shader=>{shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',pigmentShader)};
- material.customProgramCacheKey=()=> 'signature-pigment-1.7.1';
+ material.customProgramCacheKey=()=> 'signature-pigment-1.9.0';
  return material;
 }
 function ballGeometry(r){const g=new T.BoxGeometry(2*r,2*r,2*r,12,12,12);const p=g.attributes.position,normal=g.attributes.normal;const v=new T.Vector3();for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i).normalize();normal.setXYZ(i,v.x,v.y,v.z);p.setXYZ(i,v.x*r,v.y*r,v.z*r)}g.clearGroups();g.computeBoundingSphere();return g}
