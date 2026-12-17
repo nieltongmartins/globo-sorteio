@@ -8,7 +8,7 @@ export function simulateSession(Globe,physics,dimensions,seed,mode,total=75){
  const g=new Globe(physics,seed,dimensions,total),h=1/120,limit=mode==='full'?total:mode==='five'?5:1;
  g.setMotor(true);const draws=[],times=[];let timeout=false;
  for(let i=0;i<limit;i++){
-  for(let k=0;k<Math.ceil(Math.max(2,Number(g.settings.mixSeconds)||1.5)/h);k++)g.step(h);
+  for(let k=0;k<Math.ceil(Math.max(1.5,Math.min(12,Number(g.settings.mixSeconds)||1.5))/h);k++)g.step(h);
   if(!g.request()){timeout=true;break}
   let k=0;while(g.open&&k<2700){g.step(h);k++}
   if(!g.pending){timeout=true;break}
