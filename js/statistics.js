@@ -15,10 +15,11 @@ export function simulateSession(Globe,physics,dimensions,seed,mode,total=75){
   if(!g.pending){timeout=true;break}
   draws.push(g.finish());times.push(k*h);g.events.length=0;
  }
- return {draws,times,timeout};
+ return {draws,times,timeout,telemetry:g.mixTelemetry};
 }
 export function makeReport(config){return {config,attempted:0,completed:0,timeouts:0,captures:0,totalSeconds:0,first:Array(config.total||75).fill(0),early:Array(config.total||75).fill(0),earlyTotal:0,duplicates:0,positions:[],positionSamples:[]}}
 export function addSession(r,s){
+ if(s.telemetry){const t=r.telemetry??={samples:0,speed:0,near:0,slow:0,spread:0,impact:0,collisions:0,occupancy:Array(8).fill(0)};for(const k of ['samples','speed','near','slow','spread','impact','collisions'])t[k]+=s.telemetry[k];s.telemetry.occupancy.forEach((n,i)=>t.occupancy[i]+=n)}
  r.attempted++;if(s.timeout)r.timeouts++;else r.completed++;
  if(new Set(s.draws).size!==s.draws.length)r.duplicates++;
  r.captures+=s.draws.length;r.totalSeconds+=s.times.reduce((a,b)=>a+b,0);
