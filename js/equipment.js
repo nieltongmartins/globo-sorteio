@@ -37,3 +37,12 @@ export function roundedExitSegments(points=exitPoints('serpentine'),bend=.43){
  segments.push({type:'line',points:[cursor,points.at(-1).slice()]});return segments;
 }
 export const serpentineOutletGap=.37;
+
+ // Fixed support geometry uses world coordinates; only the receiver scales with ball size.
+ export function serpentineReceiver(radius=.17,tubeRadius=.237){
+  const k=radius/.17,bottom=exhibitCenter[1]-.26*k,beamTop=2.62,anchorZ=.54,frontZ=exhibitCenter[2];
+  const armY=Math.min(beamTop-.065,bottom-.025),postBottom=armY-.0375,postTop=bottom+.012;
+  const outlet=exhibitCenter[1]+serpentineOutletGap,lip=exhibitCenter[1]+radius+.085;
+  return {bottom,beamTop,anchorZ,frontZ,armY,postBottom,postTop,outlet,lip,tubeRadius};
+ }
+ export const rackTitleLayout={x:4.39,y:2.56,z:.691,width:2.4,height:.115};
