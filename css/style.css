@@ -79,3 +79,45 @@ button.context-help-close{cursor:pointer;font-size:19px}
 summary>.context-help-section{margin:0 0 0 8px;vertical-align:middle} .lab-toggle>.context-help-section{margin-left:auto}.tv-mode #tv{display:inline-block}
 
 .lab-controls>.context-help-field:first-child{grid-column:1/-1}.palette-grid>.context-help-action{grid-column:1/-1}.palette-grid>.context-help-field>label{min-width:0;gap:4px}.palette-grid .context-help-field>.context-help-icon{margin:0}.lab-controls>.context-help-wrap{min-width:0}.lab-controls .context-help-field>.context-help-icon{margin-right:0}.context-help-field>label:has(>meter){flex-wrap:wrap}.context-help-reading>p{flex:1}.tv-mode .controls>.context-help-action{flex:1}.tv-mode .context-help-wrap{gap:0}
+
+/* Compact help: a small visible glyph inside a larger, separate hit target.
+   No changes to the help panel, its events, or the primary control. */
+button.context-help-icon{
+  --help-glyph:14px;
+  position:relative;isolation:isolate;box-sizing:border-box;
+  width:22px;height:24px;min-width:22px;min-height:0;flex:0 0 22px;
+  padding:0;border:0;border-radius:5px;background:transparent;
+  color:#a1bdcd;font:600 10px/1 system-ui,sans-serif;
+  box-shadow:none;transform:none;touch-action:manipulation;
+}
+button.context-help-icon::before{
+  content:"";position:absolute;left:50%;top:50%;
+  width:var(--help-glyph);height:var(--help-glyph);
+  transform:translate(-50%,-50%);box-sizing:border-box;
+  border:1px solid currentColor;border-radius:50%;
+  opacity:.65;pointer-events:none;z-index:-1;
+}
+button.context-help-icon:hover,button.context-help-icon[aria-expanded=true]{
+  background:transparent;color:#d5f5f1;transform:none;
+}
+button.context-help-icon:hover::before,button.context-help-icon[aria-expanded=true]::before{opacity:1;background:#24505b}
+.context-help-wrap{gap:2px}
+.context-help-wrap.context-help-field{gap:2px}
+.context-help-field>.context-help-icon{margin-right:3px}
+.context-help-action>button:not(.context-help-icon){min-width:0}
+.context-help-reading>meter,.context-help-reading>progress{min-width:0;flex:1}
+.camera-bar .context-help-action{gap:0}
+.camera-bar button.context-help-icon{--help-glyph:12px;width:18px;min-width:18px;height:24px;flex-basis:18px;font-size:9px}
+th>button.context-help-icon{--help-glyph:12px;width:18px;min-width:18px;height:22px;flex-basis:18px;font-size:9px;margin-left:2px}
+summary>.context-help-section{margin-left:4px}
+@media(pointer:coarse){
+  button.context-help-icon{--help-glyph:15px;width:26px;min-width:26px;height:30px;flex-basis:26px}
+  .camera-bar button.context-help-icon{--help-glyph:12px;width:19px;min-width:19px;height:28px;flex-basis:19px}
+  th>button.context-help-icon{--help-glyph:13px;width:24px;min-width:24px;height:28px;flex-basis:24px}
+}
+@media(max-width:500px){
+  .controls>.context-help-action{flex-basis:125px}
+  .operation-controls>.context-help-action{flex-basis:125px}
+  .context-help-field>.context-help-icon{margin-right:2px}
+  .camera-bar button.context-help-icon{width:19px;min-width:19px;flex-basis:19px}
+}
