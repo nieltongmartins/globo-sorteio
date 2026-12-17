@@ -48,9 +48,44 @@ export function metrics(r,total,mode='first'){
  const passes=sufficient&&failureRate<=.01&&!r.duplicates&&firstChi!==null&&firstChi<=threshold&&(mode!=='five'||earlyChi!==null&&earlyChi<=threshold)&&!positionWarning;
  // Lower screen score is preferred; exploratory, not a probability of fairness.
  const score=n?(mode==='five'&&earlyChi!==null?(firstChi+earlyChi)/(2*df):firstChi/df)+failureRate*25+(r.duplicates?1000:0):1e9;
- return {attempted:r.attempted,completed:r.completed,timeouts:r.timeouts,duplicates:r.duplicates,firstSample:n,expected,firstChi,earlyChi,earlySample:complete,threshold,positionChi,positionThreshold,positionWarning,sufficient,passes,score,failureRate,meanCapture:r.captures?r.totalSeconds/r.captures:null,first:[...r.first],early:[...early]};
+ return {attempted:r.attempted,completed:r.completed,timeouts:r.timeouts,duplicates:r.duplicates,firstSample:n,expected,firstChi,earlyChi,earlySample:complete,threshold,positionChi,positionThreshold,positionWarning,sufficient,passes,score,failureRate,meanCapture:r.captures?r.totalSeconds/r.captures:null,first:[...r.first],early:[...early],positionCounts:(r.positions||[]).map(x=>[...x]),positionSamples:[...(r.positionSamples||[])]};
 }
 export function addCalibrationSession(r,s,total,addSession){addSession(r,s);if(!r.fiveCounts){r.fiveCounts=Array(total).fill(0);r.fiveComplete=0}if(!s.timeout&&s.draws.length===5&&new Set(s.draws).size===5){r.fiveComplete++;for(const n of s.draws)r.fiveCounts[n-1]++}return r}
-export function rankCandidates(rows){return [...rows].sort((a,b)=>a.screen.score-b.screen.score||(a.screen.meanCapture??Infinity)-(b.screen.meanCapture??Infinity)||a.id-b.id)}
+export function rankCandidates(rows){return rows.filter(r=>r.screen).sort((a,b)=>a.screen.score-b.screen.score||(a.screen.meanCapture??Infinity)-(b.screen.meanCapture??Infinity)||a.id-b.id)}
 export function recommendation(rows){const ranked=rankRefined(rows),best=ranked[0]??rankCandidates(rows)[0];return best?.validation?.passes?best.id:null}
 export function sameBaseline(a,b){if(!a||!b||a.total!==b.total)return false;return ['physics','dimensions'].every(k=>{const x=a[k],y=b[k];return x&&y&&Object.keys(x).length===Object.keys(y).length&&Object.keys(x).every(key=>x[key]===y[key])})}
+
+// Deterministic three-stage search. A checkpoint is an experimental local record,
+// not a trusted audit. The final holdout never changes the preselected winner.
+export function displayRanking(rows){const ranked=rankRefined(rows),ids=new Set(ranked.map(x=>x.id));return [...ranked,...rankCandidates(rows).filter(r=>!ids.has(r.id))]}
+export function runCalibration(options,base,{simulate,makeReport,addSession,emit},resume=null){
+ const plan=seedPlan(options.seed,options.screen,options.validate,options.refine);
+ const initial=candidates(base.physics,options.candidates,options.seed);
+ const rows=resume?.rows?JSON.parse(JSON.stringify(resume.rows)):[];
+ let partial=resume?.partial?JSON.parse(JSON.stringify(resume.partial)):null;
+ let total=effort(options),completed=rows.reduce((sum,r)=>sum+(r.screen?.attempted||0)+(r.refinement?.attempted||0)+(r.validation?.attempted||0),0);
+ if(partial)completed+=partial.report.attempted;
+ const state=()=>({schema:2,engine:'1.9.0',options,base,rows,partial});
+ function notify(type,stage,id){emit({type,stage,id,completed,total,rows:displayRanking(rows),...(type==='checkpoint'?{checkpoint:state()}:{})})}
+ function evaluate(candidate,seeds,mode,key,stage){
+  let row=rows.find(r=>r.id===candidate.id);
+  if(row?.[key])return;
+  if(!row){row={...candidate};rows.push(row)}
+  if(partial&&(partial.stage!==key||partial.id!==candidate.id))throw Error('Progresso incompatível com a etapa atual.');
+  const r=partial?.report||makeReport({total:base.total});
+  if(r.attempted<0||r.attempted>seeds.length||r.first.length!==base.total)throw Error('Amostra parcial inválida.');
+  for(let i=r.attempted;i<seeds.length;i++){
+   addCalibrationSession(r,simulate(candidate.physics,base.dimensions,seeds[i],mode,base.total),base.total,addSession);completed++;
+   if((i+1)%25===0&&i+1<seeds.length){partial={stage:key,id:candidate.id,report:r};notify('checkpoint',stage,candidate.id)}
+   else if(completed%10===0)notify('progress',stage,candidate.id);
+  }
+  row[key]=metrics(r,base.total,mode);partial=null;notify('checkpoint',stage,candidate.id);
+ }
+ for(const candidate of initial)evaluate(candidate,plan.screen,'first','screen','Triagem');
+ const refine=refinementCandidates(rows.filter(r=>r.screen),options.refinements,options.seed);
+ for(const candidate of refine)evaluate(candidate,plan.refine,'five','refinement','Refinamento');
+ const winner=rankRefined(rows)[0],finalists=finalCandidates(rows);
+ total=options.candidates*options.screen+refine.length*options.refine+finalists.length*options.validate;
+ for(const candidate of finalists)evaluate(candidate,plan.validate,'five','validation','Validação independente');
+ return {schema:2,engine:'1.9.0',options,base,seeds:plan,rows:displayRanking(rows),winnerId:winner.id,recommendedId:recommendation(rows),completed,total};
+}
