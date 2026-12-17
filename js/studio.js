@@ -6,7 +6,7 @@ import {rackIndex} from './transport.js?v=1.9.0';
 import {Presentation,normalizeCinema,rackDistance} from './cinema.js?v=1.9.1';
 import {paintBallFace,pigmentShader,textureSize,renderScale,exhibitDistance,studioFov,cameraFov} from './visual.js?v=1.9.0';
 import {rack,rackSlot,cleanRackView,themes,normalizeTheme,smoothStep,rackCamera} from './premium.js?v=1.9.0';
-import {exitPoints,exhibitCenter,normalizeEquipment,rearRail,rackModeName,roundedExitSegments,serpentineOutletGap} from './equipment.js?v=1.9.1';
+import {exitPoints,exhibitCenter,normalizeEquipment,rearRail,rackModeName,roundedExitSegments,serpentineOutletGap} from './equipment.js?v=1.9.2';
 import {normalizeDimensions,floorRadius,sizeRatio} from './dimensions.js?v=1.9.0';
 import {normalizePalette,normalizeCamera,groupIndex} from './operation.js?v=1.9.0';
 import {canFeed,canAdvance,frontStages} from './diagnostics.js?v=1.9.0';
@@ -15,7 +15,7 @@ const V=(x,y,z)=>new T.Vector3(x,y,z);
 const offset=-2.7;
 const mat=(color,metalness=.15,roughness=.36)=>new T.MeshStandardMaterial({color,metalness,roughness});
 function mesh(geo,material,x=0,y=0,z=0){const m=new T.Mesh(geo,material);m.position.set(x,y,z);return m}
-function label(text,w,h,color='#b4e9ec',size=48){const c=document.createElement('canvas');c.width=512;c.height=128;const ctx=c.getContext('2d');ctx.clearRect(0,0,512,128);ctx.fillStyle=color;ctx.font='700 '+size+'px Arial';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(text,256,64);const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;const m=mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false}));return m}
+function label(text,w,h,color='#b4e9ec',size=48){const c=document.createElement('canvas');c.width=512;c.height=128;const ctx=c.getContext('2d');ctx.clearRect(0,0,512,128);ctx.fillStyle=color;ctx.font='700 '+size+'px Arial';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(text,256,64,480);const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;const m=mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false}));return m}
 function rackLabel(text,color='#a6b7c6',width=.30,height=.27){const c=document.createElement('canvas');c.width=c.height=192;const ctx=c.getContext('2d');ctx.font='700 112px Arial';ctx.fillStyle=color;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(text,96,96,168);const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;return mesh(new T.PlaneGeometry(width,height),new T.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false,toneMapped:false}))}
 function ballTexture(n,style,size=512,anisotropy=4,total=75,palette=[]){
  const c=document.createElement('canvas');c.width=c.height=size;const ctx=c.getContext('2d');
@@ -59,7 +59,7 @@ export class Studio{
  this.valve=mesh(new T.BoxGeometry(.48,.035,.48),mat('#9db0b7',.8,.24),offset,g.mouth-.015,0);s.add(this.valve);
  const collar=mesh(new T.CylinderGeometry(.34,.34,.12,64),metal,offset,5.25,0);s.add(collar);
  this.lift=new T.CatmullRomCurve3([V(offset,g.mouth,0),V(offset,4.35,0),V(offset,5.18,0),V(offset+.25,5.50,0),V(offset+.65,5.55,0)]);
- this.exitGroup=new T.Group();s.add(this.exitGroup);this.platformGroup=new T.Group();s.add(this.platformGroup);
+ this.exitGroup=new T.Group();s.add(this.exitGroup);this.platformGroup=new T.Group();s.add(this.platformGroup);this.platformSupport=new T.Group();s.add(this.platformSupport);
  this.exhibitPoint=V(...exhibitCenter);
  const liftPipe=mesh(new T.TubeGeometry(this.lift,100,.237,24,false),tubeMat);liftPipe.renderOrder=8;s.add(liftPipe);
  for(let i=0;i<=1.001;i+=.2){const q=this.lift.getPointAt(Math.min(i,1)),d=this.lift.getTangentAt(Math.min(i,1));const r=mesh(new T.TorusGeometry(.242,.017,8,32),metal,q.x,q.y,q.z);r.quaternion.setFromUnitVectors(V(0,0,1),d);s.add(r)}
@@ -79,7 +79,7 @@ export class Studio{
  for(let row=0;row<5;row++){const y=.65+(4-row)*.41;const l=rackLabel(g.total===90?String(row+1):'BINGO'[row],colors[row],.25,.28);l.position.set(.33,y,.74);s.add(l);const ordinal=rackLabel(String(row+1),'#a6c3d4',.25,.28);ordinal.position.copy(l.position);ordinal.visible=false;s.add(ordinal);this.rowLabels.push([l,ordinal]);
  for(let col=0;col<g.total/5;col++){const n=row*(g.total/5)+col+1,p=this.slot(n);const slot=mesh(new T.TorusGeometry(g.total===90 ? .14:rack.ringRadius,g.total===90 ? .005:rack.ringThickness,8,40),new T.MeshStandardMaterial({color:colors[row],metalness:.12,roughness:.68}),p.x,p.y,rack.ringZ);s.add(slot);this.rackRings.push(slot);const num=rackLabel(String(n).padStart(2,'0'),'#9cb0c1',.24,.24);num.position.set(p.x,p.y,rack.ringZ+.012);s.add(num);this.rackLabels.push(num)}
  const shelf=mesh(new T.BoxGeometry(5.45,.025,.48),dark,2.97,y-.19,.79);s.add(shelf)}
- this.rackTitles=['number','order'].map(mode=>{const title=label(rackModeName(mode),3.5,.27,'#9bcbd6',45);title.position.set(2.97,2.61,.67);title.visible=mode==='number';s.add(title);return title});
+ this.rackTitles=['number','order'].map(mode=>{const title=label(rackModeName(mode),2.9,.115,'#9bcbd6',45);title.position.set(2.97,2.56,.691);title.visible=mode==='number';s.add(title);return title});
  const exhibit=this.exhibitPoint;this.exhibitHalo=new T.MeshStandardMaterial({color:'#d8c18d',emissive:'#e6bc6c',emissiveIntensity:0,roughness:.65});
  this.cradleMaterial=new T.MeshPhysicalMaterial({color:'#c5e7ef',transparent:true,opacity:.22,roughness:.22,depthWrite:false,side:T.DoubleSide});
  this.exhibitLight=new T.PointLight('#fce2a2',0,2,2);this.exhibitLight.position.copy(exhibit).add(V(0,.4,.25));s.add(this.exhibitLight);this.sensor=new T.MeshStandardMaterial({color:'#385965',emissive:'#50e5c9',emissiveIntensity:0});const sensor=mesh(new T.TorusGeometry(.27,.028,12,48),this.sensor,offset,g.mouth+.20,0);sensor.rotation.x=Math.PI/2;s.add(sensor);
@@ -88,7 +88,7 @@ export class Studio{
  const glow=new T.PointLight('#43d9e4',4,5,2);glow.position.set(offset,1.32,.1);s.add(glow);this.glow=glow;this.buildExit();this.buildPlatform();this.applyDimensionVisuals();
  }
  clearEquipmentGroup(group){for(const m of [...group.children]){group.remove(m);m.geometry.dispose()}}
- setEquipment(raw){if(this.transport||this.returning)return false;const next=normalizeEquipment(raw),old=this.equipment;this.equipment=next;if(old.exitStyle!==next.exitStyle)this.buildExit();if(old.platformStyle!==next.platformStyle)this.buildPlatform();return true}
+ setEquipment(raw){if(this.transport||this.returning)return false;const next=normalizeEquipment(raw),old=this.equipment;this.equipment=next;if(old.exitStyle!==next.exitStyle)this.buildExit();if(old.platformStyle!==next.platformStyle||old.exitStyle!==next.exitStyle)this.buildPlatform();return true}
  buildExit(){
   this.clearEquipmentGroup(this.exitGroup);const m=this.finishMaterials,group=this.exitGroup;
   const serpentine=this.equipment.exitStyle==='serpentine';
@@ -112,8 +112,18 @@ export class Studio{
   if(open){for(const u of [.25,.55,.77]){const p=this.ramp.getPointAt(u),z=p.z-.36,h=p.y-.43;group.add(mesh(new T.CylinderGeometry(.027,.035,h,12),m.dark,p.x,.25+h/2,z));group.add(mesh(new T.BoxGeometry(.25,.035,.32),m.metal,p.x,p.y-.25,z+.14))}}
  }
  buildPlatform(){
-  this.clearEquipmentGroup(this.platformGroup);const p=this.exhibitPoint,m=this.finishMaterials,style=this.equipment.platformStyle,g=this.platformGroup;
+  this.clearEquipmentGroup(this.platformGroup);this.clearEquipmentGroup(this.platformSupport);const p=this.exhibitPoint,m=this.finishMaterials,style=this.equipment.platformStyle,g=this.platformGroup;
   const add=(geo,material,dy)=>{const o=mesh(geo,material,p.x,p.y+dy,p.z);g.add(o);return o};
+  if(this.equipment.exitStyle==='serpentine'){
+   // Cantilever from the rack top beam, outside the ball's rear departure corridor.
+   const k=sizeRatio(this.dimensions),bottom=p.y-.26*k,beamTop=2.62,anchorZ=.54,frontZ=p.z;
+   const mount=mesh(new T.BoxGeometry(.42,.065,.36),m.dark,p.x,beamTop-.025,anchorZ);this.platformSupport.add(mount);
+   const armY=Math.min(beamTop-.065,bottom-.045),arm=mesh(new T.BoxGeometry(.24,.075,frontZ-anchorZ),m.metal,p.x,armY,(anchorZ+frontZ)/2);this.platformSupport.add(arm);
+   const postBottom=armY-.0375,postTop=bottom+.012,post=mesh(new T.CylinderGeometry(.12,.15,postTop-postBottom,32),m.dark,p.x,(postTop+postBottom)/2,frontZ);this.platformSupport.add(post);
+   // Open transparent funnel extension: its lip remains above the resting ball.
+   const outlet=p.y+serpentineOutletGap,lip=p.y+this.dimensions.ballRadius+.085,h=outlet-lip;
+   const funnel=mesh(new T.CylinderGeometry(this.dimensions.tubeRadius,this.dimensions.tubeRadius+.045,h,48,1,true),this.tubeMat,p.x,(outlet+lip)/2,p.z);this.platformSupport.add(funnel);
+  }
   const foot=style==='premium' ? .25 : .205;add(new T.CylinderGeometry(.15,foot,.09,48),m.dark,-.215);
   // The pedestal's upper face contacts the bottom of the ball; all rims stay below its center.
   if(style==='ring'||style==='premium'){for(const angle of [0,Math.PI]){const geo=new T.TorusGeometry(.17,.012,12,32,Math.PI*.38);geo.rotateZ(angle-Math.PI*.19);const ring=add(geo,m.gold,-.13);ring.rotation.x=Math.PI/2}}
