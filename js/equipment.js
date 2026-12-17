@@ -41,7 +41,7 @@ export const serpentineOutletGap=.37;
  // Fixed support geometry uses world coordinates; only the receiver scales with ball size.
  export function serpentineReceiver(radius=.17,tubeRadius=.237){
   const k=radius/.17,bottom=exhibitCenter[1]-.26*k,beamTop=2.62,anchorZ=.54,frontZ=exhibitCenter[2];
-  const armY=Math.min(beamTop-.065,bottom-.045),postBottom=armY-.0375,postTop=bottom+.012;
+  const armY=Math.min(beamTop-.065,bottom-.025),postBottom=armY-.0375,postTop=bottom+.012;
   const outlet=exhibitCenter[1]+serpentineOutletGap,lip=exhibitCenter[1]+radius+.085;
   return {bottom,beamTop,anchorZ,frontZ,armY,postBottom,postTop,outlet,lip,tubeRadius};
  }
