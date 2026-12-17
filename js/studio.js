@@ -60,8 +60,7 @@ export class Studio{
  this.exhibitPoint=V(...exhibitCenter);
  const liftPipe=mesh(new T.TubeGeometry(this.lift,100,.237,24,false),tubeMat);liftPipe.renderOrder=8;s.add(liftPipe);
  for(let i=0;i<=1.001;i+=.2){const q=this.lift.getPointAt(Math.min(i,1)),d=this.lift.getTangentAt(Math.min(i,1));const r=mesh(new T.TorusGeometry(.242,.017,8,32),metal,q.x,q.y,q.z);r.quaternion.setFromUnitVectors(V(0,0,1),d);s.add(r)}
- // Bracket legs behind the tube.
- for(const [x,y,z] of [[4.2,4.45,-.45],[.82,3.6,-.45]]){s.add(mesh(new T.CylinderGeometry(.045,.065,y-.4,16),dark,x,(y+.4)/2,z));s.add(mesh(new T.BoxGeometry(.5,.08,.52),metal,x,.34,z));s.add(mesh(new T.BoxGeometry(.08,.08,.55),metal,x,y,z+.22))}
+ // Exit supports are generated with the selected route.
  // Open rack frame with individual rear-entry apertures, rather than solid backing.
  for(const [x,y,w,h] of [[2.97,.40,5.66,.12],[2.97,2.56,5.66,.12],[.15,1.48,.12,2.2],[5.79,1.48,.12,2.2]]){const frame=mesh(new T.BoxGeometry(w,h,.27),dark,x,y,.54);s.add(frame)}
  this.rearMaterial=tubeMat.clone();this.rearMaterial.opacity=.27;
@@ -103,11 +102,11 @@ export class Studio{
  buildPlatform(){
   this.clearEquipmentGroup(this.platformGroup);const p=this.exhibitPoint,m=this.finishMaterials,style=this.equipment.platformStyle,g=this.platformGroup;
   const add=(geo,material,dy)=>{const o=mesh(geo,material,p.x,p.y+dy,p.z);g.add(o);return o};
-  const foot=style==='premium'?.25:.205;add(new T.CylinderGeometry(.15,foot,.09,48),m.dark,-.215);
+  const foot=style==='premium' ? .25 : .205;add(new T.CylinderGeometry(.15,foot,.09,48),m.dark,-.215);
   // The pedestal's upper face contacts the bottom of the ball; all rims stay below its center.
-  if(style==='ring'||style==='premium'){const ring=add(new T.TorusGeometry(.145,.014,12,48),m.gold,-.10);ring.rotation.x=Math.PI/2}
-  if(style==='acrylic'){for(const side of [-1,1]){const cradle=mesh(new T.BoxGeometry(.055,.12,.26),this.cradleMaterial,p.x+side*.14,p.y-.13,p.z);cradle.rotation.z=side*.42;g.add(cradle)}}
-  if(style==='cup'){const cup=add(new T.CylinderGeometry(.184,.13,.085,48,1,true),this.cradleMaterial,-.15);cup.material.side=T.DoubleSide}
+  if(style==='ring'||style==='premium'){for(const angle of [0,Math.PI]){const geo=new T.TorusGeometry(.17,.012,12,32,Math.PI*.66);geo.rotateZ(angle-Math.PI*.33);const ring=add(geo,m.gold,-.13);ring.rotation.x=Math.PI/2}}
+  if(style==='acrylic'){for(const side of [-1,1]){const cradle=mesh(new T.BoxGeometry(.055,.12,.26),this.cradleMaterial,p.x+side*.19,p.y-.145,p.z);cradle.rotation.z=side*.20;g.add(cradle)}}
+  if(style==='cup'){for(const angle of [Math.PI/2,Math.PI*1.5])add(new T.CylinderGeometry(.19,.15,.06,24,1,true,angle-Math.PI*.30,Math.PI*.60),this.cradleMaterial,-.155)}
   if(style==='premium'){const halo=add(new T.TorusGeometry(.21,.009,8,48),this.exhibitHalo,-.195);halo.rotation.x=Math.PI/2}
  }
  setTheme(name){this.theme=normalizeTheme(name);const t=themes[this.theme],m=this.finishMaterials;this.scene.background.set(t.background);this.scene.fog.color.set(t.background);this.floorMaterial.color.set(t.floor);m.dark.color.set(t.body);m.black.color.set(t.rack);m.metal.color.set(t.metal);m.gold.color.set(t.trim);m.led.color.set(t.accent);m.led.emissive.set(t.accent);this.glow.color.set(t.glow);this.rackBackdrop.material.color.set(t.rack);this.exhibitHalo.color.set(t.trim);this.exhibitHalo.emissive.set(t.accent)}
