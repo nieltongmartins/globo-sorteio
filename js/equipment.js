@@ -3,6 +3,7 @@ export const exitStart=[-2.05,5.55,0], exhibitCenter=[2.92,2.82,1.22];
 export const exitStyles={direct:'Direta',curved:'Curva suave',open:'Trilho aberto',premium:'Premium em S',spiral:'Espiral curta'};
 export const platformStyles={ring:'Aro simples',acrylic:'Berço acrílico',cup:'Copo circular',premium:'Premium iluminado'};
 export function normalizeEquipment(raw={}){
+ if(!raw||typeof raw!=='object')raw={};
  const key=(v,choices,def)=>typeof v==='string'&&Object.hasOwn(choices,v)?v:def;
  return {exitStyle:key(raw.exitStyle,exitStyles,'premium'),platformStyle:key(raw.platformStyle,platformStyles,'premium')};
 }
