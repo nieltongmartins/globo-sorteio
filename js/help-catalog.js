@@ -1,5 +1,11 @@
 // Contextual help: explicit descriptions, no generic fallback for controls.
 export const help={
+ remoteStart:'Cria sala temporária e link/QR Code para parear um celular. Requer Firebase configurado; autorize a solicitação na exibição.',
+ remoteStop:'Encerra a sala e revoga o controle remoto. A apresentação pode continuar localmente.',
+ localPause:'Pausa transporte, exposição e próximos sorteios automáticos. A mistura física continua; uma captura em curso pode terminar.',
+ remoteResume:'Retoma a apresentação localmente mesmo se o celular perder conexão.',
+ remoteLink:'Link privado de pareamento. Compartilhe apenas com o operador autorizado.',
+ remoteCopy:'Copia o link privado do controle remoto para abrir em outro dispositivo.',
  'setting-power':'Potência do soprador. 0% não fornece ar; 100% é a intensidade máxima virtual. Valores altos podem prender bolas no topo; baixos podem dificultar a elevação. Original-2: 26%.',
  'setting-suction':'Força da válvula de captura. 0% impede a captura; 100% aumenta a atração pelo tubo. Excesso pode concentrar bolas na entrada. Original-2: 24%.',
  'setting-turbulence':'Intensidade das perturbações do ar. Baixa: circulação mais regular; alta: mudanças de trajetória mais intensas. Não garante maior aleatoriedade. Original-2: 55%.',
