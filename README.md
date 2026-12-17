@@ -211,3 +211,7 @@ Novas instalações e Restaurar padrão Original-2 carregam a configuração fí
 ## V1.11.2 — APS antissuspensão
 
 Em Laboratório → APS, ative o controle com motor desligado e sessão reiniciada. O padrão Original-2 mantém APS desligado. Oito setores azimutais independentes detectam esferas lentas acima de 70% da altura útil por 0,8 s; reduzem a aceleração pneumática vertical positiva em até 70% em 0,3 s e recuperam em 0,8 s após a retenção. A força horizontal, gravidade e sucção permanecem intactas. A proteção da região próxima à boca de sucção é ativada por padrão. O campo é uma aproximação virtual, não oito motores físicos reais. Controles de altura, velocidade, permanência, intensidade e tempos são ajustáveis. Indicadores exibem ganhos e intervenções; laboratório registra estatísticas APS quando habilitado. Não há comprovação de ganho estatístico ou eliminação universal de suspensão; homologação visual necessária.
+
+## V1.11.3 — Ajuda contextual
+
+Ícones i nos controles estáticos e dinâmicos, títulos de seções e colunas estatísticas. Passe o mouse, clique ou toque para abrir explicações em português; Escape, clique externo ou botão de fechar encerram a janela. Faixas, passos e valores atuais são obtidos dos controles. Os textos explicam efeitos práticos, diferenças entre motores e limitações da interpretação estatística. A ajuda é independente da física, não modifica valores e é ocultada no modo TV. Testes de cobertura verificam os controles mapeados. A apresentação em navegadores e telas reais requer homologação visual.
