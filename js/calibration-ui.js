@@ -11,10 +11,16 @@ export function mountCalibration(getConfig,applyConfig,download){
  function selected(){return report?.rows.find(r=>r.id===report.recommendedId)}
  function recommendedConfig(){return {...snapshot,physics:{...selected().physics}}}
  function finish(r){report=r;renderRows(r.rows);const best=r.rows[0],v=best.validation,base=r.rows.find(x=>x.id===0),summary=$('calSummary');summary.replaceChildren();
+ const label=n=>r.base.total===90?String(n):'BINGO'[Math.floor((n-1)/15)]+'-'+String(n).padStart(2,'0');
+ const ordered=v.first.map((count,i)=>({n:i+1,count})).sort((a,b)=>b.count-a.count||a.n-b.n);
+ const extreme=list=>list.map(x=>label(x.n)+': '+x.count).join(' · ');
  const lines=[r.recommendedId==null?'Nenhuma recomendação aprovada na validação independente. Mantenha a configuração atual e investigue.':best.id===0?'A configuração atual venceu a triagem e atingiu os critérios de validação.':'Configuração recomendada: candidata '+best.id,
  ...tunedKeys.map(k=>labels[k]+': '+fmt(best.physics[k])),
  'Validação: '+fmt(v.firstSample,0)+' primeiras bolas; '+fmt(v.earlySample,0)+' sessões completas de cinco; falhas '+pct(v.failureRate)+'.',
  'Qui-quadrado da primeira bola: '+fmt(v.firstChi)+'; das cinco primeiras (ajustado): '+fmt(v.earlyChi)+'; limite superior aproximado de 95%: '+fmt(v.threshold)+'.',
+ 'Tempo médio virtual por captura: '+fmt(v.meanCapture)+' s. Esperado de primeiras capturas por bola: '+fmt(v.expected)+'.',
+ 'Mais observadas na primeira posição: '+extreme(ordered.slice(0,5)),
+ 'Menos observadas na primeira posição: '+extreme(ordered.slice(-5).reverse())+' (descritivo; extremos isolados não provam viés).',
  'Configuração atual na validação: primeira '+fmt(base.validation?.firstChi)+'; cinco '+fmt(base.validation?.earlyChi)+'; falhas '+pct(base.validation?.failureRate??1)+'.',
  'Critérios: pelo menos 5 ocorrências esperadas por categoria, até 1% de sessões com falha, zero duplicidades e ambos os indicadores abaixo do limite. Não comprova imparcialidade nem substitui auditoria.'];
  for(const line of lines){const p=document.createElement('p');p.textContent=line;summary.append(p)}
