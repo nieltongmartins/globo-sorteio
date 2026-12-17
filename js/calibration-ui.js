@@ -1,6 +1,6 @@
-import {profiles,normalizeCalibration,tunedKeys,sameBaseline,effort} from './calibration.js?v=1.11.0';
+import {profiles,normalizeCalibration,tunedKeys,sameBaseline,effort} from './calibration.js?v=1.11.2';
 export function mountCalibration(getConfig,applyConfig,download){
- const $=id=>document.getElementById(id);let worker=null,report=null,snapshot=null;const checkpointKey='globo-calibration-v1.11';let saved=null;try{saved=JSON.parse(localStorage.getItem(checkpointKey)||'null')}catch{}if(saved?.checkpoint?.engine!=='1.11.0')saved=null;
+ const $=id=>document.getElementById(id);let worker=null,report=null,snapshot=null;const checkpointKey='globo-calibration-v1.11.2';let saved=null;try{saved=JSON.parse(localStorage.getItem(checkpointKey)||'null')}catch{}if(saved?.checkpoint?.engine!=='1.11.2')saved=null;
  const fmt=(n,d=2)=>n==null?'—':Number(n).toLocaleString('pt-BR',{maximumFractionDigits:d});
  const pct=n=>fmt(n*100)+'%';
  const labels={power:'Motor (%)',turbulence:'Turbulência (%)',suction:'Sucção (%)',mass:'Massa (g)',mixSeconds:'Mistura mínima (s)'};
@@ -34,7 +34,7 @@ export function mountCalibration(getConfig,applyConfig,download){
  if(resume){snapshot=resume.snapshot;const o=resume.checkpoint.options;$('calProfile').value=o.profile;$('calSeed').value=o.seed;profileInfo()}
  else{if(!String($('calSeed').value).trim())$('calRandom').click();snapshot=JSON.parse(JSON.stringify(getConfig()));saved=null;try{localStorage.removeItem(checkpointKey)}catch{}}
  const options=normalizeCalibration({profile:$('calProfile').value,seed:$('calSeed').value,total:snapshot.total});$('calSeed').value=options.seed;report=null;$('calRows').replaceChildren();$('calSummary').replaceChildren();$('calProgress').value=0;
- try{worker=new Worker(new URL('./calibration-worker.js?v=1.11.0',import.meta.url),{type:'module'});setRunning(true);$('calStatus').textContent=resume?'Retomando simulações…':'Preparando simulações…';
+ try{worker=new Worker(new URL('./calibration-worker.js?v=1.11.2',import.meta.url),{type:'module'});setRunning(true);$('calStatus').textContent=resume?'Retomando simulações…':'Preparando simulações…';
  worker.onmessage=({data})=>{if(data.type==='progress'||data.type==='checkpoint'){
  if(data.type==='checkpoint'){saved={snapshot,checkpoint:data.checkpoint};try{localStorage.setItem(checkpointKey,JSON.stringify(saved));$('calSaved').textContent='Progresso salvo neste navegador.'}catch{$('calSaved').textContent='Não foi possível salvar no armazenamento; não feche a página.'}}
  $('calProgress').value=100*data.completed/data.total;$('calStatus').textContent=data.stage+' · '+fmt(data.completed,0)+' / '+fmt(data.total,0)+' sessões · '+(data.id===0?'configuração atual':'candidata '+data.id);renderRows(data.rows)

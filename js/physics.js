@@ -15,10 +15,10 @@ export const defaults = {
 export const airModels={original:'Original V1.9',plus:'Pneumático Plus',rotary:'Pneumático Rotativo',turbulent:'Pneumático Turbulento',valve:'Válvula variável',adaptive:'Pneumático Adaptativo',advanced:'Pneumático Advanced'};
 export function normalizeAir(raw={}){return {airModel:Object.hasOwn(airModels,raw?.airModel)?raw.airModel:'original',deflectors:raw?.deflectors===true}}
 export function airFeatures(raw){const {airModel:m,deflectors}=normalizeAir(raw);return {jets:['plus','rotary','turbulent','adaptive','advanced'].includes(m),rotary:['rotary','advanced'].includes(m),variable:['turbulent','advanced'].includes(m),valve:['valve','advanced'].includes(m),adaptive:['adaptive','advanced'].includes(m),deflectors: deflectors}}
-export const hardwareDefaults={finCount:4,finRadius:.19,finHalf:.23,finHeight:-.12,finInset:.13,finTilt:0,finShape:'rounded',jetCount:6,jetStrength:1,jetPeriod:1,jetAngle:.8,jetPattern:'legacy',multiFlow:0,endAssist:0};
+export const hardwareDefaults={finCount:4,finRadius:.19,finHalf:.23,finHeight:-.12,finInset:.13,finTilt:0,finShape:'rounded',jetCount:6,jetStrength:1,jetPeriod:1,jetAngle:.8,jetPattern:'legacy',multiFlow:0,endAssist:0,apsEnabled:0,apsHeight:.70,apsSpeed:.45,apsDwell:.8,apsReduction:.70,apsAttack:.3,apsRecovery:.8,apsProtect:1};
 export function normalizeHardware(raw={}){
  const num=(k,lo,hi)=>typeof raw?.[k]==='number'&&Number.isFinite(raw[k])?clamp(raw[k],lo,hi):hardwareDefaults[k];
- return {finCount:[2,4,6,8].includes(raw?.finCount)?raw.finCount:4,finRadius:num('finRadius',.08,.22),finHalf:num('finHalf',.10,.35),finHeight:num('finHeight',-.65,.50),finInset:num('finInset',.08,.26),finTilt:num('finTilt',-45,45),finShape:['rounded','straight','curved'].includes(raw?.finShape)?raw.finShape:'rounded',jetCount:[3,4,6,8].includes(raw?.jetCount)?raw.jetCount:6,jetStrength:num('jetStrength',0,2),jetPeriod:num('jetPeriod',.4,3),jetAngle:num('jetAngle',-1.57,1.57),jetPattern:['legacy','alternate','pulse'].includes(raw?.jetPattern)?raw.jetPattern:'legacy',multiFlow:num('multiFlow',0,1),endAssist:num('endAssist',0,1)};
+ return {finCount:[2,4,6,8].includes(raw?.finCount)?raw.finCount:4,finRadius:num('finRadius',.08,.22),finHalf:num('finHalf',.10,.35),finHeight:num('finHeight',-.65,.50),finInset:num('finInset',.08,.26),finTilt:num('finTilt',-45,45),finShape:['rounded','straight','curved'].includes(raw?.finShape)?raw.finShape:'rounded',jetCount:[3,4,6,8].includes(raw?.jetCount)?raw.jetCount:6,jetStrength:num('jetStrength',0,2),jetPeriod:num('jetPeriod',.4,3),jetAngle:num('jetAngle',-1.57,1.57),jetPattern:['legacy','alternate','pulse'].includes(raw?.jetPattern)?raw.jetPattern:'legacy',multiFlow:num('multiFlow',0,1),endAssist:num('endAssist',0,1),apsEnabled:raw?.apsEnabled===1?1:0,apsHeight:num('apsHeight',.55,.9),apsSpeed:num('apsSpeed',.1,1.5),apsDwell:num('apsDwell',.2,3),apsReduction:num('apsReduction',.1,1),apsAttack:num('apsAttack',.1,1),apsRecovery:num('apsRecovery',.2,3),apsProtect:raw?.apsProtect===0?0:1};
 }
 export function deflectorLayout(R=2.25,cy=3.05,raw={}){
  const f=normalizeHardware(raw),out=[];
@@ -32,6 +32,28 @@ export function endFlow(fill,seconds,amount){const low=clamp((.35-fill)/.35,0,1)
 
 export function jetLayout(angle=0,count=6){return Array.from({length:count},(_,i)=>{const a=count===6?angle+i*Math.PI/3:angle+i*2*Math.PI/count;return {x:.70*Math.cos(a),z:.70*Math.sin(a),a}})}
 export function mixingSensors(balls,cy=3.05,mouth=3.76){let speed=0,near=0,slow=0;const bins=Array(8).fill(0);for(const b of balls){const v=Math.hypot(b.vx,b.vy,b.vz);speed+=v;slow+=Number(v<.45);near+=Number(Math.hypot(b.x,b.z)<.65&&Math.abs(b.y-mouth)<.75);bins[(b.x>=0?1:0)+(b.y>=cy?2:0)+(b.z>=0?4:0)]++}const n=balls.length||1;return {speed:speed/n,near:near/n,slow:slow/n,spread:balls.length?bins.filter(x=>x).length/Math.min(8,balls.length):0,bins,lower:bins[0]+bins[1]+bins[4]+bins[5]}}
+// Eight fixed azimuth sectors. Dwell follows the physical object, never its label.
+export function apsSector(x,z){return Math.floor((Math.atan2(z,x)+2*Math.PI)%(2*Math.PI)/(Math.PI/4))%8}
+export function apsProtected(b,mouth,open,hw){return !!(hw.apsProtect&&open&&Math.hypot(b.x,b.z)<.65&&Math.abs(b.y-mouth)<.8)}
+export class AntiPinning {
+ constructor(){this.gains=Array(8).fill(1);this.holds=Array(8).fill(0);this.dwell=new WeakMap();this.activations=0;this.activeSeconds=0;this.pinned=0;this.enabled=false}
+ reset(){this.gains.fill(1);this.holds.fill(0);this.dwell=new WeakMap();this.pinned=0;this.enabled=false}
+ step(balls,h,hw,{motor,open,floor,top,mouth}){
+  if(!motor||!hw.apsEnabled){if(this.enabled)this.reset();return}
+  this.enabled=true;const demand=Array(8).fill(false);this.pinned=0;
+  const threshold=floor+(top-floor)*hw.apsHeight;
+  for(const b of balls){const sector=apsSector(b.x,b.z),eligible=b.y>=threshold&&Math.hypot(b.vx,b.vy,b.vz)<=hw.apsSpeed&&!apsProtected(b,mouth,open,hw);
+   const previous=this.dwell.get(b),seconds=eligible?(previous?.sector===sector?previous.seconds:0)+h:0;this.dwell.set(b,{sector,seconds});
+   if(eligible&&seconds+1e-9>=hw.apsDwell){demand[sector]=true;this.pinned++}
+  }
+  for(let i=0;i<8;i++){if(demand[i]){if(this.holds[i]<=0)this.activations++;this.holds[i]=Math.max(hw.apsAttack+.25,.5)}else this.holds[i]=Math.max(0,this.holds[i]-h);
+   const target=this.holds[i]>0?1-hw.apsReduction:1,rate=hw.apsReduction/(target<this.gains[i]?hw.apsAttack:hw.apsRecovery);
+   this.gains[i]+=clamp(target-this.gains[i],-rate*h,rate*h);this.gains[i]=clamp(this.gains[i],1-hw.apsReduction,1);
+  }
+  if(this.gains.some(x=>x<.999))this.activeSeconds+=h;
+ }
+ factor(b,mouth,open,hw){if(!this.enabled||apsProtected(b,mouth,open,hw))return 1;return this.gains[apsSector(b.x,b.z)]}
+}
 export const testPulse={open:2.0,rest:1.2};
 export function letter(n,total=75){return total===90?'':"BINGO"[Math.floor((n-1)/15)]}
 function clamp(v,a,b){return Math.max(a,Math.min(b,v))}
@@ -52,7 +74,7 @@ export class Globe {
   rnd(){let x=this.seed;x^=x<<13;x^=x>>>17;x^=x<<5;this.seed=x>>>0;return this.seed/4294967296}
   reseed(){this.liveRandom=true;this.seed=randomSeed();this.labelSeed=mixSeed(this.seed^0x51ed270b)}
   mixReady(){const seconds=Number.isFinite(this.settings.mixSeconds)?clamp(this.settings.mixSeconds,1.5,12):1.5;return this.mixTime+1e-9>=seconds+this.mixJitter&&this.elapsed+1e-9>=this.nextMixAt}
-  reset(){const labels=this.liveRandom?cryptoLabels(this.total):shuffledLabels(this.total,this.labelSeed);this.labelSeed=mixSeed(this.labelSeed);this.nextMixAt=0;this.continuous=false;this.testAccept=false;this.nextPulseAt=0;this.pulseEndsAt=0;this.inFlight=[];this.balls=[];this.drawn=[];this.pending=null;this.motor=false;this.air=0;this.open=false;this.elapsed=0;this.captureTime=0;this.status="idle";this.events=[];this.mixTime=0;this.flow=0;this.motion=0;this.peakImpact=0;this.valve=0;this.suctionLevel=0;this.purgeCount=0;this.mixJitter=0;this.airAngle=0;this.airSensors={speed:0,near:0,slow:0,spread:0};this.sensorAt=0;this.airGain=1;this.airState=null;this.airSignature='';this.mixTelemetry={samples:0,speed:0,near:0,slow:0,spread:0,impact:0,collisions:0,occupancy:Array(8).fill(0)};this.endGain=1;
+  reset(){const labels=this.liveRandom?cryptoLabels(this.total):shuffledLabels(this.total,this.labelSeed);this.labelSeed=mixSeed(this.labelSeed);this.nextMixAt=0;this.continuous=false;this.testAccept=false;this.nextPulseAt=0;this.pulseEndsAt=0;this.inFlight=[];this.balls=[];this.drawn=[];this.pending=null;this.motor=false;this.air=0;this.open=false;this.elapsed=0;this.captureTime=0;this.status="idle";this.events=[];this.mixTime=0;this.flow=0;this.motion=0;this.peakImpact=0;this.valve=0;this.suctionLevel=0;this.purgeCount=0;this.mixJitter=0;this.airAngle=0;this.airSensors={speed:0,near:0,slow:0,spread:0};this.sensorAt=0;this.airGain=1;this.airState=null;this.airSignature='';this.mixTelemetry={samples:0,speed:0,near:0,slow:0,spread:0,impact:0,collisions:0,occupancy:Array(8).fill(0)};this.endGain=1;this.aps=new AntiPinning();
     for(let n=1;n<=this.total;n++){let p;for(let tries=0;tries<10000;tries++){p={x:(this.rnd()-.5)*3.6,y:this.floor+this.r+this.rnd()*1.05,z:(this.rnd()-.5)*3.6};if(Math.hypot(p.x,p.y-this.cy,p.z)<this.R-this.r-.03&&this.balls.every(b=>Math.hypot(b.x-p.x,b.y-p.y,b.z-p.z)>2*this.r+.005))break}
       this.balls.push({...p,n:labels[n-1],phase:n*2.399963229728653,vx:0,vy:0,vz:0,q:[0,0,0,1],wx:0,wy:0,wz:0,state:"globe"})}
   }
@@ -91,6 +113,7 @@ export class Globe {
     for(let i=live.length-1;i>0;i--){const j=Math.floor(this.rnd()*(i+1));[live[i],live[j]]=[live[j],live[i]]}
     this.endGain=assist.boost;const entrants=[];
     this.valve+=(Number(this.open)-this.valve)*(1-Math.exp(-h*18));this.suctionLevel+=(Number(this.open)-this.suctionLevel)*(1-Math.exp(-h*8));if(this.open&&(!this.continuous||this.testAccept)){this.captureTime+=h;const p=Math.min(2,Math.floor(this.captureTime/7));if(p>this.purgeCount){this.purgeCount=p;this.events.push({type:"purge",attempt:p})}if(this.captureTime>22){this.open=false;this.status="idle";if(this.continuous)this.stopContinuous();this.events.push({type:"timeout"})}}
+    this.aps.step(live,h,hw,{motor:this.motor,open:this.open,floor:this.floor+this.r,top:this.cy+this.R-this.r,mouth:this.mouth});
     for(const b of live){const rho=Math.hypot(b.x,b.z),jet=Math.exp(-rho*rho/(1.25+.20*fill)),height=clamp((b.y-this.floor)/3.5,0,1),t=this.elapsed;
       const swirl=5.8*s.swirl*(.85+.15*Math.sin(t*.9)),pulse=1+noise*.12*Math.sin(t*2.7+rho*2.3);let ax=power*m*(-b.x*(7*(1-height)-2.5*height)-b.z*swirl),az=power*m*(-b.z*(7*(1-height)-2.5*height)+b.x*swirl),ay=-s.gravity+power*m*(33*jet*pulse+8*(1-jet)*(1-height)-5*height);
       ax+=power*m*noise*(8*Math.sin(t*5.2+b.z*3.2)+12*(this.rnd()-.5));az+=power*m*noise*(8*Math.cos(t*4.1+b.x*3.1)+12*(this.rnd()-.5));ay+=power*m*noise*10*Math.sin(t*6+b.x*4+b.z*3);
@@ -98,6 +121,8 @@ export class Globe {
       if(feat.adaptive){ax*=this.airGain;az*=this.airGain;ay+=(ay+s.gravity)*(this.airGain-1)}
       if(hw.multiFlow){const a=power*m*hw.multiFlow;ax+=a*(-b.z*3*Math.sin(t*.8)+3*Math.sin(t*2+b.y));az+=a*(b.x*3*Math.sin(t*.8)+3*Math.cos(t*2+b.y));ay+=a*4*Math.sin(t*1.6+b.x*2-b.z*2)}
       if(hw.endAssist){ax-=power*m*assist.center*b.x*7;az-=power*m*assist.center*b.z*7;ay+=power*m*assist.center*18*jet;if(this.open){ax*=1-.55*assist.center;az*=1-.55*assist.center}}
+      // Reduce only upward pneumatic acceleration; gravity, suction and lateral motion are unchanged.
+      if(hw.apsEnabled&&ay+s.gravity>0){const factor=this.aps.factor(b,this.mouth,this.open,hw);if(factor<1)ay=(ay+s.gravity)*factor-s.gravity}
       if(this.open&&s.suction>0){const target=b.y>this.mouth-.28&&rho>.39?this.mouth-.48:this.mouth-.10;const dx=-b.x,dy=target-b.y,dz=-b.z,d=Math.hypot(dx,dy,dz),pull=s.suction/100*m*77*this.suctionLevel*pressure*assist.boost*(1+.09*this.purgeCount)/(1+d*d*.18);if(d>.02){ax+=dx/d*pull;ay+=dy/d*pull;az+=dz/d*pull}if(d<.6){b.vx*=Math.exp(-h*8);b.vz*=Math.exp(-h*8)}}
       b.vx=(b.vx+ax*h)*drag;b.vy=(b.vy+ay*h)*drag;b.vz=(b.vz+az*h)*drag;const speed=Math.hypot(b.vx,b.vy,b.vz);if(speed>12){b.vx*=12/speed;b.vy*=12/speed;b.vz*=12/speed}speedSum+=Math.min(speed,12);
       const prevX=b.x,prevY=b.y,prevZ=b.z;b.x+=b.vx*h;b.y+=b.vy*h;b.z+=b.vz*h;

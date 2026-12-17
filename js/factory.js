@@ -4,4 +4,4 @@ export const original2=Object.freeze({power:26,suction:24,turbulence:55,mass:1.5
 export const original2Dimensions=Object.freeze({ballRadius:.17,globeRadius:2.25,tubeRadius:.24,tubeOpacity:.12});
 export function factoryConfig(){return {total:75,physics:{...original2},dimensions:{...original2Dimensions}}}
 export function initialConfig(saved){return saved&&typeof saved==='object'&&!Array.isArray(saved)&&Object.keys(saved).length?saved:factoryConfig()}
-export function isOriginal2(physics){return !!physics&&Object.entries(original2).every(([k,v])=>physics[k]===v)}
+export function isOriginal2(physics){return !!physics&&!physics.apsEnabled&&Object.entries(original2).every(([k,v])=>physics[k]===v)}

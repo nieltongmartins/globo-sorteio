@@ -19,5 +19,5 @@ export function runProgressive(options,base,deps){const {simulate,makeReport,add
  // Freeze finalist identities before any holdout results are observed.
  const finalistIds=finalists.map(r=>r.id);
  for(const row of finalists){evaluate(row,'validation',plan.validate,'five');evaluate(row,'full',plan.full,'full');row.status=row.validation.passes&&operational(row.full)?'Critérios atendidos nesta amostra':'Investigar';update('full',row)}
- return {schema:1,engine:'1.11.0',kind:'progressive',options,base,seeds:plan,rows,finalistIds,completed,total:completed};
+ return {schema:1,engine:'1.11.2',kind:'progressive',options,base,seeds:plan,rows,finalistIds,completed,total:completed};
 }
