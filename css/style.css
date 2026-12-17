@@ -74,3 +74,6 @@ button.context-help-close{cursor:pointer;font-size:19px}
 .tv-mode .context-help-icon,.tv-mode .context-help-panel{display:none!important}
 @media(pointer:coarse){button.context-help-icon,button.context-help-close{width:30px;height:30px;min-width:30px}.camera-bar button.context-help-icon{width:23px;height:23px;min-width:23px}.context-help-field>.context-help-icon{margin-right:5px}}
 @media(max-width:500px){.camera-bar .context-help-action{gap:0}.camera-bar .context-help-action>button:not(.context-help-icon){padding:7px 3px}.camera-bar button.context-help-icon{width:18px;height:18px;min-width:18px;font-size:10px}.head-right{gap:5px}.head-right .context-help-wrap{gap:2px}}
+
+/* Section help remains visible while collapsed. */
+summary>.context-help-section{margin:0 0 0 8px;vertical-align:middle} .lab-toggle>.context-help-section{margin-left:auto}.tv-mode #tv{display:inline-block}
