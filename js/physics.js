@@ -19,13 +19,20 @@ function clamp(v,a,b){return Math.max(a,Math.min(b,v))}
 function mixSeed(x){x=Math.imul(x^(x>>>16),0x7feb352d);x=Math.imul(x^(x>>>15),0x846ca68b);return (x^(x>>>16))>>>0||1}
 export function shuffledLabels(total,seed){let x=mixSeed(seed^0x9e3779b9);const labels=Array.from({length:total},(_,i)=>i+1);for(let i=total-1;i>0;i--){const bound=i+1,limit=Math.floor(4294967295/bound)*bound;let u;do{x^=x<<13;x^=x>>>17;x^=x<<5;u=(x>>>0)-1}while(u>=limit);const j=u%bound;[labels[i],labels[j]]=[labels[j],labels[i]]}return labels}
 function randomSeed(){return crypto.getRandomValues(new Uint32Array(1))[0]||1}
+// Real sessions use an independent cryptographic permutation at initialization.
+// This does not select a winning ball; it only assigns labels to physical spheres.
+export function cryptoLabels(total,source=crypto){
+ const labels=Array.from({length:total},(_,i)=>i+1),buffer=new Uint32Array(128);let pos=buffer.length;
+ function word(){if(pos===buffer.length){source.getRandomValues(buffer);pos=0}return buffer[pos++]}
+ for(let i=total-1;i>0;i--){const bound=i+1,limit=Math.floor(4294967296/bound)*bound;let u;do{u=word()}while(u>=limit);const j=u%bound;[labels[i],labels[j]]=[labels[j],labels[i]]}return labels
+}
 export class Globe {
-  constructor(settings={},seed=randomSeed(),dimensions={},total=75){this.total=total===90?90:75;this.settings={...defaults,...settings};this.seed=seed>>>0||1;this.labelSeed=mixSeed(this.seed^0x51ed270b);this.cy=3.05;this.floor=1.17;this.mouth=3.76;this.setDimensions(dimensions);this.reset()}
+  constructor(settings={},seed,dimensions={},total=75){this.total=total===90?90:75;this.settings={...defaults,...settings};this.liveRandom=seed===undefined;this.seed=this.liveRandom?randomSeed():seed>>>0||1;this.labelSeed=mixSeed(this.seed^0x51ed270b);this.cy=3.05;this.floor=1.17;this.mouth=3.76;this.setDimensions(dimensions);this.reset()}
   setDimensions(d={}){this.r=Number.isFinite(d.ballRadius)?clamp(d.ballRadius,.145,this.total===90 ? .145:.17):(this.total===90 ? .145:.17);this.R=Number.isFinite(d.globeRadius)?clamp(d.globeRadius,2.15,2.35):2.25}
   rnd(){let x=this.seed;x^=x<<13;x^=x>>>17;x^=x<<5;this.seed=x>>>0;return this.seed/4294967296}
-  reseed(){this.seed=randomSeed();this.labelSeed=mixSeed(this.seed^0x51ed270b)}
+  reseed(){this.liveRandom=true;this.seed=randomSeed();this.labelSeed=mixSeed(this.seed^0x51ed270b)}
   mixReady(){const seconds=Number.isFinite(this.settings.mixSeconds)?clamp(this.settings.mixSeconds,1.5,12):1.5;return this.mixTime+1e-9>=seconds&&this.elapsed+1e-9>=this.nextMixAt}
-  reset(){const labels=shuffledLabels(this.total,this.labelSeed);this.labelSeed=mixSeed(this.labelSeed);this.nextMixAt=0;this.continuous=false;this.testAccept=false;this.nextPulseAt=0;this.pulseEndsAt=0;this.inFlight=[];this.balls=[];this.drawn=[];this.pending=null;this.motor=false;this.air=0;this.open=false;this.elapsed=0;this.captureTime=0;this.status="idle";this.events=[];this.mixTime=0;this.flow=0;this.motion=0;this.peakImpact=0;this.valve=0;this.suctionLevel=0;this.purgeCount=0;
+  reset(){const labels=this.liveRandom?cryptoLabels(this.total):shuffledLabels(this.total,this.labelSeed);this.labelSeed=mixSeed(this.labelSeed);this.nextMixAt=0;this.continuous=false;this.testAccept=false;this.nextPulseAt=0;this.pulseEndsAt=0;this.inFlight=[];this.balls=[];this.drawn=[];this.pending=null;this.motor=false;this.air=0;this.open=false;this.elapsed=0;this.captureTime=0;this.status="idle";this.events=[];this.mixTime=0;this.flow=0;this.motion=0;this.peakImpact=0;this.valve=0;this.suctionLevel=0;this.purgeCount=0;
     for(let n=1;n<=this.total;n++){let p;for(let tries=0;tries<10000;tries++){p={x:(this.rnd()-.5)*3.6,y:this.floor+this.r+this.rnd()*1.05,z:(this.rnd()-.5)*3.6};if(Math.hypot(p.x,p.y-this.cy,p.z)<this.R-this.r-.03&&this.balls.every(b=>Math.hypot(b.x-p.x,b.y-p.y,b.z-p.z)>2*this.r+.005))break}
       this.balls.push({...p,n:labels[n-1],phase:n*2.399963229728653,vx:0,vy:0,vz:0,q:[0,0,0,1],wx:0,wy:0,wz:0,state:"globe"})}
   }
