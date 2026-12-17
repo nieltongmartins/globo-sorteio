@@ -1,11 +1,11 @@
 // Isolated statistical engine. No access to the live session.
 export function normalizeLab(raw={}){
  const mode=['first','five','full'].includes(raw.mode)?raw.mode:'first',max=mode==='full'?100:mode==='five'?1000:5000;
- return {mode,sessions:Math.max(1,Math.min(max,Math.floor(Number(raw.sessions)||100))),seed:(Number(raw.seed)>>>0)||2026};
+ return {mode,sessions:Math.max(1,Math.min(max,Math.floor(Number(raw.sessions)||100))),seed:(Number(raw.seed)>>>0)||2026,total:Number(raw.total)===90?90:75};
 }
 export function sessionSeed(seed,i){return (Math.imul(i+1,0x9e3779b9)^seed)>>>0||1}
-export function simulateSession(Globe,physics,dimensions,seed,mode){
- const g=new Globe(physics,seed,dimensions),h=1/120,limit=mode==='full'?75:mode==='five'?5:1;
+export function simulateSession(Globe,physics,dimensions,seed,mode,total=75){
+ const g=new Globe(physics,seed,dimensions,total),h=1/120,limit=mode==='full'?total:mode==='five'?5:1;
  g.setMotor(true);const draws=[],times=[];let timeout=false;
  for(let i=0;i<limit;i++){
   for(let k=0;k<240;k++)g.step(h);
@@ -16,7 +16,7 @@ export function simulateSession(Globe,physics,dimensions,seed,mode){
  }
  return {draws,times,timeout};
 }
-export function makeReport(config){return {config,attempted:0,completed:0,timeouts:0,captures:0,totalSeconds:0,first:Array(75).fill(0),early:Array(75).fill(0),earlyTotal:0,duplicates:0}}
+export function makeReport(config){return {config,attempted:0,completed:0,timeouts:0,captures:0,totalSeconds:0,first:Array(config.total||75).fill(0),early:Array(config.total||75).fill(0),earlyTotal:0,duplicates:0}}
 export function addSession(r,s){
  r.attempted++;if(s.timeout)r.timeouts++;else r.completed++;
  if(new Set(s.draws).size!==s.draws.length)r.duplicates++;
@@ -26,7 +26,7 @@ export function addSession(r,s){
  return r;
 }
 export function summarize(r){
- const n=r.first.reduce((a,b)=>a+b,0),expected=n/75;
+ const n=r.first.reduce((a,b)=>a+b,0),expected=n/r.first.length;
  const chiSquare=expected>=5?r.first.reduce((a,b)=>a+(b-expected)**2/expected,0):null;
  return {...r,firstSample:n,expected,chiSquare,meanCapture:r.captures?r.totalSeconds/r.captures:null};
 }
