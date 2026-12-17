@@ -21,3 +21,5 @@ body[data-theme] .primary:hover:not(:disabled){filter:brightness(1.08)}
 .tv-mode #tvExit:not([hidden]){display:block;position:absolute;right:12px;bottom:10px;background:#09131ce0;font-size:11px}
 @media(max-width:500px){#tv{padding:7px;font-size:10px;white-space:nowrap}.head-right{gap:5px}.tv-mode #stage{height:calc(100dvh - 182px)}.tv-mode .tv-result{top:8px;left:8px;padding:6px 9px}.tv-mode .controls button{min-width:58px;font-size:10px}}
 @media(max-height:500px) and (orientation:landscape){.tv-mode #stage{height:calc(100dvh - 112px);min-height:140px}.tv-mode .top{display:none}.tv-mode .metrics strong{font-size:18px}.tv-mode .controls{padding:3px 8px}}
+
+.rack-mode-info{margin:0 0 12px}.cinema-settings #equipmentPreview{padding:4px 2px 8px;color:var(--accent)}
