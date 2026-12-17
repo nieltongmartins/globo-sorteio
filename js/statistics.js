@@ -9,6 +9,7 @@ export function simulateSession(Globe,physics,dimensions,seed,mode,total=75){
  g.setMotor(true);const draws=[],times=[];let timeout=false;
  for(let i=0;i<limit;i++){
   for(let k=0;k<Math.ceil(Math.max(1.5,Math.min(12,Number(g.settings.mixSeconds)||1.5))/h);k++)g.step(h);
+  for(let extra=0;!g.mixReady()&&extra<Math.ceil(2/h);extra++)g.step(h);
   if(!g.request()){timeout=true;break}
   let k=0;while(g.open&&k<2700){g.step(h);k++}
   if(!g.pending){timeout=true;break}
