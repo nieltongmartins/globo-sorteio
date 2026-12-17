@@ -103,3 +103,11 @@ A física é uma aproximação pneumática, não CFD. O sorteio por captura fís
 - Quatro acabamentos selecionáveis do equipamento: Classic, Neon, Gold e Broadcast. São variações de materiais, iluminação e interface, não quatro geometrias diferentes. Preferência salva e importável/exportável em JSON; configurações anteriores adotam Classic.
 - Modo TV responsivo, com palco maior, número em destaque e controles essenciais; saída por botão ou Escape. A locução existente foi preservada; a etapa de novos efeitos sonoros foi pulada por solicitação do proprietário. A integração externa continua pendente.
 - 34 testes automatizados de lógica e geometria aprovados localmente; homologação visual WebGL, FPS e publicação no GitHub Pages ainda não verificados.
+
+## V1.4.1 — Percursos e plataformas selecionáveis
+
+- A barra horizontal e o carro de distribuição foram deslocados para trás do equipamento, longe do centro da bola no expositor. Guias traseiros foram recuados e os apoios da plataforma passaram a ter aberturas para entrada e saída.
+- Cinco saídas: direta, curva suave, trilho aberto, premium em S e espiral curta. O tubo/trilho é construído sobre a mesma trajetória que conduz a bola. Quatro plataformas: aro simples, berço acrílico, copo circular e premium iluminado; 20 combinações possíveis.
+- Seleção no Laboratório, grupo Saída e plataforma de visualização, com prévia textual. Opções salvas no navegador e em JSON, compatíveis com configurações anteriores. Alterações geométricas são bloqueadas durante uma sessão de sorteio para não reposicionar bolas armazenadas.
+- Organização por letra e número ou ordem sequencial de confirmação, com título correspondente no rack e indicação da próxima casa no laboratório. O painel eletrônico de conferência por número continua disponível.
+- 39 cenários de lógica executados durante o desenvolvimento, incluindo 20 combinações simuladas, folga da barra nos pontos de controle e ocupação sequencial das 75 casas. O transporte permanece guiado; os testes não substituem homologação visual WebGL nem validação de todas as colisões das curvas renderizadas.
