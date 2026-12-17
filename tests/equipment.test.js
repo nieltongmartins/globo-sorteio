@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {exitStart,exhibitCenter,exitStyles,platformStyles,normalizeEquipment,exitPoints,rearRail,clearanceToRail,rackModeName,roundedExitSegments,serpentineOutletGap} from '../js/equipment.js';
+import {exitStart,exhibitCenter,exitStyles,platformStyles,normalizeEquipment,exitPoints,rearRail,clearanceToRail,rackModeName,roundedExitSegments,serpentineOutletGap,serpentineReceiver,rackTitleLayout} from '../js/equipment.js';
 import {rackIndex} from '../js/transport.js';
 import {Presentation} from '../js/cinema.js';
 import {rackSlot} from '../js/premium.js';
@@ -42,4 +42,22 @@ test('transporte serpentina termina, desacelera antes da conferência e confirma
    if(p.step(1/120,drop?-1:-.05,.1))confirmed++;
   }assert.ok(p.done);assert.equal(confirmed,1);assert.ok(frontTime>5&&frontTime<25);assert.ok(fast?exhibitTime===0:exhibitTime>=4.99);
  }
+});
+
+test('conferidor ancorado na barra, com apoio contínuo e saída livre para a esfera',()=>{
+ for(const r of [.145,.17])for(const t of [.215,.255]){
+  const q=serpentineReceiver(r,t);
+  assert.ok(q.armY+.0375>=q.beamTop-.025-.0325);
+  assert.ok(q.postBottom<=q.armY+.0375&&q.postTop>=q.bottom);
+  assert.ok(q.armY+.0375<exhibitCenter[1]-r);
+  assert.ok(q.lip>exhibitCenter[1]+r&&q.outlet>q.lip);
+  assert.equal(q.frontZ,exhibitCenter[2]);assert.ok(t>r);
+ }
+});
+test('título integral fica na face frontal da barra, fora do suporte do conferidor',()=>{
+ const q=rackTitleLayout;
+ assert.ok(q.z>.54+.27/2);
+ assert.ok(q.y-q.height/2>=2.56-.12/2&&q.y+q.height/2<=2.56+.12/2);
+ assert.ok(q.x-q.width/2>exhibitCenter[0]+.42/2);
+ assert.ok(q.x+q.width/2<2.97+5.66/2);
 });
