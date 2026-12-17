@@ -19,7 +19,7 @@ export function mountHelp(root=document){
  function add(anchor,text,label,control=null){if(!text||seen.has(anchor))return;seen.add(anchor);const btn=doc.createElement('button');btn.type='button';btn.className='context-help-icon';btn.textContent='i';btn.setAttribute('aria-label','Informações: '+label);btn.setAttribute('aria-controls',panel.id);btn.setAttribute('aria-expanded','false');
  const entry={button:btn,title:label,text,control};entries.push(entry);
  // Keep action buttons, summaries and field labels semantically separate.
- if(anchor.matches('summary')){anchor.after(btn);btn.classList.add('context-help-section')}
+ if(anchor.matches('summary')){anchor.append(btn);btn.classList.add('context-help-section')}
  else if(anchor.matches('th'))anchor.append(btn);
  else {const host=doc.createElement('span');host.className='context-help-wrap';anchor.before(host);host.append(anchor,btn);if(anchor.matches('label'))host.classList.add('context-help-field');else if(anchor.matches('button'))host.classList.add('context-help-action');else host.classList.add('context-help-reading')}
  btn.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse'&&!pinned)show(entry)});
