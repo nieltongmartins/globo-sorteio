@@ -1,7 +1,7 @@
 // Controlled comparisons. No access to the live draw.
 export const reference={total:75,physics:{power:26,suction:24,turbulence:55,mass:1.5,gravity:9.8,friction:.24,wallFriction:.12,bounce:.67,drag:.22,swirl:.32,compensation:.65,mixSeconds:1.5},dimensions:{ballRadius:.17,globeRadius:2.25,tubeRadius:.24,tubeOpacity:.12}};
-export function comparisonPlan(models,fins=true){return Object.keys(models).flatMap(airModel=>(fins?[false,true]:[false]).map(deflectors=>({airModel,deflectors})))}
-export function comparisonOptions(raw={}){const mode=['first','five','full'].includes(raw.mode)?raw.mode:'first',max=mode==='full'?100:mode==='five'?1000:5000;return {mode,sessions:Math.max(1,Math.min(max,Math.floor(Number(raw.sessions)||500))),seed:(Number(raw.seed)>>>0)||1,fins:raw.fins!==false}}
+export function comparisonPlan(models,fins=true,selected=null){return Object.keys(models).filter(k=>!selected||selected.includes(k)).flatMap(airModel=>(fins?[false,true]:[false]).map(deflectors=>({airModel,deflectors})))}
+export function comparisonOptions(raw={}){const mode=['first','five','full'].includes(raw.mode)?raw.mode:'first',max=mode==='full'?100:mode==='five'?1000:5000;return {mode,sessions:Math.max(1,Math.min(max,Math.floor(Number(raw.sessions)||500))),seed:(Number(raw.seed)>>>0)||1,fins:raw.fins!==false,selected:Array.isArray(raw.selected)?raw.selected.filter(x=>typeof x==='string'):null}}
 export function chiSurvival(x,df){
  if(!Number.isFinite(x)||x<0||df<=0)return null;
  // Wilson-Hilferty approximation to chi-square tail, adequate for 74/89 df.
