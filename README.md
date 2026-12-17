@@ -94,3 +94,12 @@ A física é uma aproximação pneumática, não CFD. O sorteio por captura fís
 - Acrílico com transparência simples e reflexos discretos em ambos os modos, substituindo a refração que pode causar aparência leitosa. A física permanece inalterada.
 - Os módulos locais e CSS recebem a versão na URL para reduzir problemas de cache misto no GitHub Pages. Os dois acabamentos permanecem coloridos, inclusive para configurações antigas.
 - 29 testes de lógica, incluindo pintura das 75 bolas em ambos os acabamentos com contexto Canvas simulado. A compilação do shader e a aparência WebGL ainda dependem de homologação em navegador real. A causa exata da imagem anterior não foi reproduzida no ambiente de desenvolvimento.
+
+## V1.4.0 — Estúdio premium (rack, direção visual e modelos)
+
+- Aros frontais com diâmetro externo de 0,33 e passo de 0,35, alinhados no mesmo plano; as 75 posições e o percurso físico permanecem iguais. Na conferência cinematográfica, a estrutura traseira é temporariamente ocultada e um fundo discreto facilita a leitura. A estrutura volta a aparecer após o close.
+- Câmera frontal de 26 graus com distância calculada conforme a proporção da tela; etiquetas quadradas de maior legibilidade e destaque moderado da última bola.
+- Expositor com suporte refinado, aro mais fino e iluminação de destaque discreta; sem alterações na captura ou nos tempos de exposição.
+- Quatro acabamentos selecionáveis do equipamento: Classic, Neon, Gold e Broadcast. São variações de materiais, iluminação e interface, não quatro geometrias diferentes. Preferência salva e importável/exportável em JSON; configurações anteriores adotam Classic.
+- Modo TV responsivo, com palco maior, número em destaque e controles essenciais; saída por botão ou Escape. A locução existente foi preservada; a etapa de novos efeitos sonoros foi pulada por solicitação do proprietário. A integração externa continua pendente.
+- 34 testes automatizados de lógica e geometria aprovados localmente; homologação visual WebGL, FPS e publicação no GitHub Pages ainda não verificados.
