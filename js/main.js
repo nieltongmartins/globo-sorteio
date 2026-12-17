@@ -60,12 +60,12 @@ function stopTest(reason){if(!testMode)return;testStopReason=reason;sim.stopCont
 function startTest(){if(!ready()||sim.drawn.length||demo||testMode||ended)return;auto=false;if(!sim.startContinuous())return;testMode=true;locked=true;testStopReason=null;lastCapture=null;beginAudit('test');studio.setCamera('studio');studio.setCinema(readCinema());updateUi()}
 let recentSignature='';
 function renderTvRecent(){
- const recent=sim.drawn.slice(-5),style=$('finish').value,palette=studio.palette;
+ const recent=sim.drawn.slice(-5).reverse(),style=$('finish').value,palette=studio.palette;
  const signature=JSON.stringify([sim.total,recent,style,palette]);
  if(signature===recentSignature)return;recentSignature=signature;
  const host=$('tvRecent');host.replaceChildren();host.parentElement.hidden=!recent.length;
  for(const [i,n] of recent.entries()){
-  const ball=document.createElement('span');ball.className='tv-ball';ball.classList.toggle('newest',i===recent.length-1);ball.style.setProperty('--ball-color',ballColor(n,style,sim.total,palette));ball.setAttribute('role','img');ball.setAttribute('aria-label',ballLabel(n,sim.total)+(i===recent.length-1?' · última confirmada':''));
+  const ball=document.createElement('span');ball.className='tv-ball';ball.classList.toggle('newest',i===0);ball.style.setProperty('--ball-color',ballColor(n,style,sim.total,palette));ball.setAttribute('role','img');ball.setAttribute('aria-label',ballLabel(n,sim.total)+(i===0?' · última confirmada':''));
   const disc=document.createElement('span');disc.className='tv-ball-disc';const l=letter(n,sim.total);if(l){const mark=document.createElement('span');mark.className='tv-ball-letter';mark.textContent=l;disc.append(mark)}const num=document.createElement('b');num.textContent=String(n).padStart(2,'0');disc.append(num);ball.append(disc);host.append(ball)
  }
 }
