@@ -151,6 +151,13 @@ export const motorHelp={
  advanced:'Combina jatos, rotação, correntes variáveis, válvula modulada e controle adaptativo.'
 };
 export const sectionHelp={
+ 'Sorteio':'Capacidade do globo, limite de bolas e intervalo automático da partida.',
+ 'Motor e física':'Modelos pneumáticos, mistura, sensores e parâmetros físicos; os bloqueios durante a partida continuam valendo.',
+ 'Equipamento e armazenamento':'Trajeto da bola, plataforma, dimensões do equipamento e organização do rack.',
+ 'Aparência e acabamento':'Tema visual do equipamento, estilo e cores das bolas.',
+ 'Visualização e apresentação':'Câmeras, qualidade 3D, locução e tempos dos closes.',
+ 'Controle remoto':'Pareamento com o celular, autorização e pausa local da apresentação.',
+ 'Arquivos e padrões':'Importe ou exporte a configuração JSON ou restaure o padrão Original-2.', 
  'Dispositivos pneumáticos V2':'Geometria das aletas, jatos e recursos adicionais. Alterações experimentais devem ser feitas com motor desligado e sessão reiniciada.',
  'APS — controle antissuspensão':'Modulação vertical localizada para evitar bolas paradas no topo. Desativado por padrão; não é uma validação estatística de aleatoriedade.',
  'Física avançada':'Parâmetros do movimento e das colisões. Alterar esses valores muda as trajetórias físicas.',

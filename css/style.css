@@ -121,3 +121,38 @@ summary>.context-help-section{margin-left:4px}
   .context-help-field>.context-help-icon{margin-right:2px}
   .camera-bar button.context-help-icon{width:19px;min-width:19px;flex-basis:19px}
 }
+
+/* Operator settings: a single top-level category at a time, without moving
+   operational controls or rebuilding inputs when the menu is collapsed. */
+.workspace{align-items:start}
+.console .settings-menu{display:grid;gap:7px;padding:0 12px}
+.console .settings-group{min-width:0;margin:0;border:1px solid var(--line);border-radius:10px;background:#101b28}
+.console .settings-group[open]{border-color:#476777}
+.console .settings-group>summary{display:flex;align-items:center;gap:6px;min-height:43px;padding:9px 11px;font-size:13px;line-height:1.35;list-style:none;color:var(--text);border-radius:9px}
+.console .settings-group>summary::-webkit-details-marker{display:none}
+.console .settings-group>summary::after{content:'';flex:none;width:7px;height:7px;margin-left:auto;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg) translateY(-2px)}
+.console .settings-group[open]>summary{color:var(--accent);background:#1c303e;border-bottom:1px solid var(--line);border-radius:9px 9px 0 0}
+.console .settings-group[open]>summary::after{transform:rotate(225deg) translateY(-2px);border-color:var(--accent)}
+.console summary:focus-visible{outline:2px solid var(--accent);outline-offset:-3px}
+.console .settings-group>summary>.context-help-icon{margin:0 0 0 3px}
+.console .settings-body{padding:3px 0 10px;min-width:0}
+.console .settings-body>details{margin:8px 10px;border:1px solid var(--line);border-radius:8px;padding:0 9px}
+.console .settings-body>details>summary{min-height:36px;line-height:1.4}
+.console .settings-body .select-label,.console .settings-body .check{margin:10px 12px}
+.console .settings-body .context-help-field>label.select-label{margin-right:0}
+.console .settings-body .cinema-settings .select-label,.console .settings-body .cinema-settings .check,.console .settings-body .lab-controls .select-label{margin:8px 0}
+.console .settings-body .muted{padding:0 12px}
+.console .settings-body .cinema-settings .muted,.console .settings-body>details .muted{padding:0 0 8px}
+.console .settings-body #settings,.console .settings-body #advanced{display:grid;grid-template-columns:minmax(0,1fr);padding:0 12px}
+.console .settings-body #advanced{padding:0 0 7px}
+.console .settings-body .lab-controls{grid-template-columns:minmax(0,1fr);gap:6px}
+.console .settings-body .lab-controls label{min-width:0;overflow-wrap:anywhere}
+.console .settings-body .palette-grid{grid-template-columns:minmax(0,1fr)}
+.console .settings-body .air-telemetry{margin:10px 12px}
+.console .settings-body .remote-host{padding:8px 12px 0;border:0}
+.console .settings-body .remote-host label{display:grid;gap:5px;color:var(--muted);font-size:12px}
+.console .settings-body .remote-row .context-help-action{flex:1 1 110px}
+.console .settings-body .config-actions{margin:8px 12px}
+@media(min-width:600px) and (max-width:900px){
+ .console .settings-body #settings,.console .settings-body #advanced,.console .settings-body .lab-controls,.console .settings-body .palette-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:0 15px}
+}
