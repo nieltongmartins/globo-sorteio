@@ -8,15 +8,16 @@ const menu=html.split('id="settingsMenu"')[1].split('</aside>')[0];
 const groups=[...menu.matchAll(/<details class="settings-group" name="operator-settings" data-settings-group="([^"]+)"( open)?>\s*<summary>([^<]+)<\/summary>/g)];
 const content=Object.fromEntries(groups.map((group,i)=>[group[1],menu.slice(group.index,groups[i+1]?.index)]));
 
-test('sete categorias exclusivas, com sorteio aberto e controle remoto ao final',()=>{
- assert.deepEqual(groups.map(g=>g[1]),['draw','motor','equipment','appearance','presentation','remote','files']);
+test('oito categorias exclusivas, com sorteio aberto e controle remoto ao final',()=>{
+ assert.deepEqual(groups.map(g=>g[1]),['draw','motor','equipment','appearance','presentation','narration','remote','files']);
  assert.deepEqual(groups.filter(g=>g[2]).map(g=>g[1]),['draw']);
  const ids={
   draw:['totalMode','drawLimit','interval'],
   motor:['preset','airModel','settings','advanced','deflectors','hardwareControls','apsControls','flowMeter','airTelemetry'],
   equipment:['exitStyle','platformStyle','dim-globeRadius','rackMode'],
   appearance:['theme','finish','palette-color-0','paletteReset'],
-  presentation:['quality','voice','showFlow','cam-closeFov','cin-hold','cin-rackHold','cin-transition'],
+  presentation:['quality','showFlow','cam-closeFov','cin-hold','cin-rackHold','cin-transition'],
+  narration:['voice','voiceCards','voicePrize','voiceProfile','voicePauseInterval','voiceEffects','voicePreview'],
   remote:['remoteStart','remoteStop','localPause','remotePairCode','remoteQr','remoteLink','remoteCopy','remoteRequests'],
   files:['save','load','file','defaults']
  };

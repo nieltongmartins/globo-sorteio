@@ -156,3 +156,9 @@ summary>.context-help-section{margin-left:4px}
 @media(min-width:600px) and (max-width:900px){
  .console .settings-body #settings,.console .settings-body #advanced,.console .settings-body .lab-controls,.console .settings-body .palette-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:0 15px}
 }
+
+/* Narration controls use the existing compact accordion styling. */
+.voice-estimate{margin:3px 12px}.voice-estimate meter{width:100%;height:14px;accent-color:var(--accent)}
+.bingo-controls{padding-top:0}.bingo-controls button{font-size:12px}.bingo-state{padding:0 18px 8px;color:var(--accent)}
+.tv-mode .bingo-controls,.tv-mode .bingo-state{display:none}
+@media(max-width:500px){.bingo-controls button{font-size:11px;min-width:70px}}

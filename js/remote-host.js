@@ -1,5 +1,5 @@
 import {connectFirebase,configured} from './remote-firebase.js?v=1.12.0';
-import {randomToken,validEnvelope,normalizeCommand} from './remote-control.js?v=1.12.0';
+import {randomToken,validEnvelope,normalizeCommand} from './remote-control.js?v=1.13.0';
 export function mountRemoteHost(snapshot,command){
  const $=id=>document.getElementById(id),status=s=>$('remoteHostStatus').textContent=s;
  let client=null,room=null,id='',online=false,offset=0,off=[],timer=0,expires=0,approved='',processing=false,approving=false,lastAck=null,publishing=false;

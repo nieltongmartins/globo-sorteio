@@ -5,6 +5,7 @@ export function normalizeCommand(raw){
  if(!raw||typeof raw!=='object')return null;
  const {type,value}=raw;
  if(type==='pause'||type==='auto')return typeof value==='boolean'?{type,value}:null;
+ if(type==='bingo')return ['check','confirmed','resume'].includes(value)?{type,value}:null;
  if(type==='holdMode')return holdModes.includes(value)?{type,value}:null;
  if(Object.hasOwn(limits,type)){const [lo,hi]=limits[type];return typeof value==='number'&&Number.isFinite(value)&&value>=lo&&value<=hi?{type,value}:null}
  return null;
