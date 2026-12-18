@@ -234,3 +234,7 @@ O SDK Firebase 10.14.1 é carregado sob demanda. QR gerado localmente no navegad
 ## V1.12.1 — Menu de configurações
 
 O painel do operador foi dividido em sete categorias: Sorteio, Motor e física, Equipamento e armazenamento, Aparência e acabamento, Visualização e apresentação, Controle remoto e Arquivos e padrões. Somente uma categoria principal fica aberta por vez; a primeira inicia aberta e os botões de operação continuam fora do menu. Recolher um grupo não altera valores, não interrompe a apresentação e não encerra o pareamento. Os laboratórios de análise e auditoria continuam independentes abaixo do painel de bolas. A configuração do Firebase continua sendo necessária para o pareamento entre dispositivos.
+
+## V1.12.2 — Indicador superior do modo TV
+
+O cartão superior não exibe mais a última bola confirmada. A indicação da bola em exposição continua disponível durante o percurso no expositor; as últimas cinco confirmações permanecem no histórico inferior. Nenhuma alteração na física, captura, rack ou controle remoto.
