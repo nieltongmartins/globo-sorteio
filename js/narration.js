@@ -1,5 +1,5 @@
 import {phrases,spokenBall} from './narration-script.js?v=1.13.0';
-import {emotionLevel} from './bingo-estimate.js?v=1.13.0';
+import {emotionLevel} from './bingo-estimate.js?v=1.13.1';
 
 // Single-channel speech scheduler; priority numbers can preempt optional phrases.
 // A bounded real-time watchdog releases the exhibit even if the browser never
