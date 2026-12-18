@@ -47,3 +47,7 @@
 @media(max-width:1050px){.editor{--left-width:220px;--right-width:220px}}
 @media(max-width:900px){.editor{grid-template-columns:220px minmax(0,1fr)}.hide-left .editor,.hide-right.hide-left .editor{grid-template-columns:minmax(0,1fr)}.hide-right .editor{grid-template-columns:220px minmax(0,1fr)}.toolbar{flex-wrap:wrap}.studio-search{padding:6px}}
 @media(max-width:620px){.sidebar .side-tabs{grid-template-columns:repeat(3,minmax(0,1fr))}.sidebar #leftPanel{max-height:45vh;overflow:auto}.inspector #properties{max-height:42vh;overflow:auto}.workspace-head{gap:4px;flex-wrap:wrap}.toolbar .actions{flex-wrap:wrap}.studio-search button{font-size:10px}.statusbar{flex-wrap:wrap}}
+
+
+/* Atalhos de geometria, com área de toque adequada em celular. */
+.toolbar .toolbar-icon{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;padding:6px;font-size:20px;line-height:1;flex:none}.toolbar .toolbar-icon[aria-pressed=true]{border-color:var(--accent);background:#19383c;color:var(--accent)}
