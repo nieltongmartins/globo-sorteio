@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Globo Bingo Studio · Cartelas</title>
-<link rel="stylesheet" href="./css/cards-studio.css?v=2.0.0">
+<link rel="stylesheet" href="./css/cards-studio.css?v=2.0.1">
 </head>
 <body>
 <header class="studio-header">
@@ -20,7 +20,7 @@
  </aside>
  <section class="workspace" aria-label="Área de edição">
   <div class="workspace-head"><div><h1>Estúdio de cartelas</h1><p id="paperInfo"></p></div><div class="actions"><button id="toggleLeft" title="Ocultar ou mostrar ferramentas" aria-pressed="false">☰</button><button id="toggleRight" title="Ocultar ou mostrar propriedades" aria-pressed="false">▥</button><button id="fullStudio" title="Tela cheia">⛶</button><button id="undo" title="Desfazer alteração" disabled>↶</button><button id="redo" title="Refazer alteração" disabled>↷</button></div></div>
-  <div class="toolbar"><div class="actions"><button id="prevPage" aria-label="Página anterior">‹</button><label class="page-label">Folha <input id="pageNum" type="number" min="1" value="1" aria-label="Número da folha"><span id="pageTotal"></span></label><button id="nextPage" aria-label="Próxima página">›</button></div><div class="actions"><button id="toggleRulers" aria-pressed="false">Réguas</button><button id="toggleGrid" aria-pressed="false">Grade</button><button id="toggleSnap" aria-pressed="true">Alinhar</button><label class="zoom">Zoom <select id="zoom" aria-label="Zoom"><option value="fit">Ajustar</option><option value=".6">60%</option><option value=".8">80%</option><option value="1">100%</option><option value="1.25">125%</option><option value="1.5">150%</option></select></label></div></div>
+  <div class="toolbar"><div class="actions"><button id="prevPage" aria-label="Página anterior">‹</button><label class="page-label">Folha <input id="pageNum" type="number" min="1" value="1" aria-label="Número da folha"><span id="pageTotal"></span></label><button id="nextPage" aria-label="Próxima página">›</button></div><div class="actions"><button id="toggleRulers" aria-pressed="false">Réguas</button><button id="toggleGrid" aria-pressed="false">Grade</button><button id="toggleSnap" aria-pressed="true">Alinhar</button><button id="lockCards" class="toolbar-icon" aria-pressed="false" aria-label="Bloquear todas as cartelas" title="Bloquear todas as cartelas"><span id="cardLockIcon" aria-hidden="true">🔓</span></button><button id="resetCards" class="toolbar-icon" aria-label="Restaurar posições das cartelas" title="Restaurar todas as cartelas à distribuição original (posição, tamanho e rotação)"><span aria-hidden="true">↺</span></button><label class="zoom">Zoom <select id="zoom" aria-label="Zoom"><option value="fit">Ajustar</option><option value=".6">60%</option><option value=".8">80%</option><option value="1">100%</option><option value="1.25">125%</option><option value="1.5">150%</option></select></label></div></div>
   <div id="canvasArea" class="canvas-area"><div id="sheetFrame"><div id="sheet" class="sheet screen-sheet" aria-label="Folha editável"></div></div></div>
   <div class="workspace-foot"><span id="stats"></span><span id="warning" role="status"></span></div>
  </section>
@@ -33,6 +33,7 @@
 <dialog id="modelsDialog"><div class="dialog-title"><h2>Meus modelos visuais</h2><button data-close="modelsDialog" aria-label="Fechar">×</button></div><p>Modelos preservam a aparência e composição da folha sem os números. Aplique a um lote da mesma modalidade.</p><div id="modelsList"></div></dialog>
 <dialog id="printDialog"><div class="dialog-title"><h2>Preparar impressão</h2><button data-close="printDialog" aria-label="Fechar">×</button></div><p>Escolha a faixa de folhas. Baixe o PDF rasterizado diretamente (até 20 folhas por vez), ou use a impressão nativa para fidelidade máxima ao editor. Ative gráficos de fundo, escala 100% e margens nenhuma.</p><div class="two"><label>Primeira folha<input id="printStart" type="number" min="1" value="1"></label><label>Última folha<input id="printEnd" type="number" min="1" value="1"></label></div><div class="two"><label class="check"><input id="printDuplex" type="checkbox">Verso (frente/verso)</label><label class="check"><input id="printNumbering" type="checkbox">Numerar páginas</label></div><label>Texto do verso<input id="printBackText" maxlength="500" placeholder="Regulamento, evento ou contato"></label><input id="printCardId" type="hidden"><p id="printSummary"></p><p id="printHistory" class="muted"></p><p id="printWarning" class="warning"></p><div class="dialog-actions"><button data-close="printDialog">Cancelar</button><button id="directPdf">Baixar PDF</button><button id="doPrint" class="primary">Imprimir / salvar PDF</button></div></dialog>
 <dialog id="extraDialog"><div class="dialog-title"><h2 id="extraTitle">Biblioteca</h2><button data-close="extraDialog" aria-label="Fechar">×</button></div><div id="extraList"></div></dialog><div id="printRoot" aria-hidden="true"></div><style id="pageCss"></style>
-<script type="module" src="./js/cards-studio.js?v=2.0.0"></script>
+<script type="module" src="./js/cards-studio.js?v=2.0.1"></script>
 </body>
 </html>
+
