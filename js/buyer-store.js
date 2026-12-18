@@ -1,5 +1,5 @@
 // QR only contains a public card identifier, never personal data.
-import {lotIdentity,loadLot} from './card-lots.js?v=1.16.0';
+import {cardIdentity,loadLot} from './card-lots.js?v=2.0.0';
 const prefix='https://nieltongmartins.github.io/globo-sorteio/cadastro.html#';
 const idPattern=/^[-A-Za-z0-9_]{1,64}-\d{5}$/;
 export function cardRegistrationUrl(id){if(!idPattern.test(id))throw Error('Código inválido');return prefix+id}
@@ -28,7 +28,7 @@ export async function saveBuyer(identity,id,raw){if(!/^[a-f0-9]{64}$/.test(ident
 export async function deleteBuyer(identity,id){await op('readwrite',s=>s.delete(key(identity,id)))}
 export async function locateBuyerCard(raw){
  const candidates=await Promise.all([loadLot('active'),loadLot('inbox')]),matches=[];
- for(const lot of candidates){if(!lot)continue;const card=findCard(lot,raw);if(card){const identity=await lotIdentity(lot);if(!matches.some(m=>m.identity===identity))matches.push({lot,card,identity})}}
+ for(const lot of candidates){if(!lot)continue;const card=findCard(lot,raw);if(card){const identity=await cardIdentity(lot);if(!matches.some(m=>m.identity===identity))matches.push({lot,card,identity})}}
  if(matches.length>1)throw Error('Código ambíguo: existe em mais de um lote. Vincule o lote correto e use o código completo.');
  return matches[0]||null;
 }
