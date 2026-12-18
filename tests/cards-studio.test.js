@@ -67,7 +67,7 @@ test('projeto conserva posições livres, fundo, estilos individuais, números e
  assert.throws(()=>applyDesign(newProject,{...design,mode:90}),/incompatível/);
 });
 test('modelos, estilos e arquivos de imagem são restritos a valores seguros',()=>{
- assert.equal(Object.keys(MODELS).length,12);
+ assert.equal(Object.keys(MODELS).length,22);
  for(const model of Object.keys(MODELS))for(const mode of [75,90]){
   const s=normalizeStyle(defaultStyle(mode,model),mode);assert.equal(s.palette.length,mode===75?5:9);assert.equal(s.model,model);
  }
