@@ -1,5 +1,12 @@
 // Contextual help: explicit descriptions, no generic fallback for controls.
 export const help={
+ boardLayout:'Escolhe a aparência do painel, sem alterar as bolas sorteadas. Funciona no globo físico e virtual.',
+ boardSize:'Ajusta o tamanho visual das bolas e a largura mínima das casas.',
+ boardGap:'Espaçamento entre as casas do painel, em pixels.',
+ boardGlow:'Intensidade do brilho da última bola; o contorno continua visível.',
+ boardOpacity:'Ajusta apenas a opacidade das casas ainda não sorteadas.',
+ boardReset:'Restaura o modelo original e todos os ajustes visuais do painel.',
+
  operationMode:'Globo virtual usa a simulação 3D. Globo físico permite marcar e desmarcar bolas no painel, mantendo a conferência, o histórico e o lote. Altere antes de iniciar.',
  lotFromStudio:'Carrega o último lote enviado pelo Studio neste navegador. Só antes de iniciar o sorteio.',
  lotImport:'Importa um lote ou projeto JSON exportado pelo Studio, mantendo as cartelas originais.',
@@ -189,6 +196,7 @@ export const sectionHelp={
  'Sorteio':'Capacidade do globo, limite de bolas e intervalo automático da partida.',
  'Motor e física':'Modelos pneumáticos, mistura, sensores e parâmetros físicos; os bloqueios durante a partida continuam valendo.',
  'Equipamento e armazenamento':'Trajeto da bola, plataforma, dimensões do equipamento e organização do rack.',
+ 'Painel de bolas':'Layout, tamanho, espaçamento, brilho e opacidade do painel com prévia em tempo real.',
  'Aparência e acabamento':'Tema visual do equipamento, estilo e cores das bolas.',
  'Visualização e apresentação':'Câmeras, qualidade 3D, locução e tempos dos closes.',
  'Controle remoto':'Pareamento com o celular, autorização e pausa local da apresentação.',
