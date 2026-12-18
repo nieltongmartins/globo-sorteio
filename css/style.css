@@ -17,7 +17,7 @@ body[data-theme] .primary:hover:not(:disabled){filter:brightness(1.08)}
 .tv-mode .top{padding:8px 14px}.tv-mode #stage{height:calc(100dvh - 164px);min-height:220px}
 .tv-mode .controls{padding:6px 10px}.tv-mode .controls button{min-width:70px;font-size:12px}.tv-mode .metrics>div{padding:6px 10px}.tv-mode .metrics strong{font-size:22px}
 .tv-mode .tv-result{display:flex;position:absolute;top:12px;left:14px;flex-direction:column;gap:2px;align-items:flex-start;pointer-events:none;background:#09131ce0;border-radius:12px;padding:7px 12px;border:1px solid var(--line)}
-.tv-mode .tv-result:has(strong[hidden]){display:none}.tv-result small{font-size:10px;letter-spacing:1.2px;color:#c8d9e8}.tv-result strong{font-size:clamp(24px,4vw,52px);color:var(--gold);line-height:1.05;font-variant-numeric:tabular-nums}
+.tv-mode .tv-result[hidden]{display:none}.tv-mode .tv-result:has(strong[hidden]){display:none}.tv-result small{font-size:10px;letter-spacing:1.2px;color:#c8d9e8}.tv-result strong{font-size:clamp(24px,4vw,52px);color:var(--gold);line-height:1.05;font-variant-numeric:tabular-nums}
 
 @media(max-width:500px){#tv{padding:7px;font-size:10px;white-space:nowrap}.head-right{gap:5px}.tv-mode #stage{height:calc(100dvh - 182px)}.tv-mode .tv-result{top:8px;left:8px;padding:6px 9px}.tv-mode .controls button{min-width:58px;font-size:10px}}
 @media(max-height:500px) and (orientation:landscape){.tv-mode #stage{height:calc(100dvh - 150px);min-height:140px}.tv-mode .top{padding:4px 12px}.tv-mode .top .brand small,.tv-mode .top .live{display:none}.tv-mode .metrics strong{font-size:18px}.tv-mode .controls{padding:3px 8px}}

@@ -8,6 +8,10 @@ export function exhibitDistance(aspect,fov){const t=Math.tan(fov*Math.PI/360);re
 export function studioFov(aspect){return aspect<1?Math.min(78,Math.max(53,2*Math.atan(Math.tan(39*Math.PI/360)/aspect)*180/Math.PI)):39}
 export function cameraFov(aspect,phase){return phase?.startsWith('exhibit_')?24:phase?.startsWith('rack_')?30:studioFov(aspect)}
 
+// The upper TV badge identifies a ball currently in the exhibitor only.
+// Confirmed balls remain in the separate recent-history display.
+export function exhibitBadgeNumber(phase,pending){return phase?.startsWith('exhibit_')?pending?.n??null:null}
+
 // Canvas face: pigment covers the entire sphere, with a smaller white label.
 export function paintBallFace(ctx,n,style,size,total=75,palette=[]){
  ctx.save();ctx.scale(size/256,size/256);
