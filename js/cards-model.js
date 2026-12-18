@@ -184,8 +184,20 @@ export function gridSlots(paper,columns,rows,count=columns*rows,order='row'){
  if(width<3||height<3)throw Error('Margens e espaços não deixam área suficiente. Reduza-os ou use menos cartelas por folha.');
  return Array.from({length:count},(_,i)=>({id:'slot-'+i,kind:'card',name:'Cartela '+(i+1),x:m+(order==='column'?Math.floor(i/rows):i%columns)*(width+g),y:m+(order==='column'?i%rows:Math.floor(i/columns))*(height+g),w:width,h:height,rotation:0,alpha:100,locked:false,style:null}));
 }
+// Resets only the geometry of the existing card slots, preserving identities,
+ // visual overrides, lock flags, layers, and the generated batch.
+export function resetCardPositions(p){
+ const count=p.slots.length,old=p.paper;
+ let columns=old.columns,rows=old.rows;
+ if(count>columns*rows)({columns,rows}=suggestGrid(old,count,p.batch.mode));
+ const slots=gridSlots(old,columns,rows,count,p.batch.mode===90?'column':'row');
+ const five=old.gridVariant==='five'&&columns===2&&rows===3&&count===5;
+ if(five)slots[4].x=(paperSize(old).w-slots[4].w)/2;
+ for(let i=0;i<count;i++){const {x,y,w,h,rotation}=slots[i];Object.assign(p.slots[i],{x,y,w,h,rotation})}
+ Object.assign(old,{columns,rows,count,layout:five?'free':'grid',gridVariant:five?'five':'standard'});
+}
 export function defaultProject(){
- const paper={format:'A4',width:210,height:297,orientation:'portrait',margin:8,gap:4,background:'#ffffff',cut:false,columns:2,rows:2,count:4,layout:'grid'};
+ const paper={format:'A4',width:210,height:297,orientation:'portrait',margin:8,gap:4,background:'#ffffff',cut:false,columns:2,rows:2,count:4,layout:'grid',gridVariant:'standard'};
  const batch=generateBatch();return {schema:'globo-bingo.project',version:1,name:'Meu bingo',batch,management:normalizeManagement(null,batch),copies:1,paper,style:defaultStyle(),slots:gridSlots(paper,2,2,4),layers:[]};
 }
 export function projectPages(p){return Math.ceil(p.batch.cards.length*p.copies/p.slots.length)}
@@ -211,7 +223,7 @@ export function normalizeProject(raw){
  if(!raw||raw.schema!=='globo-bingo.project'||raw.version!==1)throw Error('Arquivo de projeto incompatível');
  const batch=validateBatch(raw.batch),r=raw.paper||{};
  const paper={format:pick(r.format,[...Object.keys(PAPER_SIZES),'Personalizado'],'A4'),width:clamp(r.width,40,1000,210),height:clamp(r.height,40,1000,297),orientation:pick(r.orientation,['portrait','landscape'],'portrait'),
- margin:clamp(r.margin,0,100,8),gap:clamp(r.gap,0,30,4),background:color(r.background,'#ffffff'),cut:bool(r.cut,false),columns:int(r.columns,1,30,2),rows:int(r.rows,1,30,2),count:int(r.count,1,900,4),layout:pick(r.layout,['grid','free'],'grid')};
+ margin:clamp(r.margin,0,100,8),gap:clamp(r.gap,0,30,4),background:color(r.background,'#ffffff'),cut:bool(r.cut,false),columns:int(r.columns,1,30,2),rows:int(r.rows,1,30,2),count:int(r.count,1,900,4),layout:pick(r.layout,['grid','free'],'grid'),gridVariant:pick(r.gridVariant,['standard','five'],'standard')};
  const slots=Array.isArray(raw.slots)&&raw.slots.length&&raw.slots.length<=900?raw.slots.map((v,i)=>normObject(v,'card',i,batch.mode)):gridSlots(paper,paper.columns,paper.rows,paper.count,batch.mode===90?'column':'row');
  const layers=Array.isArray(raw.layers)?raw.layers.slice(0,100).map((v,i)=>normObject(v,'layer',i,batch.mode)):[];
  return {schema:'globo-bingo.project',version:1,name:string(raw.name,100,'Meu bingo'),batch:clone(batch),management:normalizeManagement(raw.management,batch),copies:int(raw.copies,1,100,1),paper,style:normalizeStyle(raw.style||{},batch.mode),slots,layers};
@@ -221,3 +233,4 @@ export function applyDesign(p,design){
  if(!design||design.schema!=='globo-bingo.design'||design.version!==1||design.mode!==p.batch.mode)throw Error('Modelo incompatível com a modalidade atual');
  return normalizeProject({...p,paper:design.paper,style:design.style,slots:design.slots,layers:design.layers});
 }
+
