@@ -16,7 +16,7 @@ test('nove categorias exclusivas, com sorteio aberto e controle remoto ao final'
   motor:['preset','airModel','settings','advanced','deflectors','hardwareControls','apsControls','flowMeter','airTelemetry'],
   equipment:['exitStyle','platformStyle','dim-globeRadius','rackMode'],
   appearance:['theme','finish','palette-color-0','paletteReset'],
-  board:['boardLayout','boardSize','boardGap','boardGlow','boardOpacity','boardReset','boardPreview'],
+  board:['boardLayout','boardSize','boardGapX','boardGapY','boardNumber','boardLetters','boardShadow','boardAnimation','boardLatest','boardGlow','boardOpacity','boardReset','boardPreview'],
   presentation:['quality','showFlow','cam-closeFov','cin-hold','cin-rackHold','cin-transition'],
   narration:['voice','voiceCards','voicePrize','voiceCenterFree','voicePartialMode','voiceMinPatterns','voiceRows','voiceColumns','voiceDiagonals','voiceOuterCorners','voiceInnerCorners','voiceProfile','voicePauseInterval','voiceEffects','voicePreview'],
   remote:['remoteStart','remoteStop','localPause','remotePairCode','remoteQr','remoteLink','remoteCopy','remoteRequests'],
