@@ -24,7 +24,24 @@ test('estúdio inicia, distribui 16 cartelas, acrescenta arte e conserva pagina�
  click({tab:'paper'});assert.match(get('leftPanel').innerHTML,/Posicionamento livre/);
  change('ui','preset','16');click({action:'apply-grid'});
  assert.equal(get('sheet').children.length,16);assert.match(get('stats').textContent,/16 por folha/);
+ const geometry=()=>get('sheet').children.map(n=>[n.style.left,n.style.top,n.style.width,n.style.height,n.style.transform]);
+ const original=geometry(),id=get('sheet').children[0].dataset.object;
+ click({select:id});change('object','x','30','number');assert.notDeepEqual(geometry(),original);
+ get('lockCards').onclick();assert.equal(get('lockCards').attributes['aria-pressed'],'true');
+ const moved=geometry();change('object','y','60','number');assert.deepEqual(geometry(),moved);
+ assert.ok(get('sheet').children.every(n=>n.className.includes('locked')));
+ const lockedNode=get('sheet').children[0];get('sheet').listeners.pointerdown({button:0,target:{closest:()=>lockedNode},preventDefault:()=>assert.fail('Não deve iniciar arraste bloqueado')});
+ get('sheet').listeners.pointermove({pointerId:1,clientX:70,clientY:70});assert.deepEqual(geometry(),moved);
+ click({action:'apply-grid'});assert.deepEqual(geometry(),moved);
+ 
+ get('resetCards').onclick();assert.deepEqual(geometry(),original);assert.equal(get('lockCards').attributes['aria-pressed'],'true');
+ get('undo').onclick();assert.deepEqual(geometry(),moved);get('redo').onclick();assert.deepEqual(geometry(),original);
+ get('lockCards').onclick();assert.equal(get('lockCards').attributes['aria-pressed'],'false');
+ assert.ok(get('sheet').children.every(n=>!n.className.includes('locked')));
+ 
  click({action:'five-layout'});assert.equal(get('sheet').children.length,5);
+ const five=geometry();click({select:get('sheet').children[4].dataset.object});change('object','x','10','number');get('resetCards').onclick();assert.deepEqual(geometry(),five);
+
  click({action:'add-text'});assert.equal(get('sheet').children.length,6);assert.match(get('properties').innerHTML,/Texto/);
  click({action:'edit-slot'});click({tab:'design'});assert.match(get('leftPanel').innerHTML,/Biblioteca de modelos/);
  click({model:'neon'});assert.equal(get('sheet').children.length,6);
@@ -32,3 +49,4 @@ test('estúdio inicia, distribui 16 cartelas, acrescenta arte e conserva pagina�
  assert.match(get('stats').textContent,/12 cartelas únicas/);assert.match(get('stats').textContent,/6 por folha/);
  assert.equal(get('sheet').children.length,7);
 });
+
