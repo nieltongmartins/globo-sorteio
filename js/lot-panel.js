@@ -1,8 +1,9 @@
-import {readLot,loadLot,writeLot,lotIdentity,compileLot,evaluateLot} from './card-lots.js?v=1.15.0';
+import {findCard,getBuyer,cardRegistrationUrl} from './buyer-store.js?v=1.16.0';
+import {readLot,loadLot,writeLot,lotIdentity,compileLot,evaluateLot} from './card-lots.js?v=1.16.0';
 import {prizeEstimateKey} from './bingo-estimate.js?v=1.13.1';
 const $=id=>document.getElementById(id);
 export function createLotPanel({state,changed,notify}){
- let lot=null,identity=null,loading=true,compiled=null,key='',last=null,drawKey='',selected=null,shown='',known=new Set(),ruleKey='';
+ let lot=null,identity=null,loading=true,compiled=null,key='',last=null,drawKey='',selected=null,shown='',known=new Set(),ruleKey='',buyerTicket=0;
  const active=()=>lot&&lot.batch.mode===state().mode?lot:null;
  const live=()=>!!active()&&!state().excluded;
  const allowed=()=>!loading&&state().editable;
@@ -20,12 +21,12 @@ export function createLotPanel({state,changed,notify}){
   const a=active(),s=stats(),editable=allowed();
   $('lotFromStudio').disabled=$('lotImport').disabled=$('lotClear').disabled=!editable;
   $('lotActive').hidden=!a;
-  $('lotVerify').disabled=!live()||!state().drawn.length;
+  $('lotVerify').disabled=!live();
   $('lotFirst').disabled=!s?.winners;
   $('lotQR').disabled=!live();
   const signature=JSON.stringify([loading,a?.batch.id,s?.winners,s?.near1,s?.near2,s?.minimum,selected,s?.detail?.matched,s?.detail?.missing,s?.detail?.needed,s?.detail?.completed,state().drawn.join(','),state().excluded]);
   if(signature===shown)return;shown=signature;
-  if(!a){if(!loading)setInfo(lot?'Lote '+lot.batch.mode+' bolas incompatível com o globo de '+state().mode+' bolas. Altere a capacidade ou carregue outro lote.':'Nenhum lote vinculado. Estimativa estatística ativa.');return}
+  if(!a){$('lotBuyerArea').hidden=true;if(!loading)setInfo(lot?'Lote '+lot.batch.mode+' bolas incompatível com o globo de '+state().mode+' bolas. Altere a capacidade ou carregue outro lote.':'Nenhum lote vinculado. Estimativa estatística ativa.');return}
   setInfo(a.name+' · '+a.batch.id+' · '+a.batch.mode+' bolas · '+(a.batch.centerFree?'centro livre · ':'')+a.copies+' cópia(s) por cartela. '+(state().excluded?'Conferência desativada em teste/demonstração.':''));
   $('lotTotal').textContent=a.batch.cards.length;$('lotWinners').textContent=s?.winners??'—';$('lotNear1').textContent=s?.near1??'—';$('lotNear2').textContent=s?.near2??'—';
   $('lotRemaining').textContent=s?(s.winners?'Há '+s.winners+' cartela(s) elegível(is). Aguarde a conferência do operador.':s.minimum===1?'Chance exata de surgir bingo na próxima bola (se uniforme): '+(s.nextChance*100).toLocaleString('pt-BR',{maximumFractionDigits:1})+'%.':'Menor quantidade que falta: '+s.minimum+'.'):'';
@@ -35,7 +36,7 @@ export function createLotPanel({state,changed,notify}){
   $('lotClaim').dataset.valid=d?String(d.missing===0):'';
   if(d){preview.style.gridTemplateColumns='repeat('+(a.batch.mode===75?5:9)+',1fr)';const drawn=new Set(state().drawn);d.card.cells.forEach(n=>{const e=document.createElement('span');e.textContent=n===null?(a.batch.mode===75?'♣':'—'):String(n);e.className=(drawn.has(n)||n===null&&a.batch.mode===75?'matched':d.needed.includes(n)?'missing':'');preview.append(e)})}
  }
- function clearSelection(){selected=null;$('lotCode').value='';drawKey='';shown='';known.clear();ruleKey=''}
+ function clearSelection(){selected=null;buyerTicket++;$('lotBuyerArea').hidden=true;$('lotCode').value='';drawKey='';shown='';known.clear();ruleKey=''}
  async function assign(raw){
   if(!allowed())throw Error('Pare o motor e reinicie o sorteio antes de trocar o lote.');
   loading=true;update();
@@ -47,10 +48,18 @@ export function createLotPanel({state,changed,notify}){
   }finally{loading=false;shown='';update()}
  }
  function report(e){notify(e.message||'Não foi possível carregar o lote.')}
+ async function refreshBuyer(){
+  const token=++buyerTicket,id=selected,hash=identity;
+  $('lotBuyerArea').hidden=!id||!live();if(!id||!live())return;
+  $('lotBuyerLink').href=cardRegistrationUrl(id);$('lotBuyer').textContent='Consultando cadastro…';
+  try{const buyer=await getBuyer(hash,id);if(token!==buyerTicket||selected!==id)return;$('lotBuyer').textContent=buyer?buyer.name+(buyer.phone?' · '+buyer.phone:''):'Comprador ainda não cadastrado.'}
+  catch{if(token===buyerTicket)$('lotBuyer').textContent='Cadastro local indisponível.'}
+ }
+ window.addEventListener('focus',refreshBuyer);
  function verify(){
   const a=active();if(!live()||!a)return;
-  const code=$('lotCode').value.trim(),card=/^\d{1,5}$/.test(code)?a.batch.cards[Number(code)-1]:a.batch.cards.find(c=>c.id.toUpperCase()===code.toUpperCase());
-  selected=card?.id||null;shown='';update();
+  const card=findCard(a,$('lotCode').value);
+  selected=card?.id||null;shown='';update();refreshBuyer();
   if(!card){$('lotClaim').textContent='Cartela não encontrada no lote ativo.';$('lotClaim').dataset.valid='false'}
  }
  $('lotFromStudio').addEventListener('click',async()=>{try{const data=await loadLot('inbox');if(!data)throw Error('Nenhum lote enviado. Abra o Studio e use Enviar lote ao sorteador.');await assign(data)}catch(e){report(e)}});
@@ -58,7 +67,7 @@ export function createLotPanel({state,changed,notify}){
  $('lotFile').addEventListener('change',async e=>{try{const f=e.target.files[0];if(!f)return;if(f.size>100_000_000)throw Error('Arquivo muito grande. Exporte apenas o lote JSON.');await assign(JSON.parse(await f.text()))}catch(e){report(e)}});
  $('lotClear').addEventListener('click',()=>assign(null).catch(report));
  $('lotVerify').addEventListener('click',verify);
- $('lotCode').addEventListener('input',()=>{selected=null;shown='';update()});
+ $('lotCode').addEventListener('input',()=>{selected=null;shown='';update();refreshBuyer()});
  $('lotCode').addEventListener('keydown',e=>{if(e.key==='Enter')verify()});
  $('lotFirst').addEventListener('click',()=>{const first=stats()?.winningIds[0];if(first){$('lotCode').value=first;verify()}});
  $('lotQR').addEventListener('click',async()=>{if(!globalThis.BarcodeDetector){notify('Leitor de QR indisponível neste navegador. Use a câmera do celular e cole o código.');return}$('lotQRFile').value='';$('lotQRFile').click()});
@@ -70,5 +79,6 @@ export function createLotPanel({state,changed,notify}){
   const newWinner=s.winningIds.some(id=>!known.has(id));s.winningIds.forEach(id=>known.add(id));update();
   return newWinner&&$('lotAutoPause').checked;
  }
- return {init,update,stats,settings,active,live,ready:()=>!loading,identity:()=>active()?identity:null,canConfirm:()=>!live()||!!stats()?.detail&&stats().detail.missing===0,selected:()=>selected,reset(){clearSelection();update()},onDraw};
+ function onCorrection(){const s=stats();if(s){known=new Set(s.winningIds);ruleKey=key}shown='';update()}
+ return {init,update,stats,settings,active,live,ready:()=>!loading,identity:()=>active()?identity:null,canConfirm:()=>!live()||!!stats()?.detail&&stats().detail.missing===0,selected:()=>selected,reset(){clearSelection();update()},onDraw,onCorrection};
 }

@@ -1,5 +1,6 @@
 // Contextual help: explicit descriptions, no generic fallback for controls.
 export const help={
+ operationMode:'Globo virtual usa a simulação 3D. Globo físico permite marcar e desmarcar bolas no painel, mantendo a conferência, o histórico e o lote. Altere antes de iniciar.',
  lotFromStudio:'Carrega o último lote enviado pelo Studio neste navegador. Só antes de iniciar o sorteio.',
  lotImport:'Importa um lote ou projeto JSON exportado pelo Studio, mantendo as cartelas originais.',
  lotClear:'Desvincula o lote antes de iniciar a rodada e volta à estimativa estatística.',

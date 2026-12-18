@@ -1,0 +1,9 @@
+<!doctype html>
+<html lang="pt-BR">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Globo Bingo · Comprador da cartela</title><link rel="stylesheet" href="./css/buyer.css?v=1.16.0"></head>
+<body><header><a href="./index.html">◉ GLOBO <b>BINGO</b></a><a href="./cartelas.html">Studio de Cartelas</a></header>
+<main><section><h1>Cadastro do comprador</h1><p>Registro local do operador. Envie ou carregue o lote no mesmo navegador antes de cadastrar. Este formulário ainda não sincroniza informações entre celulares e computadores.</p>
+<form id="lookup"><label for="code">Código completo da cartela</label><div class="search"><input id="code" required maxlength="200" placeholder="Código impresso ou QR Code" autocomplete="off"><button>Localizar</button></div></form>
+<p id="status" role="status" aria-live="polite"></p>
+<div id="record" hidden><h2 id="cardTitle"></h2><p id="batchInfo"></p><form id="buyerForm"><label for="name">Nome do comprador</label><input id="name" maxlength="100" autocomplete="name" required><label for="phone">Telefone (opcional)</label><input type="tel" id="phone" maxlength="30" autocomplete="tel"><p class="note">Informe somente os dados necessários, com autorização do comprador. Os dados ficam armazenados neste navegador; o QR Code não contém nome ou telefone. Cópias com a mesma identificação compartilham o cadastro.</p><div class="actions"><button>Salvar comprador</button><button type="button" id="remove" class="secondary" hidden>Excluir cadastro</button></div></form></div>
+</section></main><script type="module" src="./js/buyer-page.js?v=1.16.0"></script></body></html>
