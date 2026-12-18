@@ -301,3 +301,12 @@ O modelo Original mantém os ajustes anteriores por padrão. A prévia ilustrati
 ### V1.17.1 — Personalização detalhada
 
 A personalização do painel inclui tamanho das bolas e dos números, espaçamentos horizontal e vertical independentes, opacidade das não sorteadas, brilho, sombras, letras (75 bolas), animação e destaque da última bola. Os ajustes antigos de espaçamento único são migrados para os dois eixos.
+
+### V2.0.0 — Studio de cartelas
+- Mantém os 12 modelos anteriores e inclui dez novos visuais (seis profissionais e quatro temáticos), sem regenerar números.
+- Seleção múltipla com Shift/Ctrl, agrupamento, alinhamento/distribuição, copiar/colar e estilos de elementos, gradientes e biblioteca local de imagens.
+- Abas de lotes e desenhos de premiação (75 bolas); vendidos/disponíveis/cancelados; filtro de elegibilidade e conferência real no sorteador. O centro livre é descontado automaticamente. Carregue novamente o lote antes de iniciar o jogo para aplicar alterações.
+- Rascunho automático, cinco versões explícitas por projeto, backup/importação local de projetos, modelos, versões e imagens. Dados pessoais de compradores não são incluídos no backup nem no QR.
+- Impressão por intervalo, reimpressão por código, numeração, verso e conferência de legibilidade/contraste/área. PDF direto rasterizado em até 20 folhas por operação; diferenças de fontes, efeitos ou símbolos podem ocorrer. A impressão nativa continua disponível e é recomendada para fidelidade visual. Verifique a impressão física e a leitura dos QR Codes.
+- Ao enviar, exportar o lote ou preparar impressão, o lote é marcado como distribuído no projeto e a geração fica bloqueada. Crie um projeto novo para gerar números novos.
+- Dados permanecem no navegador (IndexedDB); sincronização online e autenticação não fazem parte desta versão.
