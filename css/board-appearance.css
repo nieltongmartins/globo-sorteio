@@ -1,6 +1,6 @@
 /* All variants preserve the same grid positions and click targets. */
-#board{gap:var(--board-gap,5px)}
-#boardPreview{display:grid;grid-template-columns:28px repeat(3,minmax(0,1fr));gap:var(--board-gap,5px);padding:5px;min-width:0}
+#board{column-gap:var(--board-gap-x,5px);row-gap:var(--board-gap-y,5px)}
+#boardPreview{display:grid;grid-template-columns:28px repeat(3,minmax(0,1fr));column-gap:var(--board-gap-x,5px);row-gap:var(--board-gap-y,5px);padding:5px;min-width:0}
 .board-preview-wrap{margin:12px;padding:8px;border:1px solid var(--line);border-radius:10px;background:#0b1420}
 .board-preview-wrap>b{display:block;font-size:12px;margin-bottom:8px}
 .console .board-preview-wrap .muted{padding:6px 0 0;font-size:10px}
@@ -69,3 +69,19 @@
 .manual-mode #board[data-board-layout]:not([data-board-layout=original]) .board-ball.called:not(:disabled):hover{background-color:var(--group)}
 .manual-mode #board[data-board-layout=clean] .board-ball:not(.called):not(:disabled):hover{background:#d4dce6}
 @media(max-width:600px){#board[data-board-layout]:not([data-board-layout=original]) .board-ball-disc strong{font-size:12px}}
+
+/* Fine-grained appearance controls preserve the original at factory values. */
+:is(#board,#boardPreview) .board-ball{container-type:inline-size}
+:is(#board,#boardPreview) .board-ball-disc strong{font-size:calc(clamp(10px,1.25vw,26px) * var(--board-number,1))}
+#boardPreview .board-ball-disc strong{font-size:calc(clamp(12px,2.4vw,21px) * var(--board-number,1))}
+:is(#board,#boardPreview)[data-board-letters=false] .board-ball-disc small{display:none}
+:is(#board,#boardPreview)[data-board-shadow=false] .board-ball,
+:is(#board,#boardPreview)[data-board-shadow=false] .board-ball::before{box-shadow:none!important}
+:is(#board,#boardPreview)[data-board-shadow=false] .board-ball-disc{text-shadow:none!important}
+:is(#board,#boardPreview)[data-board-latest=false] .board-ball.latest{outline:none!important;box-shadow:none!important}
+:is(#board,#boardPreview)[data-board-layout]:not([data-board-layout=original])[data-board-latest=true][data-board-animation=true] .board-ball.latest{animation:board-arrival .45s ease-out}
+@keyframes board-arrival{from{transform:scale(.85)}to{transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){:is(#board,#boardPreview) .board-ball{animation:none!important}}
+@media(max-width:600px){#board .board-ball-disc strong{font-size:calc(11px * var(--board-number,1))}#board[data-board-layout]:not([data-board-layout=original]) .board-ball-disc strong{font-size:calc(12px * var(--board-number,1))}}
+/* A keyboard focus must remain visible even with the latest-ball highlight disabled. */
+#board[data-board-latest=false] .board-ball:focus-visible{outline:2px solid var(--accent)!important;outline-offset:2px}
