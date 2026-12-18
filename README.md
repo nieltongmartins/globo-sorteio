@@ -297,3 +297,7 @@ A distribuição sugerida considera a proporção das cartelas (16 posições em
 
 Em **Configurações → Painel de bolas → Layout visual**, escolha Original, Globo Premium, Neon Arena, Signature Clean, Placar Digital ou Bingo Profissional TV.
 O modelo Original mantém os ajustes anteriores por padrão. A prévia ilustrativa mostra casas sorteadas, não sorteadas e a última bola, usando a paleta atual. Ajuste tamanho, espaçamento, brilho e opacidade; as alterações são imediatas e persistem no navegador e no JSON de configuração. O botão Restaurar painel original repõe os valores de fábrica do painel sem alterar a partida. Compatível com 75 e 90 bolas, registro manual e globo virtual; no modo TV manual o painel continua visível e somente para leitura.
+
+### V1.17.1 — Personalização detalhada
+
+A personalização do painel inclui tamanho das bolas e dos números, espaçamentos horizontal e vertical independentes, opacidade das não sorteadas, brilho, sombras, letras (75 bolas), animação e destaque da última bola. Os ajustes antigos de espaçamento único são migrados para os dois eixos.
