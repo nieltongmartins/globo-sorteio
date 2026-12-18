@@ -147,12 +147,26 @@ export function paperSize(paper){
  if(paper.orientation==='landscape') [w,h]=[Math.max(w,h),Math.min(w,h)];else [w,h]=[Math.min(w,h),Math.max(w,h)];
  return {w,h};
 }
-export function gridSlots(paper,columns,rows,count=columns*rows){
+export function suggestGrid(paper,count,mode=75){
+ const {w,h}=paperSize(paper);count=int(count,1,900,4);
+ const m=clamp(paper.margin,0,100,8),g=clamp(paper.gap,0,30,4),target=mode===90?3.5:.76;
+ let best=null;
+ for(let columns=1;columns<=Math.min(30,count);columns++){
+  const rows=Math.ceil(count/columns);if(rows>30)continue;
+  const width=(w-2*m-g*(columns-1))/columns,height=(h-2*m-g*(rows-1))/rows;
+  if(width<3||height<3)continue;
+  const score=Math.abs(Math.log((width/height)/target))+(columns*rows-count)/count*.9;
+  if(!best||score<best.score)best={columns,rows,count,score};
+ }
+ if(!best)throw Error('Não há espaço suficiente para a quantidade selecionada.');
+ return {columns:best.columns,rows:best.rows,count:best.count};
+}
+export function gridSlots(paper,columns,rows,count=columns*rows,order='row'){
  const {w,h}=paperSize(paper),m=clamp(paper.margin,0,100,8),g=clamp(paper.gap,0,30,4);
  columns=int(columns,1,30,2);rows=int(rows,1,30,2);count=int(count,1,columns*rows,columns*rows);
  const width=(w-2*m-g*(columns-1))/columns,height=(h-2*m-g*(rows-1))/rows;
  if(width<3||height<3)throw Error('Margens e espaços não deixam área suficiente. Reduza-os ou use menos cartelas por folha.');
- return Array.from({length:count},(_,i)=>({id:'slot-'+i,kind:'card',name:'Cartela '+(i+1),x:m+(i%columns)*(width+g),y:m+Math.floor(i/columns)*(height+g),w:width,h:height,rotation:0,alpha:100,locked:false,style:null}));
+ return Array.from({length:count},(_,i)=>({id:'slot-'+i,kind:'card',name:'Cartela '+(i+1),x:m+(order==='column'?Math.floor(i/rows):i%columns)*(width+g),y:m+(order==='column'?i%rows:Math.floor(i/columns))*(height+g),w:width,h:height,rotation:0,alpha:100,locked:false,style:null}));
 }
 export function defaultProject(){
  const paper={format:'A4',width:210,height:297,orientation:'portrait',margin:8,gap:4,background:'#ffffff',cut:false,columns:2,rows:2,count:4,layout:'grid'};
@@ -182,7 +196,7 @@ export function normalizeProject(raw){
  const batch=validateBatch(raw.batch),r=raw.paper||{};
  const paper={format:pick(r.format,[...Object.keys(PAPER_SIZES),'Personalizado'],'A4'),width:clamp(r.width,40,1000,210),height:clamp(r.height,40,1000,297),orientation:pick(r.orientation,['portrait','landscape'],'portrait'),
  margin:clamp(r.margin,0,100,8),gap:clamp(r.gap,0,30,4),background:color(r.background,'#ffffff'),cut:bool(r.cut,false),columns:int(r.columns,1,30,2),rows:int(r.rows,1,30,2),count:int(r.count,1,900,4),layout:pick(r.layout,['grid','free'],'grid')};
- const slots=Array.isArray(raw.slots)&&raw.slots.length&&raw.slots.length<=900?raw.slots.map((v,i)=>normObject(v,'card',i,batch.mode)):gridSlots(paper,paper.columns,paper.rows,paper.count);
+ const slots=Array.isArray(raw.slots)&&raw.slots.length&&raw.slots.length<=900?raw.slots.map((v,i)=>normObject(v,'card',i,batch.mode)):gridSlots(paper,paper.columns,paper.rows,paper.count,batch.mode===90?'column':'row');
  const layers=Array.isArray(raw.layers)?raw.layers.slice(0,100).map((v,i)=>normObject(v,'layer',i,batch.mode)):[];
  return {schema:'globo-bingo.project',version:1,name:string(raw.name,100,'Meu bingo'),batch:clone(batch),copies:int(raw.copies,1,100,1),paper,style:normalizeStyle(raw.style||{},batch.mode),slots,layers};
 }

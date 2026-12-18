@@ -17,3 +17,6 @@
 }
 
 #sheetFrame{overflow:hidden}.screen-sheet{position:absolute;left:0;top:0}.ticket-head .code{white-space:normal;overflow-wrap:anywhere}.shape-circle .cell:not(.empty):not(.free),.shape-hex .cell:not(.empty):not(.free){width:100%;height:auto;max-height:100%;aspect-ratio:1;align-self:center;justify-self:center}
+
+/* Centre labels stay readable in the larger default portrait grid. */
+.cell.free{font-size:calc(var(--number-size)*.36);word-break:normal;overflow-wrap:anywhere}

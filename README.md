@@ -271,3 +271,7 @@ Abra **Cartelas** no cabeçalho do painel de sorteio (uma nova aba mantém a ses
 - **Impressão:** selecione um intervalo de folhas, use escala 100%, margens nenhuma e gráficos de fundo; para PDF, selecione "Salvar como PDF" no diálogo nativo. A página utiliza dimensões físicas e CSS de impressão sem os controles. Verifique a legibilidade e as margens físicas da impressora. Para proteger a memória do navegador, lotes de até 10.000 cartelas únicas e impressão em intervalos de até 3.000 posições por vez; a grade permite até 30 × 30 posições quando há área física suficiente. A interface indica risco de números pequenos ou cartelas fora da folha.
 
 O módulo é independente do motor 3D, não altera a configuração, histórico, sorteio ou locução em andamento.
+
+### V1.14.1 — acabamento do Studio
+
+A distribuição sugerida considera a proporção das cartelas (16 posições em A4 retrato: 4 × 4). No modo de 90 bolas as posições automáticas são preenchidas de cima para baixo por coluna para preservar a sequência de faixas. Ajustados o tamanho automático do título e texto do centro livre após inspeção visual em navegador.

@@ -1,4 +1,4 @@
-import {PAPER_SIZES,MODELS,FONTS,MAX_CARDS,defaultProject,defaultStyle,generateBatch,validateBatch,normalizeProject,normalizeStyle,paperSize,gridSlots,projectPages,pageCard,layoutWarning,designFromProject,applyDesign,allowedImage} from './cards-model.js?v=1';
+import {PAPER_SIZES,MODELS,FONTS,MAX_CARDS,defaultProject,defaultStyle,generateBatch,validateBatch,normalizeProject,normalizeStyle,paperSize,gridSlots,suggestGrid,projectPages,pageCard,layoutWarning,designFromProject,applyDesign,allowedImage} from './cards-model.js?v=1.1';
 
 const $=id=>document.getElementById(id), el=(tag,cls='')=>Object.assign(document.createElement(tag),{className:cls});
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -113,7 +113,7 @@ function image(src,cls,alt=''){const i=el('img',cls);i.src=src;i.alt=alt;return 
 function renderTicket(card,o){
  const s=o.style||p.style,mode=p.batch.mode,cols=mode===75?5:9,rows=mode===75?5:3;
  const node=el('div','ticket model-'+s.model+' shape-'+s.shape),base=Math.max(.6,Math.min((o.w-s.padding*2)/cols,(o.h-s.padding*2)/(rows+(mode===75&&s.header?1:0)+1)));
- const vars={'--font':s.font,'--weight':s.weight,'--cols':cols,'--rows':rows,'--number-color':s.text,'--title-color':s.titleColor,'--card-bg':rgba(s.background,s.opacity),'--border':s.border,'--cell-border':s.cellBorder,'--bw':mm(s.borderWidth),'--cbw':mm(s.cellBorderWidth),'--bs':s.borderStyle,'--cbs':s.cellBorderStyle,'--radius':mm(s.radius),'--cell-radius':mm(s.cellRadius),'--pad':mm(s.padding),'--gap':mm(s.gap),'--number-size':mm(s.numberSize||base*.66),'--title-size':mm(s.titleSize||Math.max(.8,base*.35)),'--header-size':mm(s.headerSize||base*.65),'--footer-size':mm(s.footerSize||Math.max(.7,base*.25))};
+ const vars={'--font':s.font,'--weight':s.weight,'--cols':cols,'--rows':rows,'--number-color':s.text,'--title-color':s.titleColor,'--card-bg':rgba(s.background,s.opacity),'--border':s.border,'--cell-border':s.cellBorder,'--bw':mm(s.borderWidth),'--cbw':mm(s.cellBorderWidth),'--bs':s.borderStyle,'--cbs':s.cellBorderStyle,'--radius':mm(s.radius),'--cell-radius':mm(s.cellRadius),'--pad':mm(s.padding),'--gap':mm(s.gap),'--number-size':mm(s.numberSize||base*.66),'--title-size':mm(s.titleSize||Math.max(.8,base*.28)),'--header-size':mm(s.headerSize||base*.65),'--footer-size':mm(s.footerSize||Math.max(.7,base*.25))};
  for(const [k,v] of Object.entries(vars))node.style.setProperty(k,String(v));
  if(s.image){const img=image(s.image,'ticket-bg');img.style.opacity=s.imageOpacity/100;node.append(img)}
  if(s.showTitle||s.showId||s.logo||s.showNumber){
@@ -179,7 +179,7 @@ function setModel(model){
  mutate(()=>{const o=chosen();if(scope==='selected'&&o?.kind==='card')o.style=next;else p.style=next});
 }
 function regenerateGrid(cols,rows,count){
- const slots=gridSlots(p.paper,cols,rows,count);slots.forEach((o,i)=>{o.id=uid();const old=p.slots[i];if(old?.style)o.style=old.style});
+ const slots=gridSlots(p.paper,cols,rows,count,p.batch.mode===90?'column':'row');slots.forEach((o,i)=>{o.id=uid();const old=p.slots[i];if(old?.style)o.style=old.style});
  p.slots=slots;p.paper.columns=cols;p.paper.rows=rows;p.paper.count=slots.length;p.paper.layout='grid';distDraft=makeDist();selected=null;
 }
 function generate(){
@@ -198,7 +198,7 @@ function newObject(kind){
 }
 function addSlot(){if(p.slots.length>=900){message('Limite de segurança: 900 posições por folha.',true);return}mutate(()=>{const o=newObject('card');p.slots.push(o);p.paper.layout='free';p.paper.count=p.slots.length;distDraft=makeDist();selected=o.id})}
 function addLayer(kind,src=''){if(p.layers.length>=100){message('Limite de segurança: 100 elementos por folha.',true);return}mutate(()=>{const o=newObject(kind);if(kind==='image'){const {w,h}=paperSize(p.paper);Object.assign(o,{src,x:0,y:0,w,h,name:'Arte de fundo'})}p.layers.push(o);selected=o.id;p.paper.layout='free'})}
-function applyPreset(n){const count=Number(n);if(!Number.isInteger(count)||count<1)return;const {w,h}=paperSize(p.paper);let cols=p.batch.mode===90?Math.max(1,Math.round(Math.sqrt(count*w/h/2.5))):Math.max(1,Math.round(Math.sqrt(count*w/h)));if(count===2)cols=w>h?2:1;if(count===4&&p.batch.mode===75)cols=2;if(count===5&&p.batch.mode===75)cols=2;distDraft={columns:cols,rows:Math.ceil(count/cols),count};renderLeft()}
+function applyPreset(n){const count=Number(n);if(!Number.isInteger(count)||count<1)return;try{distDraft=suggestGrid(p.paper,count,p.batch.mode);renderLeft()}catch(e){message(e.message,true)}}
 function fitImage(o){const {w,h}=paperSize(p.paper);Object.assign(o,{x:0,y:0,w,h,rotation:0})}
 function changeObject(fn){const o=chosen();if(!o){message('Selecione um elemento.',true);return}mutate(()=>{fn(o);if(o.kind==='card')p.paper.layout='free'})}
 function removeObject(){const o=chosen();if(!o)return;if(o.kind==='card'&&p.slots.length===1){message('Mantenha pelo menos uma cartela por folha.',true);return}mutate(()=>{p.slots=p.slots.filter(x=>x.id!==o.id);p.layers=p.layers.filter(x=>x.id!==o.id);p.paper.count=p.slots.length;distDraft=makeDist();selected=null;p.paper.layout='free'})}
