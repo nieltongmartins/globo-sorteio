@@ -184,15 +184,15 @@ body.tv-mode .lot-panel{display:none}
 @media(max-width:520px){.lot-panel{margin:10px 4px;padding:9px}.lot-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 /* Ball board uses the same pigment and white numbered disk as the globe. */
-#board .board-ball{position:relative;padding:0;min-width:0;min-height:0;width:100%;aspect-ratio:1;border:1px solid #71869929;border-radius:9px;background:#0a1320;box-shadow:none;display:grid;place-items:center;color:#9aabbc;opacity:1;cursor:default}
-#board .board-ball::before{content:"";position:absolute;inset:9%;border:1px solid #7592ac3d;background:radial-gradient(circle at 32% 25%,#34445655,#101b2c55 62%,#09131d);border-radius:50%}
-#board .board-ball-disc{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:center;aspect-ratio:1;width:64%;border-radius:50%;border:1px solid #8193a233;line-height:1.05}
-#board .board-ball-disc small{font-size:clamp(7px,.7vw,11px);font-weight:800}
-#board .board-ball-disc strong{font-size:clamp(10px,1.25vw,26px);font-weight:850;font-variant-numeric:tabular-nums}
-#board .board-ball.called::before{background:radial-gradient(circle at 30% 20%,#ffffff53,transparent 42%),radial-gradient(circle at 55% 60%,var(--group) 40%,#101720 135%);border-color:var(--group);box-shadow:inset 0 -4px 12px #0004,0 2px 7px #0008}
-#board .board-ball.called .board-ball-disc{background:#f1f2ed;color:#101820;border:0}
-#board .board-ball.latest{outline:2px solid var(--group);outline-offset:0;box-shadow:0 0 12px #ffffff20}
-#board .board-ball:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+:is(#board,#boardPreview) .board-ball{position:relative;padding:0;min-width:0;min-height:0;width:100%;aspect-ratio:1;border:1px solid #71869929;border-radius:9px;background:#0a1320;box-shadow:none;display:grid;place-items:center;color:#9aabbc;opacity:1;cursor:default}
+:is(#board,#boardPreview) .board-ball::before{content:"";position:absolute;inset:9%;border:1px solid #7592ac3d;background:radial-gradient(circle at 32% 25%,#34445655,#101b2c55 62%,#09131d);border-radius:50%}
+:is(#board,#boardPreview) .board-ball-disc{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:center;aspect-ratio:1;width:64%;border-radius:50%;border:1px solid #8193a233;line-height:1.05}
+:is(#board,#boardPreview) .board-ball-disc small{font-size:clamp(7px,.7vw,11px);font-weight:800}
+:is(#board,#boardPreview) .board-ball-disc strong{font-size:clamp(10px,1.25vw,26px);font-weight:850;font-variant-numeric:tabular-nums}
+:is(#board,#boardPreview) .board-ball.called::before{background:radial-gradient(circle at 30% 20%,#ffffff53,transparent 42%),radial-gradient(circle at 55% 60%,var(--group) 40%,#101720 135%);border-color:var(--group);box-shadow:inset 0 -4px 12px #0004,0 2px 7px #0008}
+:is(#board,#boardPreview) .board-ball.called .board-ball-disc{background:#f1f2ed;color:#101820;border:0}
+:is(#board,#boardPreview) .board-ball.latest{outline:2px solid var(--group);outline-offset:0;box-shadow:0 0 12px #ffffff20}
+:is(#board,#boardPreview) .board-ball:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 .manual-note{display:none;margin:0 18px 12px}
 .manual-mode .manual-note{display:block}
 .manual-mode #board .board-ball:not(:disabled){cursor:pointer}
