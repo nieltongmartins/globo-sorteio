@@ -17,7 +17,7 @@ test('oito categorias exclusivas, com sorteio aberto e controle remoto ao final'
   equipment:['exitStyle','platformStyle','dim-globeRadius','rackMode'],
   appearance:['theme','finish','palette-color-0','paletteReset'],
   presentation:['quality','showFlow','cam-closeFov','cin-hold','cin-rackHold','cin-transition'],
-  narration:['voice','voiceCards','voicePrize','voiceProfile','voicePauseInterval','voiceEffects','voicePreview'],
+  narration:['voice','voiceCards','voicePrize','voiceCenterFree','voicePartialMode','voiceMinPatterns','voiceRows','voiceColumns','voiceDiagonals','voiceOuterCorners','voiceInnerCorners','voiceProfile','voicePauseInterval','voiceEffects','voicePreview'],
   remote:['remoteStart','remoteStop','localPause','remotePairCode','remoteQr','remoteLink','remoteCopy','remoteRequests'],
   files:['save','load','file','defaults']
  };

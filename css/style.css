@@ -162,3 +162,8 @@ summary>.context-help-section{margin-left:4px}
 .bingo-controls{padding-top:0}.bingo-controls button{font-size:12px}.bingo-state{padding:0 18px 8px;color:var(--accent)}
 .tv-mode .bingo-controls,.tv-mode .bingo-state{display:none}
 @media(max-width:500px){.bingo-controls button{font-size:11px;min-width:70px}}
+
+/* Prize options remain inside the narration accordion, compact on narrow screens. */
+.prize-options{margin:8px 10px;padding:4px;border:1px solid var(--line);border-radius:9px}
+.prize-options[hidden],.prize-options [hidden],[id="voiceCenterOptions"][hidden]{display:none!important}
+.prize-options .check{line-height:1.35}.prize-summary{color:var(--accent)!important;margin:8px 0}
