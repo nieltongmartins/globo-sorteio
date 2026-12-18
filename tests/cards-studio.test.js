@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 import {
  MODELS,defaultStyle,make75,make90Strip,validateCard,generateBatch,validateBatch,
  defaultProject,normalizeProject,normalizeStyle,designFromProject,applyDesign,paperSize,
- gridSlots,suggestGrid,pageCard,projectPages,layoutWarning,allowedImage
+ gridSlots,suggestGrid,resetCardPositions,pageCard,projectPages,layoutWarning,allowedImage
 } from '../js/cards-model.js';
 
 test('75 bolas: colunas válidas, centro livre ou marcado, ordenação configurável',()=>{
@@ -95,4 +95,22 @@ test('atalho de 16 posições usa 4×4 e as faixas 90 são colocadas por coluna'
  const ds=suggestGrid(p.paper,12,90);assert.deepEqual(ds,{columns:2,rows:6,count:12});
  const slots=gridSlots(p.paper,2,6,12,'column');
  assert.equal(slots[0].x,slots[5].x);assert.ok(slots[5].y>slots[0].y);assert.ok(slots[6].x>slots[0].x);assert.equal(slots[6].y,slots[0].y);
+});
+
+
+test('reset de geometria conserva lote, estilos, camadas, IDs e bloqueios inclusive após salvar',()=>{
+ const p=defaultProject();p.slots=gridSlots(p.paper,3,3,9);Object.assign(p.paper,{columns:3,rows:3,count:9});
+ p.slots[0].style=defaultStyle(75,'neon');p.slots[0].locked=true;p.slots[0].groupId='grupo';
+ p.slots[2].alpha=70;p.layers=[{kind:'shape',x:15,y:20}];const batch=structuredClone(p.batch),layers=structuredClone(p.layers),before=p.slots.map(s=>({...s}));
+ Object.assign(p.slots[0],{x:27,y:35,w:20,h:30,rotation:45});p.slots[5].x=80;
+ resetCardPositions(p);assert.deepEqual(p.slots,before);assert.deepEqual(p.batch,batch);assert.deepEqual(p.layers,layers);
+ const q=normalizeProject(p);assert.equal(q.slots[0].locked,true);assert.equal(q.slots[0].groupId,'grupo');assert.equal(q.slots[0].style.model,'neon');
+});
+test('reset respeita modelo de cinco cartelas e aumenta grade se necessário',()=>{
+ const p=defaultProject();Object.assign(p.paper,{columns:2,rows:3,count:5,gridVariant:'five'});p.slots=gridSlots(p.paper,2,3,5);p.slots[4].x=4;
+ const q=normalizeProject(p);resetCardPositions(q);assert.equal(q.slots[4].x,(paperSize(q.paper).w-q.slots[4].w)/2);assert.equal(q.paper.gridVariant,'five');
+ q.slots.push(...gridSlots(q.paper,2,2,4));resetCardPositions(q);assert.equal(q.slots.length,9);assert.equal(q.paper.count,9);assert.ok(q.paper.columns*q.paper.rows>=9);
+});
+test('reset em 90 bolas preserva disposição por colunas',()=>{
+ const p=defaultProject();p.batch=generateBatch({mode:90,quantity:2});Object.assign(p.paper,{columns:2,rows:6,count:12});p.slots=gridSlots(p.paper,2,6,12,'column');const original=structuredClone(p.slots);p.slots[3].y=2;resetCardPositions(p);assert.deepEqual(p.slots,original);
 });

@@ -310,3 +310,8 @@ A personalização do painel inclui tamanho das bolas e dos números, espaçamen
 - Impressão por intervalo, reimpressão por código, numeração, verso e conferência de legibilidade/contraste/área. PDF direto rasterizado em até 20 folhas por operação; diferenças de fontes, efeitos ou símbolos podem ocorrer. A impressão nativa continua disponível e é recomendada para fidelidade visual. Verifique a impressão física e a leitura dos QR Codes.
 - Ao enviar, exportar o lote ou preparar impressão, o lote é marcado como distribuído no projeto e a geração fica bloqueada. Crie um projeto novo para gerar números novos.
 - Dados permanecem no navegador (IndexedDB); sincronização online e autenticação não fazem parte desta versão.
+
+
+### V2.0.1 — Atalhos de posição do Studio
+- Cadeado na barra da folha alterna o bloqueio de todas as cartelas, evitando movimento acidental por toque, arraste, teclado ou edição geométrica.
+- Restaurar posições reorganiza as cartelas na grade atual (ou no modelo de cinco cartelas), incluindo tamanho e rotação originais. Mantém lote, estilos, camadas, bloqueios e permite desfazer/refazer.
