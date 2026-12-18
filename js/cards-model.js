@@ -107,7 +107,7 @@ export function validateBatch(batch){
  return batch;
 }
 export function defaultStyle(mode=75,model='classic'){
- const p={model,title:'GLOBO BINGO',subtitle:'',footer:'',titleColor:'#16273c',headerText:'#ffffff',text:'#142132',background:'#ffffff',border:'#a8b8c9',cellBorder:'#d1d9e5',palette:[...(mode===75?palette75:palette90)],colorOpacity:40,opacity:100,font:'Arial',weight:700,numberSize:0,titleSize:0,headerSize:0,footerSize:0,borderWidth:.35,cellBorderWidth:.2,borderStyle:'solid',cellBorderStyle:'solid',radius:2,cellRadius:1,padding:2.5,gap:.7,header:true,showTitle:true,showId:true,showNumber:false,showFooter:true,numberFormat:'natural',centerText:'LIVRE',centerImage:'',logo:'',image:'',imageOpacity:25,shape:'square',cellOverrides:{}};
+ const p={model,title:'GLOBO BINGO',subtitle:'',footer:'',titleColor:'#16273c',headerText:'#ffffff',text:'#142132',background:'#ffffff',border:'#a8b8c9',cellBorder:'#d1d9e5',palette:[...(mode===75?palette75:palette90)],colorOpacity:40,opacity:100,font:'Arial',weight:700,numberSize:0,titleSize:0,headerSize:0,footerSize:0,borderWidth:.35,cellBorderWidth:.2,borderStyle:'solid',cellBorderStyle:'solid',radius:2,cellRadius:1,padding:2.5,gap:.7,header:true,showTitle:true,showId:true,showNumber:false,showFooter:true,numberFormat:'natural',centerText:'LIVRE',centerImage:'',centerMode:'clover4',centerSize:76,centerGrid:true,centerOutline:true,centerColor:'#444444',showQR:false,qrSize:12,logo:'',image:'',imageOpacity:25,shape:'square',cellOverrides:{}};
  if(['balls','sphere'].includes(model)){p.shape='circle';p.cellBorderWidth=0}
  if(model==='hex'){p.shape='hex';p.cellBorderWidth=0}
  if(model==='pill'){p.shape='pill';p.cellBorderWidth=0}
@@ -125,13 +125,15 @@ export function allowedImage(v){return typeof v==='string'&&v.length<=8000000&&/
 export function normalizeStyle(raw={},mode=75){
  const d=defaultStyle(mode,pick(raw?.model,Object.keys(MODELS),'classic')),o={...d};
  for(const k of ['title','subtitle','footer','centerText'])o[k]=string(raw[k],k==='centerText'?20:140,d[k]);
- for(const k of ['titleColor','headerText','text','background','border','cellBorder'])o[k]=color(raw[k],d[k]);
+ for(const k of ['titleColor','headerText','text','background','border','cellBorder','centerColor'])o[k]=color(raw[k],d[k]);
+ o.centerMode=pick(raw.centerMode,['clover4','clover3','image','text','blank'],raw.centerImage?'image':raw.centerText&&raw.centerText!=='LIVRE'?'text':d.centerMode);
+ o.centerSize=clamp(raw.centerSize,20,100,d.centerSize);o.qrSize=clamp(raw.qrSize,8,30,d.qrSize);
  o.palette=d.palette.map((c,i)=>color(raw.palette?.[i],c));
  for(const k of ['centerImage','logo','image'])o[k]=allowedImage(raw[k]);
  for(const k of ['colorOpacity','opacity','imageOpacity'])o[k]=clamp(raw[k],0,100,d[k]);
  for(const k of ['numberSize','titleSize','headerSize','footerSize'])o[k]=clamp(raw[k],0,25,d[k]);
  for(const k of ['borderWidth','cellBorderWidth','radius','cellRadius','padding','gap'])o[k]=clamp(raw[k],0,k.includes('Width')?3:15,d[k]);
- for(const k of ['header','showTitle','showId','showNumber','showFooter'])o[k]=bool(raw[k],d[k]);
+ for(const k of ['header','showTitle','showId','showNumber','showFooter','centerGrid','centerOutline','showQR'])o[k]=bool(raw[k],d[k]);
  o.font=pick(raw.font,FONTS,d.font);o.weight=int(raw.weight,400,900,d.weight);o.shape=pick(raw.shape,['square','circle','hex','pill'],d.shape);
  o.numberFormat=pick(raw.numberFormat,['natural','two'],'natural');
  for(const k of ['borderStyle','cellBorderStyle'])o[k]=pick(raw[k],['solid','dashed','dotted','double'],'solid');

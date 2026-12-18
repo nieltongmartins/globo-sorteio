@@ -1,4 +1,6 @@
-import {PAPER_SIZES,MODELS,FONTS,MAX_CARDS,defaultProject,defaultStyle,generateBatch,validateBatch,normalizeProject,normalizeStyle,paperSize,gridSlots,suggestGrid,projectPages,pageCard,layoutWarning,designFromProject,applyDesign,allowedImage} from './cards-model.js?v=1.1';
+import {qrCanvas} from './card-qr.js?v=1.15.0';
+import {writeLot} from './card-lots.js?v=1.15.0';
+import {PAPER_SIZES,MODELS,FONTS,MAX_CARDS,defaultProject,defaultStyle,generateBatch,validateBatch,normalizeProject,normalizeStyle,paperSize,gridSlots,suggestGrid,projectPages,pageCard,layoutWarning,designFromProject,applyDesign,allowedImage} from './cards-model.js?v=1.15.0';
 
 const $=id=>document.getElementById(id), el=(tag,cls='')=>Object.assign(document.createElement(tag),{className:cls});
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -37,7 +39,7 @@ function renderLeft(){
    (draft.mode===75?check('Centro livre','centerFree',draft.centerFree,'draft')+check('Colunas em ordem crescente','ordered',draft.ordered,'draft'):'<p>Uma faixa contém seis cartelas de 15 números, cobrindo os 90 números uma única vez.</p>')+
    number('Cópias de cada cartela','copies',p.copies,1,100,1,'project')+button('Gerar novo lote','generate','primary')+
    '<p>Gerar substitui os números atuais. Alterações visuais não regeneram o lote.</p>')+
-   group('Lote atual','<p><b>'+p.batch.cards.length+' cartelas únicas</b> · '+p.batch.mode+' bolas<br>'+esc(p.batch.id)+'</p>'+button('Exportar lote (JSON)','export-batch')+button('Importar lote / projeto','import')+
+   group('Lote atual','<p><b>'+p.batch.cards.length+' cartelas únicas</b> · '+p.batch.mode+' bolas<br>'+esc(p.batch.id)+'</p>'+button('Enviar lote ao sorteador','send-lot','primary')+button('Exportar lote (JSON)','export-batch')+button('Importar lote / projeto','import')+
    button('Exportar conferência (CSV)','export-csv'))+
    group('Projeto',button('Exportar projeto completo','export-project')+button('Exportar modelo visual','export-design')+button('Importar modelo visual','import')+button('Salvar modelo visual','save-design')+button('Meus modelos','open-designs'));
  }
@@ -48,9 +50,10 @@ function renderLeft(){
    '<p>Estilos individuais prevalecem sobre o modelo padrão. Use “Limpar estilos individuais” para aplicar o padrão a todas.</p>'+button('Limpar estilos individuais','reset-all-slots'))+
    group('Biblioteca de modelos','<div class="model-grid">'+Object.entries(MODELS).map(([k,label])=>{const d=defaultStyle(p.batch.mode,k);return '<button data-model="'+k+'" aria-pressed="'+(s.model===k)+'"><span class="mini-card" data-shape="'+d.shape+'" style="--mini-bg:'+d.background+';--mini-border:'+d.border+';--mini-radius:'+d.cellRadius+'px">'+Array.from({length:15},(_,i)=>'<i style="--mini-cell:'+mix(d.background,d.palette[i%5],d.colorOpacity)+'"></i>').join('')+'</span>'+esc(label)+'</button>'}).join('')+'</div>'+pair(button('Salvar modelo','save-design')+button('Meus modelos','open-designs')))+
    group('Identidade',input('Título','title',s.title,'text','','','','style')+input('Subtítulo','subtitle',s.subtitle,'text','','','','style')+input('Rodapé','footer',s.footer,'text','','','','style')+
-   check('Exibir título','showTitle',s.showTitle,'style')+check('Exibir código de identificação','showId',s.showId,'style')+check('Exibir número sequencial','showNumber',s.showNumber,'style')+check('Exibir rodapé','showFooter',s.showFooter,'style')+
-   (p.batch.mode===75?check('Exibir letras BINGO','header',s.header,'style')+input('Texto do centro livre','centerText',s.centerText,'text','','','','style')+imgOptions('centerImage','imagem central',s.centerImage):'')+
+   check('Exibir título','showTitle',s.showTitle,'style')+check('Exibir código de identificação','showId',s.showId,'style')+check('Exibir número sequencial','showNumber',s.showNumber,'style')+check('Exibir QR Code da cartela','showQR',s.showQR,'style')+(s.showQR?number('Lado do QR Code (mm)','qrSize',s.qrSize,8,30,1,'style'):'')+check('Exibir rodapé','showFooter',s.showFooter,'style')+
+   (p.batch.mode===75?check('Exibir letras BINGO','header',s.header,'style'):'')+
    imgOptions('logo','logomarca',s.logo)+imgOptions('image','arte na cartela',s.image)+number('Opacidade da arte (%)','imageOpacity',s.imageOpacity,0,100,1,'style'))+
+   (p.batch.mode===75&&p.batch.centerFree?group('Centro livre',select('Símbolo','centerMode',s.centerMode,[['clover4','Trevo de quatro folhas'],['clover3','Trevo de três folhas'],['image','Imagem personalizada'],['text','Texto personalizado'],['blank','Sem símbolo']],'style')+number('Tamanho do símbolo (%)','centerSize',s.centerSize,20,100,1,'style')+color('Cor do símbolo','centerColor',s.centerColor,'style')+check('Exibir grade da célula central','centerGrid',s.centerGrid,'style')+check('Exibir contorno circular','centerOutline',s.centerOutline,'style')+(s.centerMode==='text'?input('Texto do centro','centerText',s.centerText,'text','','','','style'):'')+imgOptions('centerImage','imagem central',s.centerImage)+'<p>O símbolo não altera a regra do centro livre.</p>'):'')+
    '<details open><summary>Tipografia</summary>'+group('',select('Fonte','font',s.font,FONTS,'style')+select('Peso','weight',s.weight,[[400,'Normal'],[500,'Médio'],[700,'Negrito'],[900,'Extra negrito']],'style')+pair(number('Números (mm)','numberSize',s.numberSize,0,25,.1,'style')+number('Título (mm)','titleSize',s.titleSize,0,25,.1,'style'))+
    pair(number('Letras (mm)','headerSize',s.headerSize,0,25,.1,'style')+number('Rodapé / ID (mm)','footerSize',s.footerSize,0,25,.1,'style'))+'<p>0 = tamanho automático proporcional à cartela.</p>'+select('Formato numérico','numberFormat',s.numberFormat,[['natural','1, 2, 3…'],['two','01, 02, 03…']],'style'))+'</details>'+
    '<details open><summary>Cores</summary>'+group('',pair(color('Fundo','background',s.background,'style')+color('Números','text',s.text,'style'))+pair(color('Título / rodapé','titleColor',s.titleColor,'style')+color('Letras BINGO','headerText',s.headerText,'style'))+pair(number('Opacidade fundo (%)','opacity',s.opacity,0,100,1,'style')+number('Intensidade células (%)','colorOpacity',s.colorOpacity,0,100,1,'style'))+
@@ -116,11 +119,11 @@ function renderTicket(card,o){
  const vars={'--font':s.font,'--weight':s.weight,'--cols':cols,'--rows':rows,'--number-color':s.text,'--title-color':s.titleColor,'--card-bg':rgba(s.background,s.opacity),'--border':s.border,'--cell-border':s.cellBorder,'--bw':mm(s.borderWidth),'--cbw':mm(s.cellBorderWidth),'--bs':s.borderStyle,'--cbs':s.cellBorderStyle,'--radius':mm(s.radius),'--cell-radius':mm(s.cellRadius),'--pad':mm(s.padding),'--gap':mm(s.gap),'--number-size':mm(s.numberSize||base*.66),'--title-size':mm(s.titleSize||Math.max(.8,base*.28)),'--header-size':mm(s.headerSize||base*.65),'--footer-size':mm(s.footerSize||Math.max(.7,base*.25))};
  for(const [k,v] of Object.entries(vars))node.style.setProperty(k,String(v));
  if(s.image){const img=image(s.image,'ticket-bg');img.style.opacity=s.imageOpacity/100;node.append(img)}
- if(s.showTitle||s.showId||s.logo||s.showNumber){
+ if(s.showTitle||s.showId||s.logo||s.showNumber||s.showQR){
   const head=el('div','ticket-head');
   if(s.logo)head.append(image(s.logo,'ticket-logo','Logomarca'));
   const title=el('div');if(s.showTitle){const b=el('strong');b.textContent=s.title;title.append(b);if(s.subtitle){const sub=el('small');sub.textContent=s.subtitle;title.append(sub)}}head.append(title);
-  if(s.showId||s.showNumber){const code=el('div','code');if(s.showNumber){const seq=el('strong');seq.textContent='Nº '+String(card.number).padStart(5,'0');code.append(seq)}if(s.showId){const id=el('small');id.textContent=card.id;code.append(id)}head.append(code)}node.append(head);
+  if(s.showId||s.showNumber){const code=el('div','code');if(s.showNumber){const seq=el('strong');seq.textContent='Nº '+String(card.number).padStart(5,'0');code.append(seq)}if(s.showId){const id=el('small');id.textContent=card.id;code.append(id)}head.append(code)}if(s.showQR)head.append(qrCanvas(card.id,Math.min(s.qrSize,o.w*.28,o.h*.23)));node.append(head);
  }
  if(mode===75&&s.header){
   const h=el('div','bingo-head');
@@ -131,7 +134,16 @@ function renderTicket(card,o){
   const free=n===null&&mode===75,empty=n===null&&mode===90,c=el('div','cell'+(free?' free':empty?' empty':''));
   const ov=s.cellOverrides[String(i)];
   if(!empty){c.style.background=ov?.bg||(s.model==='plain'?'transparent':free?s.background:mix(s.background,s.palette[i%cols],s.colorOpacity));c.style.color=ov?.text||s.text}
-  if(free){if(s.centerImage)c.append(image(s.centerImage,'','Centro livre'));else c.textContent=s.centerText}
+  if(free){
+   c.classList.toggle('free-no-grid',!s.centerGrid);
+   if(s.centerMode!=='blank'){
+    const mark=el('div','center-mark'+(s.centerOutline?' center-ring':''));mark.style.setProperty('--center-size',s.centerSize+'%');mark.style.setProperty('--center-height',s.centerSize+'cqh');mark.style.color=s.centerColor;mark.setAttribute('aria-label','Centro livre');
+    if(s.centerMode==='image'&&s.centerImage)mark.append(image(s.centerImage,'','Centro livre'));
+    else if(s.centerMode==='text')mark.textContent=s.centerText;
+    else if(s.centerMode.startsWith('clover')){const clover=el('div','clover '+s.centerMode);for(let j=0;j<(s.centerMode==='clover4'?4:3);j++)clover.append(el('i'));clover.append(el('b'));mark.append(clover)}
+    c.append(mark);
+   }
+  }
   else if(!empty)c.textContent=s.numberFormat==='two'?String(n).padStart(2,'0'):String(n);cells.append(c)
  });node.append(cells);
  if((s.showFooter&&s.footer)||mode===90){const ft=el('div','ticket-foot');const text=el('span');text.textContent=s.showFooter?s.footer:'';ft.append(text);if(mode===90){const sn=el('span');sn.textContent='Faixa '+card.strip;ft.append(sn)}node.append(ft)}
@@ -175,7 +187,7 @@ function renderSheet(){
 function renderAll(){$('projectName').value=p.name;if(scope==='selected'&&chosen()?.kind!=='card')scope='all';renderLeft();renderInspector();renderSheet();historyButtons()}
 function selectObject(id){selected=find(id)?id:null;if(chosen()?.kind!=='card'&&scope==='selected')scope='all';if(tab==='design')renderLeft();renderInspector();document.querySelectorAll('#sheet [data-object]').forEach(n=>n.classList.toggle('selected',n.dataset.object===selected))}
 function setModel(model){
- const s=styleTarget(),next=defaultStyle(p.batch.mode,model);for(const key of ['title','subtitle','footer','centerText','centerImage','logo','image','imageOpacity','showId','showNumber','showTitle','showFooter'])next[key]=s[key];
+ const s=styleTarget(),next=defaultStyle(p.batch.mode,model);for(const key of ['title','subtitle','footer','centerText','centerImage','centerMode','centerSize','centerGrid','centerOutline','centerColor','showQR','qrSize','logo','image','imageOpacity','showId','showNumber','showTitle','showFooter'])next[key]=s[key];
  mutate(()=>{const o=chosen();if(scope==='selected'&&o?.kind==='card')o.style=next;else p.style=next});
 }
 function regenerateGrid(cols,rows,count){
@@ -232,12 +244,12 @@ $('imageFile').addEventListener('change',async e=>{
  try{const src=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=reject;r.readAsDataURL(f)});
   if(!allowedImage(src))throw Error('Imagem inválida ou muito grande.');
   if(action==='layer')addLayer('image',src);else if(action?.startsWith('replace:')){const o=find(action.slice(8));if(o)mutate(()=>o.src=src)}
-  else if(action){mutate(()=>setStyle(action,src))}
+  else if(action){mutate(()=>{setStyle(action,src);if(action==='centerImage')setStyle('centerMode','image')})}
  }catch(e){message(e.message||'Falha ao ler a imagem.',true)}
 });
 function runAction(action){
  if(action.startsWith('image:'))return loadImage(action.slice(6));
- if(action.startsWith('clear-image:'))return mutate(()=>setStyle(action.slice(12),''));
+ if(action.startsWith('clear-image:'))return mutate(()=>{const key=action.slice(12);setStyle(key,'');if(key==='centerImage')setStyle('centerMode','clover4')});
  switch(action){
   case 'generate':return generate();
   case 'apply-grid':return mutate(()=>{if(distDraft.count>distDraft.columns*distDraft.rows)throw Error('A quantidade deve caber nas linhas e colunas escolhidas.');regenerateGrid(distDraft.columns,distDraft.rows,distDraft.count)});
@@ -259,6 +271,7 @@ function runAction(action){
   case 'export-design':return download(designFromProject(p),'modelo-'+p.name+'.json');
   case 'save-design':return saveDesign();
   case 'open-designs':return openDesigns();
+  case 'send-lot':return writeLot('inbox',{batch:p.batch,name:p.name,copies:p.copies}).then(()=>message('Lote enviado. No painel do sorteador, clique em Carregar lote do Studio.')).catch(e=>message('Falha ao enviar: '+e.message,true));
   case 'export-batch':return download({...p.batch,copies:p.copies},'lote-'+p.batch.id+'.json');
   case 'export-csv':return downloadCsv();
   case 'import':$('importFile').value='';return $('importFile').click();

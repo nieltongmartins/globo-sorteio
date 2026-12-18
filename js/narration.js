@@ -33,6 +33,14 @@ export class Narrator{
   const text=this.pick(group);if(!text)return false;this.lastOptional=now;
   return this.enqueue({text,mood:emotionLevel(prob,this.settings.emotion),volume:this.settings.volume,priority:0,kind:'comment'})
  }
+ actualProgress(stats,mood=0){
+  if(!this.enabled||this.settings.profile==='numbers'||this.current||this.queue.length||!stats.near1&&!stats.near2)return false;
+  const now=this.clock(),factor=this.settings.profile==='discreet'?.55:this.settings.profile==='show'?1.25:1;
+  if(now-this.lastOptional<12000||this.random()>=Math.min(1,this.settings.frequency/100*factor))return false;
+  const count=stats.near1||stats.near2,n=stats.near1?'um número':'dois números';
+  const text=count===1?'Uma cartela está a '+n+' da premiação.':count+' cartelas estão a '+n+' da premiação.';
+  this.lastOptional=now;return this.enqueue({text,mood:emotionLevel(mood,this.settings.emotion),volume:this.settings.volume,priority:0,kind:'comment'});
+ }
  opening(){if(this.opened||!this.enabled)return;this.opened=true;this.optional('opening',0,true)}
  mix(prob){const mood=emotionLevel(prob,this.settings.emotion);this.optional(['mix','rising','tense','decisive'][mood],prob)}
  capture(prob){this.optional('capture',prob)}

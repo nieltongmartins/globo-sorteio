@@ -10,7 +10,7 @@ export function validateCheckpoint(raw){
  if(!raw||raw.schema!==1||!Array.isArray(raw.drawn)||!raw.config||![75,90].includes(raw.total))return null;
  const total=raw.total,drawn=raw.drawn;if(drawn.length>total||new Set(drawn).size!==drawn.length||drawn.some(n=>!Number.isInteger(n)||n<1||n>total))return null;
  if(ballCount(raw.config.total)!==total)return null;
- return {schema:1,total,drawn:[...drawn],config:raw.config,savedAt:raw.savedAt};
+ return {schema:1,total,drawn:[...drawn],config:raw.config,savedAt:raw.savedAt,batchIdentity:typeof raw.batchIdentity==='string'&&/^[a-f0-9]{64}$/.test(raw.batchIdentity)?raw.batchIdentity:null};
 }
 export function restoreHistory(sim,drawn){
  const set=new Set(drawn);sim.reset();sim.drawn=[...drawn];for(const b of sim.balls)if(set.has(b.n))b.state='stored';sim.status=drawn.length===sim.total?'complete':'idle';

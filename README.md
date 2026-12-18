@@ -275,3 +275,12 @@ O módulo é independente do motor 3D, não altera a configuração, histórico,
 ### V1.14.1 — acabamento do Studio
 
 A distribuição sugerida considera a proporção das cartelas (16 posições em A4 retrato: 4 × 4). No modo de 90 bolas as posições automáticas são preenchidas de cima para baixo por coluna para preservar a sequência de faixas. Ajustados o tamanho automático do título e texto do centro livre após inspeção visual em navegador.
+
+### V1.15.0 — centro personalizável, QR e conferência integrada
+
+- Studio: trevo de quatro folhas no centro livre por padrão, trevo de três folhas, texto, imagem ou sem símbolo. Tamanho, cor, anel e grade central independentes, inclusive configurações por posição. A regra do centro livre continua a mesma; a arte nunca é sorteada.
+- QR Code opcional com identificação da cartela, tamanho ajustável e redução automática quando necessário para caber na folha. Módulo local sem serviço externo. Verifique a legibilidade no tamanho de impressão real; layouts muito densos podem exigir QR maior. O QR identifica a cartela, não autentica a posse.
+- Em Lote → Enviar lote ao sorteador, envia os números originais por armazenamento local, sem substituir uma partida em andamento. No globo, clique em Carregar lote do Studio, ou importe o JSON do lote/projeto. Ambos devem estar na mesma modalidade. O envio direto funciona no mesmo navegador/origem; para outro dispositivo, exporte e importe JSON.
+- O lote vinculado persiste no navegador, bloqueia troca após início e estabelece a quantidade de cartelas únicas e a regra de centro. Cópias impressas mantêm a mesma identificação. A recuperação de partida valida a identidade SHA-256 do lote.
+- A conferência usa somente bolas confirmadas: cheia, parcial, padrões geométricos, cantos, dois padrões sobrepostos, quantidade fixa e linhas de 90 bolas. Mostra cartelas elegíveis e próximas; a chance da próxima bola pressupõe sorteio uniforme. A narração usa proximidade real e pode informar contagens. Sem lote, a estimativa anterior permanece.
+- Pausa opcional ao detectar novo bingo (habilitada por padrão), sem confirmar automaticamente. Digite o identificador/número sequencial ou cole o texto do QR. Leitura de imagem depende do suporte a BarcodeDetector no navegador. Confira a cartela antes de confirmar o prêmio; a confirmação do operador é registrada na auditoria. Testes/demonstrações não validam cartelas reais. A física e distribuição das bolas permanecem inalteradas.

@@ -1,5 +1,14 @@
 // Contextual help: explicit descriptions, no generic fallback for controls.
 export const help={
+ lotFromStudio:'Carrega o último lote enviado pelo Studio neste navegador. Só antes de iniciar o sorteio.',
+ lotImport:'Importa um lote ou projeto JSON exportado pelo Studio, mantendo as cartelas originais.',
+ lotClear:'Desvincula o lote antes de iniciar a rodada e volta à estimativa estatística.',
+ lotAutoPause:'Pausa a apresentação ao detectar uma nova cartela que atende ao critério de premiação. O operador ainda confirma o bingo.',
+ lotCode:'Identificação completa impressa, conteúdo do QR ou número sequencial no lote ativo.',
+ lotVerify:'Compara os números da cartela com as bolas confirmadas e o padrão de premiação configurado.',
+ lotFirst:'Seleciona uma cartela elegível para conferência, sem confirmar o prêmio automaticamente.',
+ lotQR:'Lê o conteúdo do QR em uma imagem quando o navegador dispõe de detector de códigos. Se indisponível, digite o código.',
+
  remoteStart:'Cria sala temporária e link/QR Code para parear um celular. Requer Firebase configurado; autorize a solicitação na exibição.',
  remoteStop:'Encerra a sala e revoga o controle remoto. A apresentação pode continuar localmente.',
  localPause:'Pausa transporte, exposição e próximos sorteios automáticos. A mistura física continua; uma captura em curso pode terminar.',
