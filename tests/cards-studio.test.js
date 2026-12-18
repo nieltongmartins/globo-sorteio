@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 import {
  MODELS,defaultStyle,make75,make90Strip,validateCard,generateBatch,validateBatch,
  defaultProject,normalizeProject,normalizeStyle,designFromProject,applyDesign,paperSize,
- gridSlots,pageCard,projectPages,layoutWarning,allowedImage
+ gridSlots,suggestGrid,pageCard,projectPages,layoutWarning,allowedImage
 } from '../js/cards-model.js';
 
 test('75 bolas: colunas válidas, centro livre ou marcado, ordenação configurável',()=>{
@@ -88,4 +88,11 @@ test('acesso independente a partir do painel e impressão sem controles',()=>{
  assert.match(page,/href="\.\/index\.html"/);assert.match(page,/js\/cards-studio\.js/);
  assert.match(css,/@media print/);assert.match(css,/body>\*:not\(#printRoot\):not\(#pageCss\)/);
  assert.match(ui,/@page \{size:/);assert.doesNotMatch(ui,/import .*physics\.js/);
+});
+
+test('atalho de 16 posições usa 4×4 e as faixas 90 são colocadas por coluna',()=>{
+ const p=defaultProject();assert.deepEqual(suggestGrid(p.paper,16,75),{columns:4,rows:4,count:16});
+ const ds=suggestGrid(p.paper,12,90);assert.deepEqual(ds,{columns:2,rows:6,count:12});
+ const slots=gridSlots(p.paper,2,6,12,'column');
+ assert.equal(slots[0].x,slots[5].x);assert.ok(slots[5].y>slots[0].y);assert.ok(slots[6].x>slots[0].x);assert.equal(slots[6].y,slots[0].y);
 });
