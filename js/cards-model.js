@@ -1,3 +1,4 @@
+import {groupColors} from './visual.js?v=1.12.2';
 // Pure, independent card model. Never imports or mutates the drawing engine.
 export const PAPER_SIZES = { A4:[210,297], A3:[297,420], A5:[148,210], Carta:[215.9,279.4], Ofício:[215.9,355.6] };
 export const MAX_CARDS = 10000;
@@ -5,8 +6,10 @@ export const MODELS = {
  classic:'Clássica colorida', balls:'Bolinhas', sphere:'Bolas 3D', economy:'Econômica', premium:'Premium',
  minimal:'Minimalista', neon:'Neon', retro:'Retrô', hex:'Hexagonal', pill:'Pastilhas', plain:'Sem molduras', gold:'Luxo'
 };
-const palette75=['#3185d5','#e04c57','#8895a3','#35a875','#e5b82d'];
-const palette90=['#e05660','#dfae31','#b853ce','#419ae5','#8365d9','#dd669d','#42b582','#e99a46','#2bafc4'];
+const palette75=[...groupColors];
+const palette90=[...groupColors,...groupColors.slice(0,4)];
+export function cardPaletteIndex(mode,n,position,paletteMode='globe'){return mode===90&&paletteMode==='globe'&&Number.isInteger(n)?Math.min(4,Math.floor((n-1)/18)):position%(mode===90?9:5)}
+export function cardColumnPalette(mode){return mode===75?[...groupColors]:Array.from({length:9},(_,i)=>groupColors[Math.min(4,Math.floor((i*10+5-1)/18))])}
 const clone=x=>JSON.parse(JSON.stringify(x));
 const clamp=(v,min,max,def=min)=>Number.isFinite(Number(v))?Math.min(max,Math.max(min,Number(v))):def;
 const int=(v,min,max,def=min)=>Math.round(clamp(v,min,max,def));
@@ -107,7 +110,7 @@ export function validateBatch(batch){
  return batch;
 }
 export function defaultStyle(mode=75,model='classic'){
- const p={model,title:'GLOBO BINGO',subtitle:'',footer:'',titleColor:'#16273c',headerText:'#ffffff',text:'#142132',background:'#ffffff',border:'#a8b8c9',cellBorder:'#d1d9e5',palette:[...(mode===75?palette75:palette90)],colorOpacity:40,opacity:100,font:'Arial',weight:700,numberSize:0,titleSize:0,headerSize:0,footerSize:0,borderWidth:.35,cellBorderWidth:.2,borderStyle:'solid',cellBorderStyle:'solid',radius:2,cellRadius:1,padding:2.5,gap:.7,header:true,showTitle:true,showId:true,showNumber:false,showFooter:true,numberFormat:'natural',centerText:'LIVRE',centerImage:'',centerMode:'clover4',centerSize:76,centerGrid:true,centerOutline:true,centerColor:'#444444',showQR:false,qrSize:12,logo:'',image:'',imageOpacity:25,shape:'square',cellOverrides:{}};
+ const p={model,paletteMode:['classic','balls','sphere','hex','pill'].includes(model)?'globe':'columns',qrPayload:'registration',title:'GLOBO BINGO',subtitle:'',footer:'',titleColor:'#16273c',headerText:'#ffffff',text:'#142132',background:'#ffffff',border:'#a8b8c9',cellBorder:'#d1d9e5',palette:[...(mode===75?palette75:palette90)],colorOpacity:40,opacity:100,font:'Arial',weight:700,numberSize:0,titleSize:0,headerSize:0,footerSize:0,borderWidth:.35,cellBorderWidth:.2,borderStyle:'solid',cellBorderStyle:'solid',radius:2,cellRadius:1,padding:2.5,gap:.7,header:true,showTitle:true,showId:true,showNumber:false,showFooter:true,numberFormat:'natural',centerText:'LIVRE',centerImage:'',centerMode:'clover4',centerSize:76,centerGrid:true,centerOutline:true,centerColor:'#444444',showQR:false,qrSize:12,logo:'',image:'',imageOpacity:25,shape:'square',cellOverrides:{}};
  if(['balls','sphere'].includes(model)){p.shape='circle';p.cellBorderWidth=0}
  if(model==='hex'){p.shape='hex';p.cellBorderWidth=0}
  if(model==='pill'){p.shape='pill';p.cellBorderWidth=0}
@@ -126,9 +129,9 @@ export function normalizeStyle(raw={},mode=75){
  const d=defaultStyle(mode,pick(raw?.model,Object.keys(MODELS),'classic')),o={...d};
  for(const k of ['title','subtitle','footer','centerText'])o[k]=string(raw[k],k==='centerText'?20:140,d[k]);
  for(const k of ['titleColor','headerText','text','background','border','cellBorder','centerColor'])o[k]=color(raw[k],d[k]);
- o.centerMode=pick(raw.centerMode,['clover4','clover3','image','text','blank'],raw.centerImage?'image':raw.centerText&&raw.centerText!=='LIVRE'?'text':d.centerMode);
+ o.centerMode=pick(raw.centerMode,['clover4','clover3','image','text','blank','qr'],raw.centerImage?'image':raw.centerText&&raw.centerText!=='LIVRE'?'text':d.centerMode);
  o.centerSize=clamp(raw.centerSize,20,100,d.centerSize);o.qrSize=clamp(raw.qrSize,8,30,d.qrSize);
- o.palette=d.palette.map((c,i)=>color(raw.palette?.[i],c));
+ o.paletteMode=pick(raw.paletteMode,['globe','columns'],raw.palette&&mode===90?'columns':d.paletteMode);o.qrPayload=pick(raw.qrPayload,['registration','id'],d.qrPayload);o.palette=d.palette.map((c,i)=>color(raw.palette?.[i],c));
  for(const k of ['centerImage','logo','image'])o[k]=allowedImage(raw[k]);
  for(const k of ['colorOpacity','opacity','imageOpacity'])o[k]=clamp(raw[k],0,100,d[k]);
  for(const k of ['numberSize','titleSize','headerSize','footerSize'])o[k]=clamp(raw[k],0,25,d[k]);

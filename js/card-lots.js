@@ -1,4 +1,4 @@
-import {validateBatch} from './cards-model.js?v=1.15.0';
+import {validateBatch} from './cards-model.js?v=1.16.0';
 import {normalizeNarration} from './bingo-estimate.js?v=1.13.1';
 const range=n=>Array.from({length:n},(_,i)=>i);
 const masks={

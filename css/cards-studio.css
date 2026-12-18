@@ -38,3 +38,5 @@
 .clover3 i:nth-child(2){left:52%;top:36%;transform:rotate(145deg)}
 .clover3 i:nth-child(3){left:5%;top:36%;transform:rotate(-50deg)}
 .ticket-qr{display:block;flex:none;background:white;image-rendering:pixelated;object-fit:contain;align-self:flex-start}
+
+.center-qr-mark{padding:0;border:0;border-radius:0;background:white}.center-qr-mark canvas.center-qr{width:100%!important;height:100%!important;max-width:100%;max-height:100%;object-fit:contain}

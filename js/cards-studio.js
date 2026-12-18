@@ -1,6 +1,7 @@
-import {qrCanvas} from './card-qr.js?v=1.15.0';
-import {writeLot} from './card-lots.js?v=1.15.0';
-import {PAPER_SIZES,MODELS,FONTS,MAX_CARDS,defaultProject,defaultStyle,generateBatch,validateBatch,normalizeProject,normalizeStyle,paperSize,gridSlots,suggestGrid,projectPages,pageCard,layoutWarning,designFromProject,applyDesign,allowedImage} from './cards-model.js?v=1.15.0';
+import {cardRegistrationUrl} from './buyer-store.js?v=1.16.0';
+import {qrCanvas} from './card-qr.js?v=1.16.0';
+import {writeLot} from './card-lots.js?v=1.16.0';
+import {PAPER_SIZES,MODELS,FONTS,MAX_CARDS,cardPaletteIndex,cardColumnPalette,defaultProject,defaultStyle,generateBatch,validateBatch,normalizeProject,normalizeStyle,paperSize,gridSlots,suggestGrid,projectPages,pageCard,layoutWarning,designFromProject,applyDesign,allowedImage} from './cards-model.js?v=1.16.0';
 
 const $=id=>document.getElementById(id), el=(tag,cls='')=>Object.assign(document.createElement(tag),{className:cls});
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -50,14 +51,14 @@ function renderLeft(){
    '<p>Estilos individuais prevalecem sobre o modelo padrão. Use “Limpar estilos individuais” para aplicar o padrão a todas.</p>'+button('Limpar estilos individuais','reset-all-slots'))+
    group('Biblioteca de modelos','<div class="model-grid">'+Object.entries(MODELS).map(([k,label])=>{const d=defaultStyle(p.batch.mode,k);return '<button data-model="'+k+'" aria-pressed="'+(s.model===k)+'"><span class="mini-card" data-shape="'+d.shape+'" style="--mini-bg:'+d.background+';--mini-border:'+d.border+';--mini-radius:'+d.cellRadius+'px">'+Array.from({length:15},(_,i)=>'<i style="--mini-cell:'+mix(d.background,d.palette[i%5],d.colorOpacity)+'"></i>').join('')+'</span>'+esc(label)+'</button>'}).join('')+'</div>'+pair(button('Salvar modelo','save-design')+button('Meus modelos','open-designs')))+
    group('Identidade',input('Título','title',s.title,'text','','','','style')+input('Subtítulo','subtitle',s.subtitle,'text','','','','style')+input('Rodapé','footer',s.footer,'text','','','','style')+
-   check('Exibir título','showTitle',s.showTitle,'style')+check('Exibir código de identificação','showId',s.showId,'style')+check('Exibir número sequencial','showNumber',s.showNumber,'style')+check('Exibir QR Code da cartela','showQR',s.showQR,'style')+(s.showQR?number('Lado do QR Code (mm)','qrSize',s.qrSize,8,30,1,'style'):'')+check('Exibir rodapé','showFooter',s.showFooter,'style')+
+   check('Exibir título','showTitle',s.showTitle,'style')+check('Exibir código de identificação','showId',s.showId,'style')+check('Exibir número sequencial','showNumber',s.showNumber,'style')+check('Exibir QR Code da cartela','showQR',s.showQR,'style')+(s.showQR?number('Lado do QR Code (mm)','qrSize',s.qrSize,8,30,1,'style'):'')+((s.showQR||s.centerMode==='qr')?select('Conteúdo do QR','qrPayload',s.qrPayload,[['registration','Link do cadastro de comprador'],['id','Somente código da cartela']],'style'):'')+check('Exibir rodapé','showFooter',s.showFooter,'style')+
    (p.batch.mode===75?check('Exibir letras BINGO','header',s.header,'style'):'')+
    imgOptions('logo','logomarca',s.logo)+imgOptions('image','arte na cartela',s.image)+number('Opacidade da arte (%)','imageOpacity',s.imageOpacity,0,100,1,'style'))+
-   (p.batch.mode===75&&p.batch.centerFree?group('Centro livre',select('Símbolo','centerMode',s.centerMode,[['clover4','Trevo de quatro folhas'],['clover3','Trevo de três folhas'],['image','Imagem personalizada'],['text','Texto personalizado'],['blank','Sem símbolo']],'style')+number('Tamanho do símbolo (%)','centerSize',s.centerSize,20,100,1,'style')+color('Cor do símbolo','centerColor',s.centerColor,'style')+check('Exibir grade da célula central','centerGrid',s.centerGrid,'style')+check('Exibir contorno circular','centerOutline',s.centerOutline,'style')+(s.centerMode==='text'?input('Texto do centro','centerText',s.centerText,'text','','','','style'):'')+imgOptions('centerImage','imagem central',s.centerImage)+'<p>O símbolo não altera a regra do centro livre.</p>'):'')+
+   (p.batch.mode===75&&p.batch.centerFree?group('Centro livre',select('Símbolo','centerMode',s.centerMode,[['qr','QR Code da cartela'],['clover4','Trevo de quatro folhas'],['clover3','Trevo de três folhas'],['image','Imagem personalizada'],['text','Texto personalizado'],['blank','Sem símbolo']],'style')+number('Tamanho do símbolo (%)','centerSize',s.centerSize,20,100,1,'style')+color('Cor do símbolo','centerColor',s.centerColor,'style')+check('Exibir grade da célula central','centerGrid',s.centerGrid,'style')+(s.centerMode==='qr'?'':check('Exibir contorno circular','centerOutline',s.centerOutline,'style'))+(s.centerMode==='text'?input('Texto do centro','centerText',s.centerText,'text','','','','style'):'')+imgOptions('centerImage','imagem central',s.centerImage)+'<p>O símbolo não altera a regra do centro livre.'+(s.centerMode==='qr'?' Para imprimir QR, mantenha tamanho suficiente para leitura.':'')+'</p>'):'')+
    '<details open><summary>Tipografia</summary>'+group('',select('Fonte','font',s.font,FONTS,'style')+select('Peso','weight',s.weight,[[400,'Normal'],[500,'Médio'],[700,'Negrito'],[900,'Extra negrito']],'style')+pair(number('Números (mm)','numberSize',s.numberSize,0,25,.1,'style')+number('Título (mm)','titleSize',s.titleSize,0,25,.1,'style'))+
    pair(number('Letras (mm)','headerSize',s.headerSize,0,25,.1,'style')+number('Rodapé / ID (mm)','footerSize',s.footerSize,0,25,.1,'style'))+'<p>0 = tamanho automático proporcional à cartela.</p>'+select('Formato numérico','numberFormat',s.numberFormat,[['natural','1, 2, 3…'],['two','01, 02, 03…']],'style'))+'</details>'+
    '<details open><summary>Cores</summary>'+group('',pair(color('Fundo','background',s.background,'style')+color('Números','text',s.text,'style'))+pair(color('Título / rodapé','titleColor',s.titleColor,'style')+color('Letras BINGO','headerText',s.headerText,'style'))+pair(number('Opacidade fundo (%)','opacity',s.opacity,0,100,1,'style')+number('Intensidade células (%)','colorOpacity',s.colorOpacity,0,100,1,'style'))+
-   '<div class="two">'+s.palette.map((c,i)=>color(p.batch.mode===75?'BINGO'[i]:'Coluna '+(i+1),'palette:'+i,c,'style')).join('')+'</div>')+'</details>'+
+   (p.batch.mode===90?select('Distribuição de cores','paletteMode',s.paletteMode,[['globe','Por número da bola (5 grupos)'],['columns','Por coluna (9 cores)']],'style'):'')+'<div class="two">'+s.palette.slice(0,p.batch.mode===90&&s.paletteMode==='globe'?5:s.palette.length).map((c,i)=>color(p.batch.mode===75?'BINGO'[i]:s.paletteMode==='globe'?(i*18+1)+'–'+((i+1)*18):'Coluna '+(i+1),'palette:'+i,c,'style')).join('')+'</div>'+button('Restaurar cores do globo','globe-colors'))+'</details>'+
    '<details><summary>Contorno, forma e espaçamento</summary>'+group('',select('Formato da célula','shape',s.shape,[['square','Quadrada / arredondada'],['circle','Circular'],['hex','Hexagonal'],['pill','Pastilha']],'style')+
    pair(color('Moldura','border',s.border,'style')+color('Linhas','cellBorder',s.cellBorder,'style'))+pair(number('Moldura (mm)','borderWidth',s.borderWidth,0,3,.1,'style')+number('Linhas (mm)','cellBorderWidth',s.cellBorderWidth,0,3,.1,'style'))+
    pair(select('Estilo moldura','borderStyle',s.borderStyle,['solid','dashed','dotted','double'],'style')+select('Estilo linhas','cellBorderStyle',s.cellBorderStyle,['solid','dashed','dotted','double'],'style'))+
@@ -88,9 +89,10 @@ function renderLeft(){
  renderTabs();
 }
 let selectedCell='0';
+function editorCellIndex(s){if(selectedCell.startsWith('h'))return Number(selectedCell.slice(1));const i=Number(selectedCell),slot=chosen()?.kind==='card'?p.slots.indexOf(chosen()):0,card=pageCard(p,page,Math.max(0,slot));return cardPaletteIndex(p.batch.mode,card?.cells[i],i,s.paletteMode)}
 function renderCellColors(){
  const out=$('cellColors');if(!out)return;const sel=$('leftPanel').querySelector('[data-field=cellPick]');if(sel){if([...sel.options].some(o=>o.value===selectedCell))sel.value=selectedCell;else selectedCell=sel.value}
- const s=styleTarget(),c=s.cellOverrides[selectedCell],idx=selectedCell.startsWith('h')?Number(selectedCell.slice(1)):Number(selectedCell)%(p.batch.mode===75?5:9);
+ const s=styleTarget(),c=s.cellOverrides[selectedCell],idx=editorCellIndex(s);
  out.innerHTML=pair(color('Fundo','cellBg',c?.bg||mix(s.background,s.palette[idx],s.colorOpacity),'cell')+color('Texto','cellText',c?.text||s.text,'cell'))+button('Restaurar cores da célula','reset-cell');
 }
 function renderInspector(){
@@ -113,6 +115,7 @@ function rgb(hex){return [1,3,5].map(i=>parseInt(hex.slice(i,i+2),16))}
 function mix(bg,fg,opacity){const a=rgb(bg),b=rgb(fg),t=opacity/100;return '#'+a.map((n,i)=>Math.round(n+(b[i]-n)*t).toString(16).padStart(2,'0')).join('')}
 function rgba(hex,alpha){return 'rgba('+rgb(hex).join(',')+','+alpha/100+')'}
 function image(src,cls,alt=''){const i=el('img',cls);i.src=src;i.alt=alt;return i}
+function qrValue(card,s){return s.qrPayload==='registration'?cardRegistrationUrl(card.id):card.id}
 function renderTicket(card,o){
  const s=o.style||p.style,mode=p.batch.mode,cols=mode===75?5:9,rows=mode===75?5:3;
  const node=el('div','ticket model-'+s.model+' shape-'+s.shape),base=Math.max(.6,Math.min((o.w-s.padding*2)/cols,(o.h-s.padding*2)/(rows+(mode===75&&s.header?1:0)+1)));
@@ -123,7 +126,7 @@ function renderTicket(card,o){
   const head=el('div','ticket-head');
   if(s.logo)head.append(image(s.logo,'ticket-logo','Logomarca'));
   const title=el('div');if(s.showTitle){const b=el('strong');b.textContent=s.title;title.append(b);if(s.subtitle){const sub=el('small');sub.textContent=s.subtitle;title.append(sub)}}head.append(title);
-  if(s.showId||s.showNumber){const code=el('div','code');if(s.showNumber){const seq=el('strong');seq.textContent='Nº '+String(card.number).padStart(5,'0');code.append(seq)}if(s.showId){const id=el('small');id.textContent=card.id;code.append(id)}head.append(code)}if(s.showQR)head.append(qrCanvas(card.id,Math.min(s.qrSize,o.w*.28,o.h*.23)));node.append(head);
+  if(s.showId||s.showNumber){const code=el('div','code');if(s.showNumber){const seq=el('strong');seq.textContent='Nº '+String(card.number).padStart(5,'0');code.append(seq)}if(s.showId){const id=el('small');id.textContent=card.id;code.append(id)}head.append(code)}if(s.showQR)head.append(qrCanvas(qrValue(card,s),Math.min(s.qrSize,o.w*.28,o.h*.23)));node.append(head);
  }
  if(mode===75&&s.header){
   const h=el('div','bingo-head');
@@ -133,12 +136,12 @@ function renderTicket(card,o){
  card.cells.forEach((n,i)=>{
   const free=n===null&&mode===75,empty=n===null&&mode===90,c=el('div','cell'+(free?' free':empty?' empty':''));
   const ov=s.cellOverrides[String(i)];
-  if(!empty){c.style.background=ov?.bg||(s.model==='plain'?'transparent':free?s.background:mix(s.background,s.palette[i%cols],s.colorOpacity));c.style.color=ov?.text||s.text}
+  if(!empty){c.style.background=ov?.bg||(s.model==='plain'?'transparent':free?s.background:mix(s.background,s.palette[cardPaletteIndex(mode,n,i,s.paletteMode)],s.colorOpacity));c.style.color=ov?.text||s.text}
   if(free){
    c.classList.toggle('free-no-grid',!s.centerGrid);
    if(s.centerMode!=='blank'){
-    const mark=el('div','center-mark'+(s.centerOutline?' center-ring':''));mark.style.setProperty('--center-size',s.centerSize+'%');mark.style.setProperty('--center-height',s.centerSize+'cqh');mark.style.color=s.centerColor;mark.setAttribute('aria-label','Centro livre');
-    if(s.centerMode==='image'&&s.centerImage)mark.append(image(s.centerImage,'','Centro livre'));
+    const mark=el('div','center-mark'+(s.centerMode==='qr'?' center-qr-mark':s.centerOutline?' center-ring':''));mark.style.setProperty('--center-size',s.centerSize+'%');mark.style.setProperty('--center-height',s.centerSize+'cqh');mark.style.color=s.centerColor;mark.setAttribute('aria-label','Centro livre');
+    if(s.centerMode==='qr'){const q=qrCanvas(qrValue(card,s),s.qrSize);q.classList.add('center-qr');mark.append(q)}else if(s.centerMode==='image'&&s.centerImage)mark.append(image(s.centerImage,'','Centro livre'));
     else if(s.centerMode==='text')mark.textContent=s.centerText;
     else if(s.centerMode.startsWith('clover')){const clover=el('div','clover '+s.centerMode);for(let j=0;j<(s.centerMode==='clover4'?4:3);j++)clover.append(el('i'));clover.append(el('b'));mark.append(clover)}
     c.append(mark);
@@ -187,7 +190,7 @@ function renderSheet(){
 function renderAll(){$('projectName').value=p.name;if(scope==='selected'&&chosen()?.kind!=='card')scope='all';renderLeft();renderInspector();renderSheet();historyButtons()}
 function selectObject(id){selected=find(id)?id:null;if(chosen()?.kind!=='card'&&scope==='selected')scope='all';if(tab==='design')renderLeft();renderInspector();document.querySelectorAll('#sheet [data-object]').forEach(n=>n.classList.toggle('selected',n.dataset.object===selected))}
 function setModel(model){
- const s=styleTarget(),next=defaultStyle(p.batch.mode,model);for(const key of ['title','subtitle','footer','centerText','centerImage','centerMode','centerSize','centerGrid','centerOutline','centerColor','showQR','qrSize','logo','image','imageOpacity','showId','showNumber','showTitle','showFooter'])next[key]=s[key];
+ const s=styleTarget(),next=defaultStyle(p.batch.mode,model);for(const key of ['title','subtitle','footer','centerText','centerImage','centerMode','centerSize','centerGrid','centerOutline','centerColor','showQR','qrSize','qrPayload','logo','image','imageOpacity','showId','showNumber','showTitle','showFooter'])next[key]=s[key];
  mutate(()=>{const o=chosen();if(scope==='selected'&&o?.kind==='card')o.style=next;else p.style=next});
 }
 function regenerateGrid(cols,rows,count){
@@ -229,8 +232,8 @@ function handleField(e){
   return;
  }
  if(g==='project'){mutate(()=>p.copies=Math.round(value));return}
- if(g==='style'){mutate(()=>{if(key.startsWith('palette:')){const a=[...styleTarget().palette];a[Number(key.split(':')[1])]=value;setStyle('palette',a)}else setStyle(key,key==='weight'?Number(value):value)});return}
- if(g==='cell'){mutate(()=>{const s=styleTarget(),over=clone(s.cellOverrides),idx=selectedCell.startsWith('h')?Number(selectedCell.slice(1)):Number(selectedCell)%(p.batch.mode===75?5:9);over[selectedCell]||={bg:mix(s.background,s.palette[idx],s.colorOpacity),text:s.text};over[selectedCell][key==='cellBg'?'bg':'text']=value;setStyle('cellOverrides',over)});return}
+ if(g==='style'){mutate(()=>{if(key.startsWith('palette:')){const a=[...styleTarget().palette];a[Number(key.split(':')[1])]=value;setStyle('palette',a)}else if(key==='paletteMode'){setStyle(key,value);setStyle('palette',value==='globe'?defaultStyle(p.batch.mode).palette:cardColumnPalette(p.batch.mode))}else setStyle(key,key==='weight'?Number(value):value)});return}
+ if(g==='cell'){mutate(()=>{const s=styleTarget(),over=clone(s.cellOverrides),idx=editorCellIndex(s);over[selectedCell]||={bg:mix(s.background,s.palette[idx],s.colorOpacity),text:s.text};over[selectedCell][key==='cellBg'?'bg':'text']=value;setStyle('cellOverrides',over)});return}
  if(g==='paper'){mutate(()=>{p.paper[key]=value;if(['format','orientation','width','height','margin','gap'].includes(key)&&p.paper.layout==='grid')regenerateGrid(p.paper.columns,p.paper.rows,p.paper.count)});return}
  if(g==='object'&&chosen()){
   const o=chosen();if(o.locked&&['x','y','w','h','rotation'].includes(key)){message('Desbloqueie o elemento antes de alterar sua geometria.',true);renderInspector();return}
@@ -271,6 +274,7 @@ function runAction(action){
   case 'export-design':return download(designFromProject(p),'modelo-'+p.name+'.json');
   case 'save-design':return saveDesign();
   case 'open-designs':return openDesigns();
+  case 'globe-colors':return mutate(()=>{setStyle('paletteMode','globe');setStyle('palette',defaultStyle(p.batch.mode).palette)});
   case 'send-lot':return writeLot('inbox',{batch:p.batch,name:p.name,copies:p.copies}).then(()=>message('Lote enviado. No painel do sorteador, clique em Carregar lote do Studio.')).catch(e=>message('Falha ao enviar: '+e.message,true));
   case 'export-batch':return download({...p.batch,copies:p.copies},'lote-'+p.batch.id+'.json');
   case 'export-csv':return downloadCsv();

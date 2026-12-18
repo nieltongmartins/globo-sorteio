@@ -52,5 +52,5 @@ test('identidade do lote detecta alteração dos números e restauração manté
 test('QR byte mode L máscara 0 coincide com matrizes de referência independentes nos dois tamanhos',()=>{
  const vectors=[['ABCDEF123456-00001',25,'89442ceaf9458f78f9c56fa1bfd5f00e89d7f0112bf83a4be40268e0f5ffc696'],['A'.repeat(64)+'-00001',33,'881ac785edbdfbbc4b49ee40e87caadf6861020e6adbb6f722d077621f02b378']];
  for(const [id,n,hash] of vectors){const m=qrMatrix(id);assert.equal(m.length,n);assert.ok(m.flat().every(x=>x===0||x===1));assert.equal(createHash('sha256').update(m.flat().join('')).digest('hex'),hash)}
- assert.throws(()=>qrMatrix('x'.repeat(79)));
+ assert.throws(()=>qrMatrix('x'.repeat(135)));
 });

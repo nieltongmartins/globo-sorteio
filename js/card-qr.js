@@ -1,5 +1,5 @@
-// QR Code Model 2, byte mode, error correction L, mask 0, versions 2 and 4.
-// These versions each use one Reed-Solomon block. Payload is the exact card ID.
+// QR Code Model 2, byte mode, error correction L, mask 0, versions 2, 4, 5 and 6.
+// Version 6-L interleaves two equal Reed-Solomon blocks.
 const multiply=(a,b)=>{let v=0;for(;b;b>>>=1){if(b&1)v^=a;a=(a<<1)^((a&128)?0x11d:0)}return v};
 function ecc(data,count){
  let poly=[1],root=1;
@@ -9,13 +9,13 @@ function ecc(data,count){
  return buf.slice(data.length);
 }
 export function qrMatrix(value){
- const bytes=new TextEncoder().encode(value),v=bytes.length<=32?2:4,k=v===2?34:80,e=v===2?10:20,n=17+4*v;
- if(bytes.length>78)throw Error('Código da cartela muito longo para QR');
+ const bytes=new TextEncoder().encode(value),v=bytes.length<=32?2:bytes.length<=78?4:bytes.length<=106?5:6,k=({2:34,4:80,5:108,6:136})[v],e=({2:10,4:20,5:26,6:18})[v],n=17+4*v;
+ if(bytes.length>134)throw Error('Código da cartela muito longo para QR');
  const bits=[],append=(x,len)=>{for(let i=len-1;i>=0;i--)bits.push((x>>>i)&1)};
  append(4,4);append(bytes.length,8);bytes.forEach(x=>append(x,8));append(0,Math.min(4,k*8-bits.length));while(bits.length%8)bits.push(0);
  const data=[];for(let i=0;i<bits.length;i+=8)data.push(bits.slice(i,i+8).reduce((a,b)=>a*2+b,0));
  for(let i=0;data.length<k;i++)data.push(i%2?0x11:0xec);
- const words=[...data,...ecc(data,e)],m=Array.from({length:n},()=>Array(n).fill(null)),set=(x,y,b)=>{if(x>=0&&x<n&&y>=0&&y<n)m[y][x]=Number(!!b)};
+ const blocks=v===6?[data.slice(0,68),data.slice(68)]:[data],checks=blocks.map(b=>ecc(b,e));const words=[];for(let i=0;i<blocks[0].length;i++)for(const b of blocks)words.push(b[i]);for(let i=0;i<e;i++)for(const b of checks)words.push(b[i]);const m=Array.from({length:n},()=>Array(n).fill(null)),set=(x,y,b)=>{if(x>=0&&x<n&&y>=0&&y<n)m[y][x]=Number(!!b)};
  for(let i=0;i<n;i++){set(6,i,i%2===0);set(i,6,i%2===0)}
  for(const [x,y] of [[3,3],[n-4,3],[3,n-4]])for(let dy=-4;dy<=4;dy++)for(let dx=-4;dx<=4;dx++){const d=Math.max(Math.abs(dx),Math.abs(dy));set(x+dx,y+dy,d!==2&&d!==4)}
  for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++)set(n-7+dx,n-7+dy,Math.max(Math.abs(dx),Math.abs(dy))!==1);
