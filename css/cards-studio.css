@@ -20,3 +20,21 @@
 
 /* Centre labels stay readable in the larger default portrait grid. */
 .cell.free{font-size:calc(var(--number-size)*.36);word-break:normal;overflow-wrap:anywhere}
+
+/* Free square: visual only; a distinct optional grid and ring. */
+.cell.free {container-type:size;aspect-ratio:auto!important;width:100%!important;height:100%!important;border-radius:var(--cell-radius)!important}
+.cell.free.free-no-grid{border:0!important;background:transparent!important}
+.cell.free:not(.free-no-grid){border: max(.15mm,var(--cbw)) var(--cbs) var(--cell-border)}
+.center-mark{width:min(var(--center-size),var(--center-height,76cqh));height:auto;max-width:100%;max-height:100%;aspect-ratio:1;display:grid;place-items:center;position:relative;line-height:1;overflow:hidden}
+.center-ring{border:.18mm solid currentColor;border-radius:50%;padding:8%;box-sizing:border-box}
+.center-mark img{width:100%;height:100%;max-width:100%!important;max-height:100%!important;object-fit:contain}
+.clover{width:78%;aspect-ratio:1;position:relative;display:block}
+.clover i{position:absolute;width:42%;height:42%;background:currentColor;border-radius:75% 75% 30% 75%;left:8%;top:5%;transform:rotate(-8deg)}
+.clover i:nth-child(2){left:50%;top:5%;transform:rotate(90deg)}
+.clover i:nth-child(3){left:8%;top:47%;transform:rotate(-90deg)}
+.clover i:nth-child(4){left:50%;top:47%;transform:rotate(180deg)}
+.clover b{position:absolute;left:46%;top:50%;width:12%;height:48%;background:currentColor;border-radius:0 0 100% 0;transform:rotate(30deg);transform-origin:top}
+.clover3 i:first-child{left:29%;top:3%;transform:rotate(42deg)}
+.clover3 i:nth-child(2){left:52%;top:36%;transform:rotate(145deg)}
+.clover3 i:nth-child(3){left:5%;top:36%;transform:rotate(-50deg)}
+.ticket-qr{display:block;flex:none;background:white;image-rendering:pixelated;object-fit:contain;align-self:flex-start}
