@@ -1,4 +1,4 @@
-import {cardIdFromScan,locateBuyerCard,getBuyer,saveBuyer,deleteBuyer} from './buyer-store.js?v=1.16.0';
+import {cardIdFromScan,locateBuyerCard,getBuyer,saveBuyer,deleteBuyer} from './buyer-store.js?v=2.0.0';
 const $=id=>document.getElementById(id);let current=null,busy=false;
 function message(text,error=false){$('status').textContent=text;$('status').dataset.error=String(error)}
 function setBusy(value){busy=value;for(const el of document.querySelectorAll('button'))el.disabled=value}

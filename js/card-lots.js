@@ -1,4 +1,5 @@
-import {validateBatch} from './cards-model.js?v=1.16.0';
+import {normalizeManagement,eligibleCards} from './studio-pro.js?v=2.0.0';
+import {validateBatch} from './cards-model.js?v=2.0.0';
 import {normalizeNarration} from './bingo-estimate.js?v=1.13.1';
 const range=n=>Array.from({length:n},(_,i)=>i);
 const masks={
@@ -13,22 +14,24 @@ export function readLot(raw){
  const batch=validateBatch(raw?.batch||raw);
  // Rebuild trusted data instead of retaining arbitrary import fields.
  const clean={schema:batch.schema,version:batch.version,id:batch.id,mode:batch.mode,centerFree:batch.centerFree,ordered:batch.ordered,createdAt:typeof batch.createdAt==='string'?batch.createdAt.slice(0,40):'',cards:batch.cards.map(c=>({id:c.id,number:c.number,strip:batch.mode===90?c.strip:null,cells:[...c.cells]}))};
- return {batch:clean,name:typeof raw.name==='string'?raw.name.slice(0,140):clean.id,copies:Number.isInteger(raw.copies)&&raw.copies>=1&&raw.copies<=100?raw.copies:1};
+ return {batch:clean,management:normalizeManagement(raw.management,clean),name:typeof raw.name==='string'?raw.name.slice(0,140):clean.id,copies:Number.isInteger(raw.copies)&&raw.copies>=1&&raw.copies<=100?raw.copies:1};
 }
-export async function lotIdentity(lot){
- const b=lot.batch,bytes=new TextEncoder().encode(JSON.stringify([b.id,b.mode,b.centerFree,b.cards.map(c=>c.cells)]));
+async function hash(data){
+ const bytes=new TextEncoder().encode(JSON.stringify(data));
  const digest=await crypto.subtle.digest('SHA-256',bytes);
  return [...new Uint8Array(digest)].map(x=>x.toString(16).padStart(2,'0')).join('');
 }
+export function cardIdentity(lot){const b=lot.batch;return hash([b.id,b.mode,b.centerFree,b.cards.map(c=>c.cells)])}
+export async function lotIdentity(lot){const b=lot.batch,m=normalizeManagement(lot.management,b),ids=eligibleCards(b,m).map(c=>c.id),id=await cardIdentity(lot);return ids.length===b.cards.length&&!m.customEnabled?id:hash([id,ids,m.customEnabled?m.patterns:null,m.customEnabled?m.patternMode:null])}
 export function compileLot(lot,settings){
- const b=lot.batch,c=normalizeNarration({...settings,centerFree:b.centerFree,cards:b.cards.length},b.mode);
- const fixed=c.prize==='partial'&&c.partialMode==='fixed';
- const full=c.prize==='full',min=full?1:c.minPatterns;
- const groups=full?[{name:'Cartela cheia',positions:range(b.mode===75?25:27)}]:b.mode===90?range(3).map(r=>({name:'Linha '+(r+1),positions:range(9).map(i=>r*9+i)})):c.patterns.flatMap(k=>masks[k].map((positions,i)=>({name:({rows:'Linha',columns:'Coluna',diagonals:'Diagonal',outerCorners:'Cantos externos',innerCorners:'Cantos internos'})[k]+(masks[k].length>1?' '+(i+1):''),positions})));
- const cards=b.cards.map(card=>{
+ const b=lot.batch,m=normalizeManagement(lot.management,b),eligible=eligibleCards(b,m),c=normalizeNarration({...settings,centerFree:b.centerFree,cards:eligible.length},b.mode);
+ const fixed=!m.customEnabled&&c.prize==='partial'&&c.partialMode==='fixed';
+ const full=!m.customEnabled&&c.prize==='full',min=full?1:c.minPatterns;
+ const groups=m.customEnabled?m.patterns:full?[{name:'Cartela cheia',positions:range(b.mode===75?25:27)}]:b.mode===90?range(3).map(r=>({name:'Linha '+(r+1),positions:range(9).map(i=>r*9+i)})):c.patterns.flatMap(k=>masks[k].map((positions,i)=>({name:({rows:'Linha',columns:'Coluna',diagonals:'Diagonal',outerCorners:'Cantos externos',innerCorners:'Cantos internos'})[k]+(masks[k].length>1?' '+(i+1):''),positions})));
+ const cards=eligible.map(card=>{
   const valid=mask(card.cells.flatMap((n,i)=>n===null?[]:[i]));
   const patterns=groups.map(g=>({name:g.name,mask:mask(g.positions)&valid}));
-  const candidates=fixed?[]:min===1?patterns.map(p=>p.mask):patterns.flatMap((p,i)=>patterns.slice(i+1).map(q=>p.mask|q.mask));
+  const candidates=fixed?[]:m.customEnabled?(m.patternMode==='all'?[patterns.reduce((v,p)=>v|p.mask,0)]:patterns.map(p=>p.mask)):min===1?patterns.map(p=>p.mask):patterns.flatMap((p,i)=>patterns.slice(i+1).map(q=>p.mask|q.mask));
   return {card,valid,patterns,candidates:[...new Set(candidates)]};
  });
  return {lot,c,fixed,cards};

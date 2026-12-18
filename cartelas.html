@@ -3,36 +3,36 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Globo Bingo Studio · Cartelas</title>
-<link rel="stylesheet" href="./css/cards-studio.css?v=1.16.0">
+<link rel="stylesheet" href="./css/cards-studio.css?v=2.0.0">
 </head>
 <body>
 <header class="studio-header">
- <a class="brand" href="./index.html" aria-label="Voltar ao painel de sorteio"><span class="emblem">◉</span><span>GLOBO <b>BINGO</b><small>Studio de cartelas</small></span></a>
+ <a class="brand" href="./index.html" aria-label="Voltar ao painel de sorteio"><span class="emblem">◉</span><span>GLOBO <b>BINGO</b><small>Studio 2.0</small></span></a>
  <div class="project-heading"><label for="projectName">Projeto</label><input id="projectName" value="Meu bingo" maxlength="100" aria-label="Nome do projeto"></div>
  <nav class="header-actions" aria-label="Ações do projeto"><button id="newProject">Novo</button><button id="openSaved">Meus projetos</button><button id="saveProject">Salvar</button><button id="printOpen" class="primary">Imprimir / PDF</button></nav>
 </header>
 <main class="editor">
  <aside class="sidebar" aria-label="Configurações do estúdio">
   <nav class="side-tabs" aria-label="Ferramentas">
-   <button data-tab="batch" aria-pressed="true">▦ Cartelas</button><button data-tab="design" aria-pressed="false">◈ Aparência</button><button data-tab="paper" aria-pressed="false">▤ Folha</button><button data-tab="elements" aria-pressed="false">＋ Elementos</button>
+   <button data-tab="batch" aria-pressed="true">▦ Cartelas</button><button data-tab="design" aria-pressed="false">◈ Aparência</button><button data-tab="paper" aria-pressed="false">▤ Folha</button><button data-tab="elements" aria-pressed="false">＋ Elementos</button><button data-tab="lots" aria-pressed="false">▤ Lotes</button><button data-tab="prizes" aria-pressed="false">★ Premiação</button>
   </nav>
-  <div id="leftPanel" class="panel"></div>
+  <div class="studio-search"><input id="toolSearch" placeholder="Buscar ferramenta nesta aba" aria-label="Buscar ferramenta"><button id="advanced" aria-pressed="false">Avançado</button></div><div id="leftPanel" class="panel"></div>
  </aside>
  <section class="workspace" aria-label="Área de edição">
-  <div class="workspace-head"><div><h1>Estúdio de cartelas</h1><p id="paperInfo"></p></div><div class="actions"><button id="undo" title="Desfazer alteração" disabled>↶</button><button id="redo" title="Refazer alteração" disabled>↷</button></div></div>
-  <div class="toolbar"><div class="actions"><button id="prevPage" aria-label="Página anterior">‹</button><label class="page-label">Folha <input id="pageNum" type="number" min="1" value="1" aria-label="Número da folha"><span id="pageTotal"></span></label><button id="nextPage" aria-label="Próxima página">›</button></div><div class="actions"><button id="toggleGrid" aria-pressed="false">Grade</button><button id="toggleSnap" aria-pressed="true">Alinhar</button><label class="zoom">Zoom <select id="zoom" aria-label="Zoom"><option value="fit">Ajustar</option><option value=".6">60%</option><option value=".8">80%</option><option value="1">100%</option><option value="1.25">125%</option><option value="1.5">150%</option></select></label></div></div>
+  <div class="workspace-head"><div><h1>Estúdio de cartelas</h1><p id="paperInfo"></p></div><div class="actions"><button id="toggleLeft" title="Ocultar ou mostrar ferramentas" aria-pressed="false">☰</button><button id="toggleRight" title="Ocultar ou mostrar propriedades" aria-pressed="false">▥</button><button id="fullStudio" title="Tela cheia">⛶</button><button id="undo" title="Desfazer alteração" disabled>↶</button><button id="redo" title="Refazer alteração" disabled>↷</button></div></div>
+  <div class="toolbar"><div class="actions"><button id="prevPage" aria-label="Página anterior">‹</button><label class="page-label">Folha <input id="pageNum" type="number" min="1" value="1" aria-label="Número da folha"><span id="pageTotal"></span></label><button id="nextPage" aria-label="Próxima página">›</button></div><div class="actions"><button id="toggleRulers" aria-pressed="false">Réguas</button><button id="toggleGrid" aria-pressed="false">Grade</button><button id="toggleSnap" aria-pressed="true">Alinhar</button><label class="zoom">Zoom <select id="zoom" aria-label="Zoom"><option value="fit">Ajustar</option><option value=".6">60%</option><option value=".8">80%</option><option value="1">100%</option><option value="1.25">125%</option><option value="1.5">150%</option></select></label></div></div>
   <div id="canvasArea" class="canvas-area"><div id="sheetFrame"><div id="sheet" class="sheet screen-sheet" aria-label="Folha editável"></div></div></div>
   <div class="workspace-foot"><span id="stats"></span><span id="warning" role="status"></span></div>
  </section>
  <aside class="inspector" aria-label="Propriedades e camadas"><div class="inspector-heading"><h2>Propriedades</h2><p id="selectionHint">Selecione um elemento da folha.</p></div><div id="properties" class="panel"></div><section class="layers-panel"><h2>Camadas</h2><div id="layers"></div></section></aside>
 </main>
-<footer class="statusbar"><span id="status" role="status" aria-live="polite">Pronto para editar.</span><span>As alterações de design não modificam os números gerados.</span></footer>
+<footer class="statusbar"><span id="status" role="status" aria-live="polite">Pronto para editar.</span><span id="autoStatus">Rascunho local · aguardando edição</span></footer>
 <input type="file" id="importFile" accept=".json,application/json" hidden>
 <input type="file" id="imageFile" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
 <dialog id="savedDialog"><div class="dialog-title"><h2>Projetos salvos</h2><button data-close="savedDialog" aria-label="Fechar">×</button></div><p>Os projetos ficam no armazenamento deste navegador. Exporte um JSON para backup ou transferência.</p><div id="savedList"></div><div class="dialog-actions"><button id="importSaved">Importar JSON</button></div></dialog>
 <dialog id="modelsDialog"><div class="dialog-title"><h2>Meus modelos visuais</h2><button data-close="modelsDialog" aria-label="Fechar">×</button></div><p>Modelos preservam a aparência e composição da folha sem os números. Aplique a um lote da mesma modalidade.</p><div id="modelsList"></div></dialog>
-<dialog id="printDialog"><div class="dialog-title"><h2>Preparar impressão</h2><button data-close="printDialog" aria-label="Fechar">×</button></div><p>Escolha a faixa de folhas. Para PDF, selecione “Salvar como PDF” na janela de impressão. Ative gráficos de fundo, escala 100% e margens nenhuma.</p><div class="two"><label>Primeira folha<input id="printStart" type="number" min="1" value="1"></label><label>Última folha<input id="printEnd" type="number" min="1" value="1"></label></div><p id="printWarning" class="warning"></p><div class="dialog-actions"><button data-close="printDialog">Cancelar</button><button id="doPrint" class="primary">Imprimir / salvar PDF</button></div></dialog>
-<div id="printRoot" aria-hidden="true"></div><style id="pageCss"></style>
-<script type="module" src="./js/cards-studio.js?v=1.16.0"></script>
+<dialog id="printDialog"><div class="dialog-title"><h2>Preparar impressão</h2><button data-close="printDialog" aria-label="Fechar">×</button></div><p>Escolha a faixa de folhas. Baixe o PDF rasterizado diretamente (até 20 folhas por vez), ou use a impressão nativa para fidelidade máxima ao editor. Ative gráficos de fundo, escala 100% e margens nenhuma.</p><div class="two"><label>Primeira folha<input id="printStart" type="number" min="1" value="1"></label><label>Última folha<input id="printEnd" type="number" min="1" value="1"></label></div><div class="two"><label class="check"><input id="printDuplex" type="checkbox">Verso (frente/verso)</label><label class="check"><input id="printNumbering" type="checkbox">Numerar páginas</label></div><label>Texto do verso<input id="printBackText" maxlength="500" placeholder="Regulamento, evento ou contato"></label><input id="printCardId" type="hidden"><p id="printSummary"></p><p id="printHistory" class="muted"></p><p id="printWarning" class="warning"></p><div class="dialog-actions"><button data-close="printDialog">Cancelar</button><button id="directPdf">Baixar PDF</button><button id="doPrint" class="primary">Imprimir / salvar PDF</button></div></dialog>
+<dialog id="extraDialog"><div class="dialog-title"><h2 id="extraTitle">Biblioteca</h2><button data-close="extraDialog" aria-label="Fechar">×</button></div><div id="extraList"></div></dialog><div id="printRoot" aria-hidden="true"></div><style id="pageCss"></style>
+<script type="module" src="./js/cards-studio.js?v=2.0.0"></script>
 </body>
 </html>

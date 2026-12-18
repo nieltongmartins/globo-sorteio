@@ -1,10 +1,11 @@
+import {normalizeManagement} from './studio-pro.js?v=2.0.0';
 import {groupColors} from './visual.js?v=1.12.2';
 // Pure, independent card model. Never imports or mutates the drawing engine.
 export const PAPER_SIZES = { A4:[210,297], A3:[297,420], A5:[148,210], Carta:[215.9,279.4], Ofício:[215.9,355.6] };
 export const MAX_CARDS = 10000;
 export const MODELS = {
  classic:'Clássica colorida', balls:'Bolinhas', sphere:'Bolas 3D', economy:'Econômica', premium:'Premium',
- minimal:'Minimalista', neon:'Neon', retro:'Retrô', hex:'Hexagonal', pill:'Pastilhas', plain:'Sem molduras', gold:'Luxo'
+ minimal:'Minimalista', neon:'Neon', retro:'Retrô', hex:'Hexagonal', pill:'Pastilhas', plain:'Sem molduras', gold:'Luxo', premiumGold:'Premium Gold',glass:'Glass Color',festival:'Bingo Festival',neonPro:'Neon Pro',vintage:'Vintage',economyPlus:'Econômica Plus',junina:'Festa Junina',natal:'Natal',religioso:'Encontro de Fé',sport:'Esportivo'
 };
 const palette75=[...groupColors];
 const palette90=[...groupColors,...groupColors.slice(0,4)];
@@ -120,6 +121,16 @@ export function defaultStyle(mode=75,model='classic'){
  if(model==='neon')Object.assign(p,{background:'#10182c',headerText:'#10182c',palette:Array(p.palette.length).fill('#45e6ed'),text:'#b5faff',titleColor:'#b5faff',border:'#26dce9',cellBorder:'#26dce9',colorOpacity:12});
  if(model==='retro')Object.assign(p,{background:'#f9ecd0',palette:Array(p.palette.length).fill('#e2c297'),headerText:'#4f3624',text:'#443020',titleColor:'#443020',border:'#946c41',cellBorder:'#9c7c54',radius:0,cellRadius:0});
  if(model==='plain')Object.assign(p,{background:'#ffffff',opacity:0,palette:Array(p.palette.length).fill('#ffffff'),headerText:'#23354a',borderWidth:0,cellBorderWidth:0,colorOpacity:0});
+ if(model==='premiumGold')Object.assign(p,{background:'#15202b',palette:Array(p.palette.length).fill('#c4a05e'),text:'#f8e7bd',titleColor:'#f8e7bd',headerText:'#15202b',border:'#c4a05e',cellBorder:'#c4a05e',colorOpacity:18,borderStyle:'double'});
+ if(model==='glass')Object.assign(p,{background:'#edf4fb',shape:'circle',cellBorderWidth:.15,border:'#9ab7d4',colorOpacity:26,paletteMode:'globe'});
+ if(model==='festival')Object.assign(p,{background:'#562b79',palette:['#ec7d42','#fbb741','#42be8f','#428ed6','#d96db6',...palette90].slice(0,p.palette.length),text:'#ffffff',titleColor:'#ffffff',border:'#fbb741',cellRadius:3,colorOpacity:25,shape:'pill'});
+ if(model==='neonPro')Object.assign(p,{background:'#090e22',palette:[...p.palette],text:'#c6fff8',titleColor:'#8dfef4',border:'#35ddd4',cellBorder:'#35ddd4',colorOpacity:20,paletteMode:'globe'});
+ if(model==='vintage')Object.assign(p,{background:'#f3e5c9',palette:Array(p.palette.length).fill('#b48a55'),text:'#533323',titleColor:'#533323',headerText:'#ffffff',border:'#824b2c',cellBorder:'#824b2c',colorOpacity:14,font:'Georgia',radius:0});
+ if(model==='economyPlus')Object.assign(p,{palette:Array(p.palette.length).fill('#ffffff'),text:'#111111',titleColor:'#111111',headerText:'#111111',border:'#444444',cellBorder:'#444444',colorOpacity:0,cellRadius:0,borderWidth:.2,cellBorderWidth:.15});
+ if(model==='junina')Object.assign(p,{title:'BINGO JUNINO',background:'#fff2d4',palette:['#c84728','#c27b29','#326c4c','#b49b28','#315f9b',...palette90].slice(0,p.palette.length),border:'#a6502e',titleColor:'#653721',colorOpacity:30});
+ if(model==='natal')Object.assign(p,{title:'BINGO DE NATAL',background:'#fff8eb',palette:Array.from({length:p.palette.length},(_,i)=>i%2?'#b5323d':'#247854'),border:'#a57e3b',titleColor:'#246444',colorOpacity:20});
+ if(model==='religioso')Object.assign(p,{title:'BINGO BENEFICENTE',background:'#f9f6ed',palette:Array(p.palette.length).fill('#8eafcb'),headerText:'#20354a',titleColor:'#20354a',border:'#ad904f',colorOpacity:20,font:'Georgia'});
+ if(model==='sport')Object.assign(p,{title:'BINGO ESPORTIVO',background:'#102e27',palette:Array(p.palette.length).fill('#339b70'),text:'#ffffff',titleColor:'#dcf7d9',border:'#43c788',colorOpacity:20,shape:'pill'});
  if(model==='gold')Object.assign(p,{background:'#123131',palette:Array(p.palette.length).fill('#bba05c'),headerText:'#152f2e',titleColor:'#eed58f',text:'#eed58f',border:'#c9a854',cellBorder:'#bd9b4b',colorOpacity:10,borderStyle:'double'});
  return p;
 }
@@ -175,7 +186,7 @@ export function gridSlots(paper,columns,rows,count=columns*rows,order='row'){
 }
 export function defaultProject(){
  const paper={format:'A4',width:210,height:297,orientation:'portrait',margin:8,gap:4,background:'#ffffff',cut:false,columns:2,rows:2,count:4,layout:'grid'};
- return {schema:'globo-bingo.project',version:1,name:'Meu bingo',batch:generateBatch(),copies:1,paper,style:defaultStyle(),slots:gridSlots(paper,2,2,4),layers:[]};
+ const batch=generateBatch();return {schema:'globo-bingo.project',version:1,name:'Meu bingo',batch,management:normalizeManagement(null,batch),copies:1,paper,style:defaultStyle(),slots:gridSlots(paper,2,2,4),layers:[]};
 }
 export function projectPages(p){return Math.ceil(p.batch.cards.length*p.copies/p.slots.length)}
 export function pageCard(p,page,slotIndex){
@@ -190,11 +201,11 @@ export function layoutWarning(p){
 function normObject(raw,kind,idx,mode){
  const card=kind==='card',a={id:kind+'-'+idx,name:string(raw.name,70,card?'Cartela '+(idx+1):'Elemento '+(idx+1)),kind,
  x:clamp(raw.x,-1000,1000,8),y:clamp(raw.y,-1000,1000,8),w:clamp(raw.w,3,1000,50),h:clamp(raw.h,3,1000,50),
- rotation:clamp(raw.rotation,-360,360,0),alpha:clamp(raw.alpha,0,100,100),locked:bool(raw.locked,false)};
+ rotation:clamp(raw.rotation,-360,360,0),alpha:clamp(raw.alpha,0,100,100),locked:bool(raw.locked,false),groupId:typeof raw.groupId==='string'?raw.groupId.slice(0,80):null};
  if(card){a.style=raw.style&&typeof raw.style==='object'?normalizeStyle(raw.style,mode):null;return a}
  return {...a,kind:pick(raw.kind,['image','text','shape'],'shape'),src:allowedImage(raw.src),text:string(raw.text,1000,'Texto'),color:color(raw.color,'#122a43'),fill:color(raw.fill,'#a9c9e4'),
  font:pick(raw.font,FONTS,'Arial'),size:clamp(raw.size,1,80,8),weight:int(raw.weight,400,900,700),align:pick(raw.align,['left','center','right'],'center'),fit:pick(raw.fit,['cover','contain','fill'],'cover'),
- shape:pick(raw.shape,['rect','ellipse','line'],'rect'),radius:clamp(raw.radius,0,100,0),behind:bool(raw.behind,true)};
+ shape:pick(raw.shape,['rect','ellipse','line'],'rect'),gradient:bool(raw.gradient,false),fill2:color(raw.fill2,'#ffffff'),shadow:clamp(raw.shadow,0,20,0),radius:clamp(raw.radius,0,100,0),behind:bool(raw.behind,true)};
 }
 export function normalizeProject(raw){
  if(!raw||raw.schema!=='globo-bingo.project'||raw.version!==1)throw Error('Arquivo de projeto incompatível');
@@ -203,7 +214,7 @@ export function normalizeProject(raw){
  margin:clamp(r.margin,0,100,8),gap:clamp(r.gap,0,30,4),background:color(r.background,'#ffffff'),cut:bool(r.cut,false),columns:int(r.columns,1,30,2),rows:int(r.rows,1,30,2),count:int(r.count,1,900,4),layout:pick(r.layout,['grid','free'],'grid')};
  const slots=Array.isArray(raw.slots)&&raw.slots.length&&raw.slots.length<=900?raw.slots.map((v,i)=>normObject(v,'card',i,batch.mode)):gridSlots(paper,paper.columns,paper.rows,paper.count,batch.mode===90?'column':'row');
  const layers=Array.isArray(raw.layers)?raw.layers.slice(0,100).map((v,i)=>normObject(v,'layer',i,batch.mode)):[];
- return {schema:'globo-bingo.project',version:1,name:string(raw.name,100,'Meu bingo'),batch:clone(batch),copies:int(raw.copies,1,100,1),paper,style:normalizeStyle(raw.style||{},batch.mode),slots,layers};
+ return {schema:'globo-bingo.project',version:1,name:string(raw.name,100,'Meu bingo'),batch:clone(batch),management:normalizeManagement(raw.management,batch),copies:int(raw.copies,1,100,1),paper,style:normalizeStyle(raw.style||{},batch.mode),slots,layers};
 }
 export function designFromProject(p){return {schema:'globo-bingo.design',version:1,mode:p.batch.mode,paper:clone(p.paper),style:clone(p.style),slots:clone(p.slots),layers:clone(p.layers)}}
 export function applyDesign(p,design){
