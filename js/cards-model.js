@@ -1,4 +1,4 @@
-import {normalizeManagement} from './studio-pro.js?v=2.0.0';
+import {normalizeManagement,MIN_FONT_ADJUSTMENT} from './studio-pro.js?v=2.0.2';
 import {groupColors} from './visual.js?v=1.12.2';
 // Pure, independent card model. Never imports or mutates the drawing engine.
 export const PAPER_SIZES = { A4:[210,297], A3:[297,420], A5:[148,210], Carta:[215.9,279.4], Ofício:[215.9,355.6] };
@@ -145,7 +145,7 @@ export function normalizeStyle(raw={},mode=75){
  o.paletteMode=pick(raw.paletteMode,['globe','columns'],raw.palette&&mode===90?'columns':d.paletteMode);o.qrPayload=pick(raw.qrPayload,['registration','id'],d.qrPayload);o.palette=d.palette.map((c,i)=>color(raw.palette?.[i],c));
  for(const k of ['centerImage','logo','image'])o[k]=allowedImage(raw[k]);
  for(const k of ['colorOpacity','opacity','imageOpacity'])o[k]=clamp(raw[k],0,100,d[k]);
- for(const k of ['numberSize','titleSize','headerSize','footerSize'])o[k]=clamp(raw[k],0,25,d[k]);
+ for(const k of ['numberSize','titleSize','headerSize','footerSize'])o[k]=clamp(raw[k],MIN_FONT_ADJUSTMENT,25,d[k]);
  for(const k of ['borderWidth','cellBorderWidth','radius','cellRadius','padding','gap'])o[k]=clamp(raw[k],0,k.includes('Width')?3:15,d[k]);
  for(const k of ['header','showTitle','showId','showNumber','showFooter','centerGrid','centerOutline','showQR'])o[k]=bool(raw[k],d[k]);
  o.font=pick(raw.font,FONTS,d.font);o.weight=int(raw.weight,400,900,d.weight);o.shape=pick(raw.shape,['square','circle','hex','pill'],d.shape);
@@ -233,4 +233,5 @@ export function applyDesign(p,design){
  if(!design||design.schema!=='globo-bingo.design'||design.version!==1||design.mode!==p.batch.mode)throw Error('Modelo incompatível com a modalidade atual');
  return normalizeProject({...p,paper:design.paper,style:design.style,slots:design.slots,layers:design.layers});
 }
+
 
