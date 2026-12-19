@@ -1,5 +1,6 @@
 // Contextual help: explicit descriptions, no generic fallback for controls.
 export const help={
+ showHelp:'Mostra ou oculta os ícones e balões de explicação de todos os comandos. A preferência é compartilhada com o Studio neste navegador.',
  boardLayout:'Escolhe a aparência do painel, sem alterar as bolas sorteadas. Funciona no globo físico e virtual.',
  boardSize:'Ajusta o tamanho visual das bolas e a largura mínima das casas.',
  boardNumber:'Ajusta somente o tamanho dos números, sem alterar as casas.',
@@ -258,3 +259,4 @@ export const metricHelp={
 for(let i=0;i<8;i++)help['apsSector'+i]='Potência vertical relativa do setor '+(i+1)+' do APS. 100% sem redução; valores menores indicam modulação local. Não representa a potência total do motor.';
 for(let i=0;i<5;i++)help['palette-color-'+i]='Cor visual do grupo '+(i+1)+' de bolas ('+'BINGO'[i]+' no modo 75). Use o seletor de cor; não altera massa, força ou probabilidade.';
 export function rangeText(control){if(!control)return '';if(control.tagName==='SELECT')return 'Opções: '+Array.from(control.options).map(o=>o.textContent.trim()).filter(Boolean).join(' · ');if(control.type==='checkbox')return 'Opções: ligado / desligado.';if(control.type==='number'||control.type==='range'||['METER','PROGRESS'].includes(control.tagName)){const min=control.getAttribute('min')??'0',max=control.getAttribute('max'),step=control.getAttribute('step');return max===null?'':'Faixa: '+min.replace('.',',')+' a '+max.replace('.',',')+(step?' · passo '+step.replace('.',','):'')+'.'}return ''}
+
