@@ -208,10 +208,16 @@ body.tv-mode .lot-panel{display:none}
 .lot-links{display:flex;flex-wrap:wrap;gap:8px 14px;justify-content:flex-end}#lotBuyerArea{padding:9px;border:1px solid var(--line);border-radius:8px}#lotBuyerLink{color:var(--accent);font-size:.85rem}#lotBuyer{overflow-wrap:anywhere}
 
 
-/* Shared operator preference; hidden help leaves the original controls in their layout. */
+/* Hide only help itself; preserve the flex/grid item that owns each control. */
 .help-preference{padding:8px 12px;border-bottom:1px solid var(--line);font-size:12px;color:var(--muted)}
 .help-preference label{display:flex;align-items:center;gap:7px;cursor:pointer}
 .help-preference input{accent-color:var(--accent);width:auto}
 .context-help-disabled .context-help-icon,.context-help-disabled .context-help-panel{display:none!important}
-.context-help-disabled .context-help-wrap{display:contents!important}
+.context-help-disabled .context-help-wrap{gap:0}
 .context-help-disabled .context-help-wrap>canvas{max-width:100%!important}
+
+/* Keep short navigation commands at their intrinsic width in either help state. */
+.head-right,.camera-bar{min-width:0;flex-wrap:wrap}
+.head-right>.context-help-action,.camera-bar>.context-help-action{flex:0 0 auto;min-width:max-content}
+.head-right>.context-help-action>button:not(.context-help-icon),.camera-bar>.context-help-action>button:not(.context-help-icon){flex:none;min-width:max-content;white-space:nowrap}
+.camera-bar{width:max-content;max-width:calc(100% - 16px);justify-content:center}
