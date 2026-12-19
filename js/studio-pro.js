@@ -45,7 +45,8 @@ export function printPreflight(p,paperSize){
  for(let i=0;i<p.slots.length;i++){
   const o=p.slots[i],s=o.style||p.style,b=bounds[i],cw=(o.w-s.padding*2-(cols-1)*s.gap)/cols,ch=(o.h-s.padding*2)/(rows+(s.header&&p.batch.mode===75?1:0)+1);
   if(b.x<0||b.y<0||b.x+b.w>w+.01||b.y+b.h>h+.01)warnings.add('Cartelas ultrapassam a folha.');
-  if(cw<6||ch<6||(s.numberSize&&s.numberSize>Math.min(cw,ch)*.85))warnings.add('Números podem ficar muito pequenos ou cortados.');
+  const font=cardTypography(s,o,p.batch.mode).number;
+  if(cw<6||ch<6||font<1.5||font>Math.min(cw,ch)*.85)warnings.add('Números podem ficar muito pequenos ou cortados.');
   if(s.showId&&o.w<42)warnings.add('Código de identificação pode ficar pequeno.');
   if((s.showQR&&Math.min(s.qrSize,o.w*.25)<15)||(p.batch.centerFree&&s.centerMode==='qr'&&Math.min(cw,ch)*s.centerSize/100<15))warnings.add('QR Code pequeno: teste a leitura na impressão física.');
   if(s.palette.some(c=>contrastRatio(s.text,blend(s.background,c,s.colorOpacity/100))<3))warnings.add('Há combinações de baixo contraste nos números.');
@@ -65,4 +66,25 @@ export function alignObjects(objects,action,paper){
  }
  const lone=objects.length===1,loX=lone?0:minX,hiX=lone?paper.w:maxX,loY=lone?0:minY,hiY=lone?paper.h:maxY;
  objects.forEach((o,i)=>{const q=b[i];if(action==='left')o.x+=loX-q.x;else if(action==='right')o.x+=hiX-q.x-q.w;else if(action==='center-x')o.x+=(loX+hiX-q.w)/2-q.x;else if(action==='top')o.y+=loY-q.y;else if(action==='bottom')o.y+=hiY-q.y-q.h;else if(action==='center-y')o.y+=(loY+hiY-q.h)/2-q.y});
+}
+
+
+
+// Positive values retain the legacy fixed millimetres; negatives are a
+// percentage reduction of each slot's automatic type size.
+export const MIN_FONT_ADJUSTMENT=-90;
+export function resolveFontSize(value,automatic){
+ const v=Number(value);
+ if(!Number.isFinite(v)||v===0)return automatic;
+ return v<0?automatic*(1+Math.max(MIN_FONT_ADJUSTMENT,v)/100):Math.min(25,v);
+}
+export function cardTypography(s,slot,mode){
+ const cols=mode===75?5:9,rows=mode===75?5:3;
+ const base=Math.max(.6,Math.min((slot.w-s.padding*2)/cols,(slot.h-s.padding*2)/(rows+(mode===75&&s.header?1:0)+1)));
+ return {
+  number:resolveFontSize(s.numberSize,base*.66),
+  title:resolveFontSize(s.titleSize,Math.max(.8,base*.28)),
+  header:resolveFontSize(s.headerSize,base*.65),
+  footer:resolveFontSize(s.footerSize,Math.max(.7,base*.25))
+ };
 }

@@ -21,6 +21,13 @@ test('estúdio inicia, distribui 16 cartelas, acrescenta arte e conserva pagina�
  const click=dataset=>doc.listeners.click({target:{closest:()=>({dataset})}});
  const change=(group,field,value,type='select-one')=>doc.listeners.change({target:{dataset:{group,field},value,type,min:'1',max:'900'}});
  assert.equal(get('sheet').children.length,4);assert.match(get('stats').textContent,/24 cartelas únicas/);
+ click({tab:'design'});
+ const originalNumber=parseFloat(get('sheet').children[0].children[0].style['--number-size']);
+ assert.match(get('leftPanel').innerHTML,/data-field="numberSize"[^>]+min="-90"/);
+ doc.listeners.change({target:{dataset:{group:'style',field:'numberSize'},type:'number',value:'-20',min:'-90',max:'25'}});
+ const reduced=parseFloat(get('sheet').children[0].children[0].style['--number-size']);
+ assert.ok(Math.abs(reduced-originalNumber*.8)<1e-9);
+ get('undo').onclick();assert.equal(parseFloat(get('sheet').children[0].children[0].style['--number-size']),originalNumber);
  click({tab:'paper'});assert.match(get('leftPanel').innerHTML,/Posicionamento livre/);
  change('ui','preset','16');click({action:'apply-grid'});
  assert.equal(get('sheet').children.length,16);assert.match(get('stats').textContent,/16 por folha/);
@@ -49,4 +56,5 @@ test('estúdio inicia, distribui 16 cartelas, acrescenta arte e conserva pagina�
  assert.match(get('stats').textContent,/12 cartelas únicas/);assert.match(get('stats').textContent,/6 por folha/);
  assert.equal(get('sheet').children.length,7);
 });
+
 

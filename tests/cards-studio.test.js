@@ -72,7 +72,7 @@ test('modelos, estilos e arquivos de imagem são restritos a valores seguros',()
   const s=normalizeStyle(defaultStyle(mode,model),mode);assert.equal(s.palette.length,mode===75?5:9);assert.equal(s.model,model);
  }
  const s=normalizeStyle({background:'url(javascript:alert(1))',font:'invalid',numberSize:-1,centerImage:'https://invalid.example/img.png'});
- assert.equal(s.background,'#ffffff');assert.equal(s.font,'Arial');assert.equal(s.numberSize,0);assert.equal(s.centerImage,'');
+ assert.equal(s.background,'#ffffff');assert.equal(s.font,'Arial');assert.equal(s.numberSize,-1);assert.equal(s.centerImage,'');
  assert.equal(allowedImage('data:image/svg+xml;base64,abc'),'');
 });
 test('avisa quando cartelas ficam pequenas ou fora da folha',()=>{
@@ -114,3 +114,4 @@ test('reset respeita modelo de cinco cartelas e aumenta grade se necessário',()
 test('reset em 90 bolas preserva disposição por colunas',()=>{
  const p=defaultProject();p.batch=generateBatch({mode:90,quantity:2});Object.assign(p.paper,{columns:2,rows:6,count:12});p.slots=gridSlots(p.paper,2,6,12,'column');const original=structuredClone(p.slots);p.slots[3].y=2;resetCardPositions(p);assert.deepEqual(p.slots,original);
 });
+

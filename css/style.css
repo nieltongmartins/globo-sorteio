@@ -206,3 +206,12 @@ body.tv-mode .lot-panel{display:none}
 @media(max-width:600px){#board .board-ball-disc strong{font-size:11px}}
 
 .lot-links{display:flex;flex-wrap:wrap;gap:8px 14px;justify-content:flex-end}#lotBuyerArea{padding:9px;border:1px solid var(--line);border-radius:8px}#lotBuyerLink{color:var(--accent);font-size:.85rem}#lotBuyer{overflow-wrap:anywhere}
+
+
+/* Shared operator preference; hidden help leaves the original controls in their layout. */
+.help-preference{padding:8px 12px;border-bottom:1px solid var(--line);font-size:12px;color:var(--muted)}
+.help-preference label{display:flex;align-items:center;gap:7px;cursor:pointer}
+.help-preference input{accent-color:var(--accent);width:auto}
+.context-help-disabled .context-help-icon,.context-help-disabled .context-help-panel{display:none!important}
+.context-help-disabled .context-help-wrap{display:contents!important}
+.context-help-disabled .context-help-wrap>canvas{max-width:100%!important}

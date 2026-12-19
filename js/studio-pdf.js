@@ -1,4 +1,5 @@
-import {paperSize,pageCard,cardPaletteIndex} from './cards-model.js?v=2.0.0';
+import {cardTypography} from './studio-pro.js?v=2.0.2';
+import {paperSize,pageCard,cardPaletteIndex} from './cards-model.js?v=2.0.2';
 import {qrMatrix} from './card-qr.js?v=1.16.0';
 import {cardRegistrationUrl} from './buyer-store.js?v=2.0.0';
 const enc=new TextEncoder(),bytes=s=>enc.encode(s);
@@ -23,7 +24,7 @@ function qr(c,value,x,y,size){const m=qrMatrix(value),unit=size/(m.length+8);c.f
 async function loadImages(p){const srcs=new Set();for(const s of [p.style,...p.slots.map(o=>o.style).filter(Boolean)])for(const k of ['logo','image','centerImage'])if(s[k])srcs.add(s[k]);for(const o of p.layers)if(o.src)srcs.add(o.src);const map=new Map();await Promise.all([...srcs].map(async src=>{const i=new Image();i.src=src;await i.decode();map.set(src,i)}));return map}
 function image(c,img,x,y,w,h,fit='contain'){if(!img||w<=0||h<=0)return;if(fit==='fill'){c.drawImage(img,x,y,w,h);return}const scale=(fit==='cover'?Math.max:Math.min)(w/img.naturalWidth,h/img.naturalHeight),iw=img.naturalWidth*scale,ih=img.naturalHeight*scale;c.save();c.beginPath();c.rect(x,y,w,h);c.clip();c.drawImage(img,x+(w-iw)/2,y+(h-ih)/2,iw,ih);c.restore()}
 function drawCard(c,p,o,card,images){
- const s=o.style||p.style,w=o.w,h=o.h,cols=p.batch.mode===75?5:9,rows=p.batch.mode===75?5:3,pad=s.padding+s.borderWidth/2,gap=s.gap,base=Math.max(.6,Math.min((w-2*pad)/cols,(h-2*pad)/(rows+(p.batch.mode===75&&s.header?1:0)+1))),ns=s.numberSize||base*.66,ts=s.titleSize||Math.max(.8,base*.28),hs=s.headerSize||base*.65,fs=s.footerSize||Math.max(.7,base*.25);
+ const s=o.style||p.style,w=o.w,h=o.h,cols=p.batch.mode===75?5:9,rows=p.batch.mode===75?5:3,pad=s.padding+s.borderWidth/2,gap=s.gap,type=cardTypography(s,o,p.batch.mode),ns=type.number,ts=type.title,hs=type.header,fs=type.footer;
  c.save();c.beginPath();c.rect(0,0,w,h);c.clip();const payload=s.qrPayload==='registration'?cardRegistrationUrl(card.id):card.id;
  c.save();c.globalAlpha*=s.opacity/100;rect(c,0,0,w,h,s.radius,s.background);c.restore();if(s.image){c.save();c.globalAlpha*=s.imageOpacity/100;image(c,images.get(s.image),0,0,w,h,'cover');c.restore()}
  rect(c,s.borderWidth/2,s.borderWidth/2,w-s.borderWidth,h-s.borderWidth,s.radius,null,s.border,s.borderWidth);let y=pad,usable=w-pad*2,cw=(usable-gap*(cols-1))/cols;const showHead=s.showTitle||s.showId||s.showNumber||s.showQR||s.logo,qsize=s.showQR?Math.min(s.qrSize,w*.28,h*.23):0,headH=showHead?Math.max(ts*1.5+(s.subtitle?fs:0),fs*(s.showNumber&&s.showId?2.4:1.2),qsize):0;
@@ -52,3 +53,4 @@ export async function exportStudioPdf(p,start,end,options={}){
  for(let i=start;i<=end;i++){c.setTransform(scale,0,0,scale,0,0);c.fillStyle=p.paper.background;c.fillRect(0,0,w,h);for(const o of p.layers.filter(o=>o.behind))drawObject(c,p,o,null,images);p.slots.forEach((o,j)=>{const card=pageCard(p,i,j);if(!options.cardId||card?.id===options.cardId)drawObject(c,p,o,card,images)});for(const o of p.layers.filter(o=>!o.behind))drawObject(c,p,o,null,images);if(options.numbering)text(c,(i+1),w-3,h-2.5,2.8,'#333333','Arial',400,20,'right');await add();if(options.duplex){c.fillStyle='#ffffff';c.fillRect(0,0,w,h);const lines=(options.backText||p.name).split('\n');lines.forEach((s,j)=>text(c,s,w/2,h/2+(j-(lines.length-1)/2)*6,5,'#111111','Arial',400,w-24));await add()}}
  return buildPdf(pages,w,h);
 }
+

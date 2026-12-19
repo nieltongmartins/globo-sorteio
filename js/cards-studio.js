@@ -1,9 +1,11 @@
-import {exportStudioPdf} from './studio-pdf.js?v=2.0.0';
-import {normalizeManagement,lotCounts,printPlan,printPreflight,alignObjects,patternPresets,cardStatuses,relativeBounds} from './studio-pro.js?v=2.0.0';
+import {mountHelp} from './help-ui.js?v=2.0.2';
+import {studioHelpFor} from './studio-help.js?v=2.0.2';
+import {exportStudioPdf} from './studio-pdf.js?v=2.0.2';
+import {normalizeManagement,lotCounts,printPlan,printPreflight,alignObjects,patternPresets,cardStatuses,relativeBounds,cardTypography,MIN_FONT_ADJUSTMENT} from './studio-pro.js?v=2.0.2';
 import {cardRegistrationUrl,getBuyer,saveBuyer,deleteBuyer} from './buyer-store.js?v=2.0.0';
 import {qrCanvas} from './card-qr.js?v=1.16.0';
 import {writeLot,cardIdentity} from './card-lots.js?v=2.0.0';
-import {PAPER_SIZES,MODELS,FONTS,MAX_CARDS,cardPaletteIndex,cardColumnPalette,defaultProject,defaultStyle,generateBatch,validateBatch,normalizeProject,normalizeStyle,paperSize,gridSlots,suggestGrid,projectPages,pageCard,layoutWarning,designFromProject,applyDesign,allowedImage,resetCardPositions} from './cards-model.js?v=2.0.1';
+import {PAPER_SIZES,MODELS,FONTS,MAX_CARDS,cardPaletteIndex,cardColumnPalette,defaultProject,defaultStyle,generateBatch,validateBatch,normalizeProject,normalizeStyle,paperSize,gridSlots,suggestGrid,projectPages,pageCard,layoutWarning,designFromProject,applyDesign,allowedImage,resetCardPositions} from './cards-model.js?v=2.0.2';
 
 const $=id=>document.getElementById(id), el=(tag,cls='')=>Object.assign(document.createElement(tag),{className:cls});
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -36,7 +38,7 @@ function group(title,content){return '<div class="group">'+(title?'<h3>'+esc(tit
 function pair(content){return '<div class="two">'+content+'</div>'}
 function renderTabs(){document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tab===tab)))}
 function renderLeft(){
- const panel=$('leftPanel'),openDetails=new Map([...panel.querySelectorAll('details')].map(d=>[d.querySelector('summary')?.textContent,d.open]));
+ const panel=$('leftPanel'),openDetails=new Map([...panel.querySelectorAll('details')].map(d=>[d.querySelector('summary')?.firstChild?.textContent?.trim(),d.open]));
  let html='';
  if(tab==='batch'){
   html=group('Modalidade',select('Tipo de bingo','mode',draft.mode,[[75,'75 bolas · BINGO'],[90,'90 bolas · Faixas']],'draft')+
@@ -59,8 +61,8 @@ function renderLeft(){
    (p.batch.mode===75?check('Exibir letras BINGO','header',s.header,'style'):'')+
    imgOptions('logo','logomarca',s.logo)+imgOptions('image','arte na cartela',s.image)+number('Opacidade da arte (%)','imageOpacity',s.imageOpacity,0,100,1,'style'))+
    (p.batch.mode===75&&p.batch.centerFree?group('Centro livre',select('Símbolo','centerMode',s.centerMode,[['qr','QR Code da cartela'],['clover4','Trevo de quatro folhas'],['clover3','Trevo de três folhas'],['image','Imagem personalizada'],['text','Texto personalizado'],['blank','Sem símbolo']],'style')+number('Tamanho do símbolo (%)','centerSize',s.centerSize,20,100,1,'style')+color('Cor do símbolo','centerColor',s.centerColor,'style')+check('Exibir grade da célula central','centerGrid',s.centerGrid,'style')+(s.centerMode==='qr'?'':check('Exibir contorno circular','centerOutline',s.centerOutline,'style'))+(s.centerMode==='text'?input('Texto do centro','centerText',s.centerText,'text','','','','style'):'')+imgOptions('centerImage','imagem central',s.centerImage)+'<p>O símbolo não altera a regra do centro livre.'+(s.centerMode==='qr'?' Para imprimir QR, mantenha tamanho suficiente para leitura.':'')+'</p>'):'')+
-   '<details open><summary>Tipografia</summary>'+group('',select('Fonte','font',s.font,FONTS,'style')+select('Peso','weight',s.weight,[[400,'Normal'],[500,'Médio'],[700,'Negrito'],[900,'Extra negrito']],'style')+pair(number('Números (mm)','numberSize',s.numberSize,0,25,.1,'style')+number('Título (mm)','titleSize',s.titleSize,0,25,.1,'style'))+
-   pair(number('Letras (mm)','headerSize',s.headerSize,0,25,.1,'style')+number('Rodapé / ID (mm)','footerSize',s.footerSize,0,25,.1,'style'))+'<p>0 = tamanho automático proporcional à cartela.</p>'+select('Formato numérico','numberFormat',s.numberFormat,[['natural','1, 2, 3…'],['two','01, 02, 03…']],'style'))+'</details>'+
+   '<details open><summary>Tipografia</summary>'+group('',select('Fonte','font',s.font,FONTS,'style')+select('Peso','weight',s.weight,[[400,'Normal'],[500,'Médio'],[700,'Negrito'],[900,'Extra negrito']],'style')+pair(number('Números','numberSize',s.numberSize,MIN_FONT_ADJUSTMENT,25,.1,'style')+number('Título','titleSize',s.titleSize,MIN_FONT_ADJUSTMENT,25,.1,'style'))+
+   pair(number('Letras','headerSize',s.headerSize,MIN_FONT_ADJUSTMENT,25,.1,'style')+number('Rodapé / ID','footerSize',s.footerSize,MIN_FONT_ADJUSTMENT,25,.1,'style'))+'<p>0 = automático · negativo = redução percentual (ex.: −20 = 20% menor) · positivo = tamanho fixo em mm.</p>'+select('Formato numérico','numberFormat',s.numberFormat,[['natural','1, 2, 3…'],['two','01, 02, 03…']],'style'))+'</details>'+
    '<details open><summary>Cores</summary>'+group('',pair(color('Fundo','background',s.background,'style')+color('Números','text',s.text,'style'))+pair(color('Título / rodapé','titleColor',s.titleColor,'style')+color('Letras BINGO','headerText',s.headerText,'style'))+pair(number('Opacidade fundo (%)','opacity',s.opacity,0,100,1,'style')+number('Intensidade células (%)','colorOpacity',s.colorOpacity,0,100,1,'style'))+
    (p.batch.mode===90?select('Distribuição de cores','paletteMode',s.paletteMode,[['globe','Por número da bola (5 grupos)'],['columns','Por coluna (9 cores)']],'style'):'')+'<div class="two">'+s.palette.slice(0,p.batch.mode===90&&s.paletteMode==='globe'?5:s.palette.length).map((c,i)=>color(p.batch.mode===75?'BINGO'[i]:s.paletteMode==='globe'?(i*18+1)+'–'+((i+1)*18):'Coluna '+(i+1),'palette:'+i,c,'style')).join('')+'</div>'+button('Restaurar cores do globo','globe-colors'))+'</details>'+
    '<details><summary>Contorno, forma e espaçamento</summary>'+group('',select('Formato da célula','shape',s.shape,[['square','Quadrada / arredondada'],['circle','Circular'],['hex','Hexagonal'],['pill','Pastilha']],'style')+
@@ -92,8 +94,8 @@ function renderLeft(){
  if(tab==='elements')html+=group('Seleção e alinhamento','<p>Shift ou Ctrl + clique para selecionar vários.</p>'+pair(button('Agrupar','group')+button('Desagrupar','ungroup'))+pair(button('Copiar','copy')+button('Colar','paste'))+pair(button('Copiar estilo','copy-style')+button('Colar estilo','paste-style'))+pair(button('Bloquear seleção','lock-all')+button('Desbloquear','unlock-all'))+[['left','Esquerda'],['center-x','Centro horizontal'],['right','Direita'],['top','Topo'],['center-y','Centro vertical'],['bottom','Base'],['spread-x','Distribuir horizontal'],['spread-y','Distribuir vertical']].map(([a,l])=>button(l,'align:'+a)).join(''));
  panel.innerHTML=html;
  if(toolQuery){const q=toolQuery.toLocaleLowerCase('pt-BR');panel.querySelectorAll('.group').forEach(g=>g.hidden=!g.textContent.toLocaleLowerCase('pt-BR').includes(q))}
- if(!advanced&&tab==='design')panel.querySelectorAll('details').forEach((d,i)=>{if(i>=2&&!openDetails.has(d.querySelector('summary')?.textContent))d.open=false});
- panel.querySelectorAll('details').forEach(d=>{const name=d.querySelector('summary')?.textContent;if(openDetails.has(name))d.open=openDetails.get(name)});
+ if(!advanced&&tab==='design')panel.querySelectorAll('details').forEach((d,i)=>{if(i>=2&&!openDetails.has(d.querySelector('summary')?.firstChild?.textContent?.trim()))d.open=false});
+ panel.querySelectorAll('details').forEach(d=>{const name=d.querySelector('summary')?.firstChild?.textContent?.trim();if(openDetails.has(name))d.open=openDetails.get(name)});
  if(tab==='design')renderCellColors();
  renderTabs();
 }
@@ -127,8 +129,8 @@ function image(src,cls,alt=''){const i=el('img',cls);i.src=src;i.alt=alt;return 
 function qrValue(card,s){return s.qrPayload==='registration'?cardRegistrationUrl(card.id):card.id}
 function renderTicket(card,o){
  const s=o.style||p.style,mode=p.batch.mode,cols=mode===75?5:9,rows=mode===75?5:3;
- const node=el('div','ticket model-'+s.model+' shape-'+s.shape),base=Math.max(.6,Math.min((o.w-s.padding*2)/cols,(o.h-s.padding*2)/(rows+(mode===75&&s.header?1:0)+1)));
- const vars={'--font':s.font,'--weight':s.weight,'--cols':cols,'--rows':rows,'--number-color':s.text,'--title-color':s.titleColor,'--card-bg':rgba(s.background,s.opacity),'--border':s.border,'--cell-border':s.cellBorder,'--bw':mm(s.borderWidth),'--cbw':mm(s.cellBorderWidth),'--bs':s.borderStyle,'--cbs':s.cellBorderStyle,'--radius':mm(s.radius),'--cell-radius':mm(s.cellRadius),'--pad':mm(s.padding),'--gap':mm(s.gap),'--number-size':mm(s.numberSize||base*.66),'--title-size':mm(s.titleSize||Math.max(.8,base*.28)),'--header-size':mm(s.headerSize||base*.65),'--footer-size':mm(s.footerSize||Math.max(.7,base*.25))};
+ const node=el('div','ticket model-'+s.model+' shape-'+s.shape),type=cardTypography(s,o,mode);
+ const vars={'--font':s.font,'--weight':s.weight,'--cols':cols,'--rows':rows,'--number-color':s.text,'--title-color':s.titleColor,'--card-bg':rgba(s.background,s.opacity),'--border':s.border,'--cell-border':s.cellBorder,'--bw':mm(s.borderWidth),'--cbw':mm(s.cellBorderWidth),'--bs':s.borderStyle,'--cbs':s.cellBorderStyle,'--radius':mm(s.radius),'--cell-radius':mm(s.cellRadius),'--pad':mm(s.padding),'--gap':mm(s.gap),'--number-size':mm(type.number),'--title-size':mm(type.title),'--header-size':mm(type.header),'--footer-size':mm(type.footer)};
  for(const [k,v] of Object.entries(vars))node.style.setProperty(k,String(v));
  if(s.image){const img=image(s.image,'ticket-bg');img.style.opacity=s.imageOpacity/100;node.append(img)}
  if(s.showTitle||s.showId||s.logo||s.showNumber||s.showQR){
@@ -486,3 +488,6 @@ if(typeof indexedDB!=='undefined'){
  recoverDraft();
 }
 
+
+
+if(document.body&&document.defaultView)mountHelp(document,{resolve:studioHelpFor,observe:true,studio:true});
