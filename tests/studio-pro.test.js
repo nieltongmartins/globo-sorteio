@@ -12,3 +12,21 @@ test('desenhos inválidos e centro livre isolado não habilitam regra; 90 preser
 test('folhas/cópias/frente-verso e conferência preventiva',()=>{assert.deepEqual(printPlan({cards:24,copies:2,slots:5,start:9,end:10,duplex:true}),{impressions:48,pages:10,selectedPages:2,selectedCards:8,sides:4});assert.throws(()=>printPlan({cards:24,copies:1,slots:4,start:7}));const p=defaultProject();Object.assign(p.slots[1],{x:p.slots[0].x,y:p.slots[0].y});assert.ok(printPreflight(p,paperSize).some(x=>x.includes('sobreposição')));p.slots[0].x=-50;assert.ok(printPreflight(p,paperSize).some(x=>x.includes('ultrapassam')))});
 test('alinhamento, distribuição e bloqueio de geometria',()=>{const a=[0,8,50].map(x=>({x,y:x,w:10,h:10,rotation:0,locked:false}));alignObjects(a,'spread-x',{w:210,h:297});assert.deepEqual(a.map(o=>o.x),[0,25,50]);alignObjects(a,'top',{w:210,h:297});assert.deepEqual(a.map(o=>o.y),[0,0,0]);a[0].locked=true;assert.throws(()=>alignObjects(a,'left',{w:210,h:297}))});
 test('PDF multipágina mantém dimensões físicas e tabela xref válida',async()=>{const p={width:1,height:1,jpeg:new Uint8Array([255,216,255,217])};const blob=buildPdf([p,p],210,297),s=new TextDecoder('latin1').decode(await blob.arrayBuffer());assert.equal(blob.type,'application/pdf');assert.match(s,/\/Count 2/);assert.match(s,/\/MediaBox \[0 0 595\.276 841\.890\]/);const pos=Number(s.match(/startxref\n(\d+)/)[1]);assert.equal(s.slice(pos,pos+4),'xref');assert.equal((s.match(/\/Subtype \/Image/g)||[]).length,2)});
+
+
+
+test('tipografia assinada usa porcentagem negativa, tamanho fixo positivo e automático em zero',async()=>{
+ const {resolveFontSize,cardTypography,MIN_FONT_ADJUSTMENT}=await import('../js/studio-pro.js');
+ assert.equal(resolveFontSize(-20,5),4);
+ assert.equal(resolveFontSize(0,5),5);
+ assert.equal(resolveFontSize(3,5),3);
+ assert.ok(Math.abs(resolveFontSize(-500,5)-.5)<1e-10);
+ assert.equal(MIN_FONT_ADJUSTMENT,-90);
+ const p=defaultProject(),base=cardTypography(p.style,p.slots[0],75);
+ Object.assign(p.style,{numberSize:-20,titleSize:-35,headerSize:-50,footerSize:-10});
+ const q=normalizeProject(p),adjusted=cardTypography(q.style,q.slots[0],75);
+ for(const [key,factor] of Object.entries({number:.8,title:.65,header:.5,footer:.9}))assert.ok(Math.abs(adjusted[key]-base[key]*factor)<1e-9);
+ const other={...p.slots[0],w:p.slots[0].w*.5,h:p.slots[0].h*.5};
+ assert.ok(cardTypography(q.style,other,75).number<adjusted.number);
+ assert.equal(normalizeProject({...p,style:{...p.style,numberSize:-999}}).style.numberSize,-90);
+});
