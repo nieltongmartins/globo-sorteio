@@ -35,3 +35,23 @@ test('comandos estáticos e gerados do Studio possuem explicações específicas
  assert.match(studioHelpFor({id:'',dataset:{action:'pattern-cell:3'}}),/posição/);
  assert.equal(studioIds.showHelp,studioHelpFor({id:'showHelp',dataset:{}}));
 });
+
+
+test('ocultar ajuda preserva os itens de layout e remove apenas os balões nas duas páginas',()=>{
+ for(const stylesheet of ['style.css','cards-studio.css']){
+  const css=readFileSync(new URL('../css/'+stylesheet,import.meta.url),'utf8');
+  assert.match(css,/\.context-help-disabled \.context-help-icon,\.context-help-disabled \.context-help-panel\{display:none!important\}/);
+  assert.match(css,/\.context-help-disabled \.context-help-wrap\{gap:0\}/);
+  assert.doesNotMatch(css,/\.context-help-disabled \.context-help-wrap\s*\{[^}]*display\s*:\s*contents/);
+ }
+});
+test('navegação não comprime rótulos e permite quebra responsiva nas duas páginas',()=>{
+ const globe=readFileSync(new URL('../css/style.css',import.meta.url),'utf8');
+ const studio=readFileSync(new URL('../css/cards-studio.css',import.meta.url),'utf8');
+ assert.match(globe,/\.head-right,\.camera-bar\{[^}]*flex-wrap:wrap/);
+ assert.match(globe,/\.camera-bar>\.context-help-action\{flex:0 0 auto;min-width:max-content\}/);
+ assert.match(globe,/\.camera-bar\{width:max-content;max-width:calc\(100% - 16px\);justify-content:center\}/);
+ assert.match(studio,/\.toolbar \.actions,\.dialog-actions\{[^}]*flex-wrap:wrap/);
+ assert.match(studio,/\.toolbar \.actions>\.context-help-action\{flex:0 0 auto\}/);
+ assert.match(studio,/\.toolbar \.context-help-action>button\.toolbar-icon\{min-width:44px;min-height:44px/);
+});
