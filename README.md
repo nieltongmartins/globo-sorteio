@@ -315,3 +315,9 @@ A personalização do painel inclui tamanho das bolas e dos números, espaçamen
 ### V2.0.1 — Atalhos de posição do Studio
 - Cadeado na barra da folha alterna o bloqueio de todas as cartelas, evitando movimento acidental por toque, arraste, teclado ou edição geométrica.
 - Restaurar posições reorganiza as cartelas na grade atual (ou no modelo de cinco cartelas), incluindo tamanho e rotação originais. Mantém lote, estilos, camadas, bloqueios e permite desfazer/refazer.
+
+
+### V2.0.2 — Tipografia proporcional e ajuda contextual
+- Os quatro campos de tipografia do Studio aceitam zero (automático), negativos de −90 a −0,1 (redução percentual do tamanho automático) e positivos até 25 (tamanho fixo em mm). Ex.: −20 mantém 80% do tamanho automático. Preserva os projetos anteriores; o cálculo também é usado na impressão nativa e no PDF direto.
+- Ajuda contextual em ferramentas, campos, modelos, propriedades e diálogos do Studio; os comandos repetidos do desenho de premiação têm instrução na seção.
+- A opção **Exibir balões de ajuda** fica nas duas páginas e utiliza a mesma preferência local. Desmarcar oculta ícones e fecha o balão aberto; reativar restaura as explicações. A mudança não altera o lote nem as configurações do sorteio.
