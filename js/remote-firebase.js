@@ -1,5 +1,5 @@
-import {firebaseConfig} from './firebase-config.js?v=2.0.5';
-import {normalizeConfig,readConfig} from './firebase-setup.js?v=2.0.5';
+import {firebaseConfig} from './firebase-config.js?v=2.0.6';
+import {normalizeConfig,readConfig} from './firebase-setup.js?v=2.0.6';
 export function currentConfig(){
  const local=readConfig();if(local)return local;
  try{return normalizeConfig(firebaseConfig)}catch{return null}
@@ -20,4 +20,9 @@ export async function connectFirebase(raw=currentConfig(),role='host'){
   return {uid:user.uid,db,...d,signOut:()=>u.signOut(auth)};
  })().catch(e=>{client=null;throw e});
  return client;
+}
+
+// .info is a virtual client-side node, not a regular server-side data path.
+export function readServerOffset(client){
+ return new Promise((resolve,reject)=>client.onValue(client.ref(client.db,'.info/serverTimeOffset'),s=>resolve(Number(s.val())||0),reject,{onlyOnce:true}));
 }
