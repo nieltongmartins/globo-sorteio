@@ -1,5 +1,5 @@
-import {connectFirebase,configured} from './remote-firebase.js?v=2.0.4';
-import {parseRemoteHash,firebaseError} from './firebase-setup.js?v=2.0.4';
+import {connectFirebase,configured} from './remote-firebase.js?v=2.0.5';
+import {parseRemoteHash,firebaseError} from './firebase-setup.js?v=2.0.5';
 const pair=parseRemoteHash(location.hash),readyConfig=()=>!!pair?.config||configured();
 import {validRoom,randomToken,normalizeCommand} from './remote-control.js?v=1.13.0';
 const $=id=>document.getElementById(id),status=s=>$('remoteStatus').textContent=s;

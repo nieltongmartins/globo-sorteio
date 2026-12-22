@@ -1,3 +1,2 @@
-// Preencha com a configuração WEB pública do projeto Firebase.
-// Não insira chave privada, service account nem segredo de administrador.
-export const firebaseConfig={apiKey:'',authDomain:'',databaseURL:'',projectId:'',appId:''};
+// Configuração Web pública (não contém credenciais administrativas).
+export const firebaseConfig={"apiKey": "AIzaSyAzaVuwgJuRf_HNcEA55aGadOsMcVUfVk4", "authDomain": "globo-sorteio.firebaseapp.com", "databaseURL": "https://globo-sorteio-default-rtdb.firebaseio.com", "projectId": "globo-sorteio", "appId": "1:98812646098:web:88808f8ded0400e656130b"};

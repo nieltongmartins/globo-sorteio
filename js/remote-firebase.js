@@ -1,5 +1,5 @@
-import {firebaseConfig} from './firebase-config.js?v=1.12.0';
-import {normalizeConfig,readConfig} from './firebase-setup.js?v=2.0.4';
+import {firebaseConfig} from './firebase-config.js?v=2.0.5';
+import {normalizeConfig,readConfig} from './firebase-setup.js?v=2.0.5';
 export function currentConfig(){
  const local=readConfig();if(local)return local;
  try{return normalizeConfig(firebaseConfig)}catch{return null}
