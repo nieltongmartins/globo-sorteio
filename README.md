@@ -325,3 +325,7 @@ A personalização do painel inclui tamanho das bolas e dos números, espaçamen
 ### V2.0.4 — Configuração Firebase pelo navegador
 
 Em **Controle remoto > Configuração Firebase**, cole o objeto `firebaseConfig` público copiado do console do projeto Globo (incluindo `databaseURL`), salve e clique em **Conectar celular**. Os cinco campos ficam no armazenamento local do operador; o link/QR carrega a configuração Web pública e o código aleatório da sala no fragmento da URL para que o celular não precise configurá-la novamente. Links antigos de 32 caracteres continuam funcionando quando a configuração já existe no aplicativo/navegador. Não compartilhe links de pareamento; autorize somente o seu celular. Erros de autenticação, regras e rede recebem orientações específicas. A configuração só está comprovada depois do teste em dois dispositivos com o Firebase real.
+
+### V2.0.5 — Firebase do Globo pré-configurado
+
+O projeto Web padrão está configurado. Basta conectar o celular; uma configuração local personalizada continua tendo prioridade.
