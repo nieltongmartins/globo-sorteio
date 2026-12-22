@@ -1,5 +1,5 @@
-import {connectFirebase,configured} from './remote-firebase.js?v=2.0.5';
-import {parseRemoteHash,firebaseError} from './firebase-setup.js?v=2.0.5';
+import {connectFirebase,configured,readServerOffset} from './remote-firebase.js?v=2.0.6';
+import {parseRemoteHash,firebaseError} from './firebase-setup.js?v=2.0.6';
 const pair=parseRemoteHash(location.hash),readyConfig=()=>!!pair?.config||configured();
 import {validRoom,randomToken,normalizeCommand} from './remote-control.js?v=1.13.0';
 const $=id=>document.getElementById(id),status=s=>$('remoteStatus').textContent=s;
@@ -14,7 +14,7 @@ for(const f of Object.values(fields))f.input.addEventListener('input',()=>f.dirt
 async function send(type,value){if(!available()||pending||state?.manual===true&&!['bingo','pause'].includes(type))return;const c=normalizeCommand({type,value});if(!c){$('remoteAck').textContent='Valor fora da faixa.';return}const token=randomToken();pending={id:token,at:Date.now()};$('remoteAck').textContent='Enviando…';render();try{await client.set(ref('inbox'),{...c,id:token,sentAt:Math.round(Date.now()+offset)})}catch(e){if(pending?.id===token){pending=null;$('remoteAck').textContent='Comando não confirmado: '+e.message;render()}}}
 function detach(){for(const f of off)f();off=[];state=null;approved=false;online=false;hostOnline=false;pending=null;started=false;$('pair').hidden=false;$('controller').hidden=true;$('connect').disabled=!readyConfig();status('Desconectado.')}
 $('roomCode').value=pair?.id||'';$('connect').disabled=!readyConfig();if(!readyConfig())status('Firebase ainda não configurado.');
-$('connect').addEventListener('click',async()=>{if(started)return;id=$('roomCode').value.trim().toLowerCase();if(!validRoom(id)){status('Código inválido.');return}started=true;$('connect').disabled=true;status('Conectando…');try{client=await connectFirebase(pair?.config||undefined,'control');const o=await client.get(client.ref(client.db,'.info/serverTimeOffset'));offset=Number(o.val())||0;const own=await client.get(ref('join/'+client.uid));if(!own.exists())await client.set(ref('join/'+client.uid),client.serverTimestamp());status('Aguardando autorização na televisão.');let connectedState=false;
+$('connect').addEventListener('click',async()=>{if(started)return;id=$('roomCode').value.trim().toLowerCase();if(!validRoom(id)){status('Código inválido.');return}started=true;$('connect').disabled=true;status('Conectando…');try{client=await connectFirebase(pair?.config||undefined,'control');offset=await readServerOffset(client);const own=await client.get(ref('join/'+client.uid));if(!own.exists())await client.set(ref('join/'+client.uid),client.serverTimestamp());status('Aguardando autorização na televisão.');let connectedState=false;
  off.push(client.onValue(client.ref(client.db,'.info/connected'),s=>{online=s.val()===true;render()}));
  off.push(client.onValue(client.ref(client.db,'.info/serverTimeOffset'),s=>{offset=Number(s.val())||0}));
  off.push(client.onValue(ref('approved'),s=>{approved=s.val()===client.uid;if(!approved){status('Aguardando autorização na televisão.');render();return}if(connectedState)return;connectedState=true;$('pair').hidden=true;$('controller').hidden=false;

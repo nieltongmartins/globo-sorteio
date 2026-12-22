@@ -1,5 +1,5 @@
-import {connectFirebase,configured,currentConfig} from './remote-firebase.js?v=2.0.5';
-import {parseConfig,storeConfig,remoteHash,firebaseError} from './firebase-setup.js?v=2.0.5';
+import {connectFirebase,configured,currentConfig,readServerOffset} from './remote-firebase.js?v=2.0.6';
+import {parseConfig,storeConfig,remoteHash,firebaseError} from './firebase-setup.js?v=2.0.6';
 import {randomToken,validEnvelope,normalizeCommand} from './remote-control.js?v=1.13.0';
 export function mountRemoteHost(snapshot,command){
  const $=id=>document.getElementById(id),status=s=>$('remoteHostStatus').textContent=s;
@@ -15,7 +15,7 @@ export function mountRemoteHost(snapshot,command){
  $('remoteFirebaseSave').onclick=()=>{if(room){status('Encerre a sala antes de alterar a configuração.');return}try{storeConfig(parseConfig($('remoteFirebase').value));$('remoteFirebase').value=JSON.stringify(currentConfig(),null,2);$('remoteStart').disabled=false;status('Configuração Web salva. Clique em Conectar celular para testar o banco e a autenticação.')}catch(e){status(firebaseError(e))}};
  $('remoteStart').disabled=!configured();if(!configured())status('Firebase ainda não configurado. Abra Configuração Firebase abaixo. Os controles locais funcionam normalmente.');
  $('remoteStart').addEventListener('click',async()=>{if(room)return;$('remoteStart').disabled=true;status('Conectando…');try{
- client=await connectFirebase();const serverOffset=await client.get(client.ref(client.db,'.info/serverTimeOffset'));offset=Number(serverOffset.val())||0;id=randomToken();room=ref('');expires=Math.round(Date.now()+offset)+8*3600000-30000;approved='';lastAck=null;await client.set(room,{owner:client.uid,expires,online:false});
+ client=await connectFirebase();offset=await readServerOffset(client);id=randomToken();room=ref('');expires=Math.round(Date.now()+offset)+8*3600000-30000;approved='';lastAck=null;await client.set(room,{owner:client.uid,expires,online:false});
  const link=new URL('remote.html',location.href);link.search='';link.hash=remoteHash(id,currentConfig());$('remoteLink').value=link.href;$('remotePairCode').textContent=id;$('remoteStop').disabled=false;qr(link.href);status('Abra o link no celular e autorize a solicitação aqui.');
  off.push(client.onValue(client.ref(client.db,'.info/connected'),async s=>{online=s.val()===true;if(!room)return;if(online){try{await client.onDisconnect(ref('online')).set(false);await client.set(ref('online'),true);await publish();if(room&&online)await consume(await client.get(ref('inbox')));status(approved?'Celular autorizado.':'Aguardando solicitação de pareamento.')}catch(e){status(e.message)}}else status('Conexão perdida; controles locais continuam disponíveis.')}));
  off.push(client.onValue(client.ref(client.db,'.info/serverTimeOffset'),s=>{offset=Number(s.val())||0}));
