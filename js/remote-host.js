@@ -1,4 +1,5 @@
-import {connectFirebase,configured} from './remote-firebase.js?v=1.12.0';
+import {connectFirebase,configured,currentConfig} from './remote-firebase.js?v=2.0.4';
+import {parseConfig,storeConfig,remoteHash,firebaseError} from './firebase-setup.js?v=2.0.4';
 import {randomToken,validEnvelope,normalizeCommand} from './remote-control.js?v=1.13.0';
 export function mountRemoteHost(snapshot,command){
  const $=id=>document.getElementById(id),status=s=>$('remoteHostStatus').textContent=s;
@@ -10,16 +11,18 @@ export function mountRemoteHost(snapshot,command){
  function showRequests(data){const host=$('remoteRequests');host.replaceChildren();if(approved){host.textContent='Um celular autorizado.';return}for(const uid of Object.keys(data||{})){if(uid===client.uid)continue;const btn=document.createElement('button');btn.type='button';btn.textContent='Autorizar celular '+uid.slice(-6);btn.addEventListener('click',async()=>{if(approved||approving||!online)return;approving=true;btn.disabled=true;try{await client.set(ref('approved'),uid);approved=uid;showRequests({});status('Celular autorizado.')}catch(e){btn.disabled=false;status(e.message)}finally{approving=false}});host.append(btn)}}
  async function close(){const old=room,db=client;stopListeners();room=null;online=false;approved='';id='';$('remotePairCode').textContent='';$('remoteLink').value='';$('remoteQr').replaceChildren();$('remoteRequests').replaceChildren();$('remoteStart').disabled=!configured();$('remoteStop').disabled=true;status('Controle remoto desligado. A apresentação pode ser retomada localmente.');if(old&&db){try{await db.remove(old)}catch(e){status('Sessão local encerrada; revogação no servidor não confirmada. A autorização expira automaticamente.')}}}
  function qr(link){const host=$('remoteQr'),script=document.createElement('script');script.src='https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js';script.onload=()=>{if(!room||$('remoteLink').value!==link)return;try{const q=window.qrcode(0,'M');q.addData(link);q.make();const canvas=document.createElement('canvas'),n=q.getModuleCount(),scale=4;canvas.width=canvas.height=(n+8)*scale;const ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.fillStyle='#000';for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(q.isDark(y,x))ctx.fillRect((x+4)*scale,(y+4)*scale,scale,scale);host.replaceChildren(canvas)}catch{}};script.onerror=()=>{};document.head.append(script)}
- $('remoteStart').disabled=!configured();if(!configured())status('Firebase ainda não configurado. Os controles locais funcionam normalmente.');
+ $('remoteFirebase').value=JSON.stringify(currentConfig()||{apiKey:'',authDomain:'',databaseURL:'',projectId:'',appId:''},null,2);
+ $('remoteFirebaseSave').onclick=()=>{if(room){status('Encerre a sala antes de alterar a configuração.');return}try{storeConfig(parseConfig($('remoteFirebase').value));$('remoteFirebase').value=JSON.stringify(currentConfig(),null,2);$('remoteStart').disabled=false;status('Configuração Web salva. Clique em Conectar celular para testar o banco e a autenticação.')}catch(e){status(firebaseError(e))}};
+ $('remoteStart').disabled=!configured();if(!configured())status('Firebase ainda não configurado. Abra Configuração Firebase abaixo. Os controles locais funcionam normalmente.');
  $('remoteStart').addEventListener('click',async()=>{if(room)return;$('remoteStart').disabled=true;status('Conectando…');try{
  client=await connectFirebase();const serverOffset=await client.get(client.ref(client.db,'.info/serverTimeOffset'));offset=Number(serverOffset.val())||0;id=randomToken();room=ref('');expires=Math.round(Date.now()+offset)+8*3600000-30000;approved='';lastAck=null;await client.set(room,{owner:client.uid,expires,online:false});
- const link=new URL('remote.html',location.href);link.search='';link.hash=id;$('remoteLink').value=link.href;$('remotePairCode').textContent=id;$('remoteStop').disabled=false;qr(link.href);status('Abra o link no celular e autorize a solicitação aqui.');
+ const link=new URL('remote.html',location.href);link.search='';link.hash=remoteHash(id,currentConfig());$('remoteLink').value=link.href;$('remotePairCode').textContent=id;$('remoteStop').disabled=false;qr(link.href);status('Abra o link no celular e autorize a solicitação aqui.');
  off.push(client.onValue(client.ref(client.db,'.info/connected'),async s=>{online=s.val()===true;if(!room)return;if(online){try{await client.onDisconnect(ref('online')).set(false);await client.set(ref('online'),true);await publish();if(room&&online)await consume(await client.get(ref('inbox')));status(approved?'Celular autorizado.':'Aguardando solicitação de pareamento.')}catch(e){status(e.message)}}else status('Conexão perdida; controles locais continuam disponíveis.')}));
  off.push(client.onValue(client.ref(client.db,'.info/serverTimeOffset'),s=>{offset=Number(s.val())||0}));
  off.push(client.onValue(ref('join'),s=>showRequests(s.val()),e=>status(e.message)));
  off.push(client.onValue(ref('inbox'),consume,e=>status(e.message)));
  timer=setInterval(()=>{if(Date.now()+offset>=expires){close();return}publish()},2000);
- }catch(e){await close();status('Não foi possível conectar: '+e.message)}});
+ }catch(e){await close();status('Não foi possível conectar: '+firebaseError(e))}});
  $('remoteStop').addEventListener('click',close);$('remoteCopy').addEventListener('click',async()=>{if(!$('remoteLink').value)return;try{await navigator.clipboard.writeText($('remoteLink').value);status('Link copiado.')}catch{$('remoteLink').select();status('Selecione e copie o link.')}});
  return {close};
 }

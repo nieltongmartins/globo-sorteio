@@ -24,6 +24,8 @@ export const help={
  lotFirst:'Seleciona uma cartela elegível para conferência, sem confirmar o prêmio automaticamente.',
  lotQR:'Lê o conteúdo do QR em uma imagem quando o navegador dispõe de detector de códigos. Se indisponível, digite o código.',
 
+ remoteFirebaseSave:'Salva a configuração Web pública neste navegador. Não inicia uma sala até clicar em Conectar celular.',
+ remoteFirebase:'Objeto de configuração pública do aplicativo Web, com o endereço do Realtime Database. Não cole chaves privadas.',
  remoteStart:'Cria sala temporária e link/QR Code para parear um celular. Requer Firebase configurado; autorize a solicitação na exibição.',
  remoteStop:'Encerra a sala e revoga o controle remoto. A apresentação pode continuar localmente.',
  localPause:'Pausa transporte, exposição e próximos sorteios automáticos. A mistura física continua; uma captura em curso pode terminar.',
@@ -199,6 +201,7 @@ export const motorHelp={
  advanced:'Combina jatos, rotação, correntes variáveis, válvula modulada e controle adaptativo.'
 };
 export const sectionHelp={
+ 'Configuração Firebase':'Configure o aplicativo Web do Globo e salve localmente antes de iniciar o pareamento.',
  'Áudio e narração':'Voz gratuita do navegador, repertório contextual, estimativa por cartelas, comentários de pausa e efeitos sintetizados.',
  'Sorteio':'Capacidade do globo, limite de bolas e intervalo automático da partida.',
  'Motor e física':'Modelos pneumáticos, mistura, sensores e parâmetros físicos; os bloqueios durante a partida continuam valendo.',
