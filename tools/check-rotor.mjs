@@ -10,3 +10,18 @@ for(const total of [75,90])for(const air of [false,true]){
  }
  assert.equal(new Set(g.drawn).size,total);console.log(total,air,'OK');
 }
+
+for(const total of [75,90]){
+ const g=new Globe({},1234,{},total);g.rotary=true;g.setMotor(true);
+ const up=new Set(),left=new Set(),right=new Set();
+ for(let i=0;i<1200;i++){
+  g.step(1/120);
+  for(const b of g.balls){
+   if(b.y>g.cy)up.add(b.n);
+   if(b.x<-.5)left.add(b.n);
+   if(b.x>.5)right.add(b.n);
+  }
+ }
+ const cross=[...left].filter(n=>right.has(n)).length;
+ console.log({total,up:up.size,cross});assert(cross>total*.5);assert(up.size>total*.5);
+}
