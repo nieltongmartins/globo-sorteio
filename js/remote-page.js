@@ -3,7 +3,7 @@ import {parseRemoteHash,firebaseError} from './firebase-setup.js?v=2.0.6';
 const pair=parseRemoteHash(location.hash),readyConfig=()=>!!pair?.config||configured();
 import {validRoom,randomToken,normalizeCommand} from './remote-control.js?v=1.13.0';
 const $=id=>document.getElementById(id),status=s=>$('remoteStatus').textContent=s;
-const labels={speed:['Velocidade do transporte',.25,3,.25,'×'],hold:['Tempo no expositor (s)',0,60,.5,'s'],rackHold:['Tempo no rack (s)',0,60,.5,'s'],transition:['Transição da câmera (s)',.5,3,.25,'s'],interval:['Intervalo automático (s)',1.5,60,.5,'s']};
+const labels={speed:['Velocidade do transporte',.25,3,.25,'×'],hold:['Tempo no expositor (s)',0,60,.5,'s'],rackHold:['Tempo no rack (s)',0,60,.5,'s'],transition:['Transição da câmera (s)',.5,3,.25,'s'],interval:['Intervalo automático máximo (s)',1.5,60,.5,'s']};
 let client=null,id='',off=[],state=null,approved=false,online=false,hostOnline=false,offset=0,pending=null,started=false;
 const fields={};
 for(const [key,[title,min,max,step]] of Object.entries(labels)){const row=document.createElement('div');row.className='remote-field';const label=document.createElement('label');label.textContent=title;const input=document.createElement('input');Object.assign(input,{type:'number',min,max,step,disabled:true});label.append(input);const btn=document.createElement('button');btn.type='button';btn.textContent='Aplicar';btn.disabled=true;btn.addEventListener('click',()=>send(key,Number(input.value)));row.append(label,btn);$('remoteFields').append(row);fields[key]={input,btn}}

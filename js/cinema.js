@@ -11,6 +11,11 @@ export function rackDistance(width,height,aspect,fov,padding=1.12){
  const t=Math.tan(fov*Math.PI/360);return Math.max(height/(2*t),width/(2*t*Math.max(.1,aspect)))*padding;
 }
 export function canStart({open,pending,returning,presentation,elapsed,nextDraw=0}){return !open&&!pending&&!returning&&!presentation&&elapsed>=nextDraw}
+// Sorteia uma única espera por ciclo, independente da aleatoriedade física.
+export function randomAutoDelay(maxSeconds,random=Math.random){
+ const maximum=Number.isFinite(maxSeconds)?clamp(maxSeconds,.5,60):4;
+ return .5+(maximum-.5)*random();
+}
 export class Presentation{
  constructor(lengths,options={},settings={},fast=false){
   this.fast=fast;this.frontPowered=settings.frontPowered===true;this.sequence=fast?['entry','lift','front_ramp','rear_ramp','slot_delivery','slot_settle']:sequence;

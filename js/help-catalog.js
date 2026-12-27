@@ -91,6 +91,9 @@ export const help={
  deflectors:'Ativa obstáculos internos que desviam esferas por colisão. A geometria é ajustada em Dispositivos V2. Original-2 utiliza quatro aletas arredondadas.',
  airTelemetry:'Leitura física: velocidade média, fração de bolas lentas, proximidade da sucção, ocupação de regiões, ganho adaptativo, assistência e colisões. Não mede diretamente aleatoriedade.',
  apsStatus:'Mostra quantas esferas atendem ao critério de suspensão, quantas intervenções começaram e o tempo acumulado em modulação.',
+ studioSet:'Escolhe o cenário e o equipamento 3D. A troca recarrega a página e só deve ser realizada antes da rodada.',
+ rotorAir:'Ativa o ar auxiliar na gaiola giratória experimental; não altera os demais modelos.',
+ brightBalls:'Aplica uma paleta mais vibrante às bolas, sem modificar sua numeração.',
  theme:'Seleciona a aparência do estúdio: Classic, Neon, Gold ou Broadcast. Não muda a seleção física dos números.',
  finish:'Alterna cores suaves ou intensas das bolas com discos brancos. Efeito visual, sem alteração das colisões.',
  paletteReset:'Retorna as cores dos cinco grupos à paleta padrão. Preserva parâmetros físicos e câmera.',
@@ -116,7 +119,7 @@ export const help={
  'cin-rackHold':'Duração da conferência do rack após a entrega, em segundos.',
  'cin-transition':'Tempo de transição suave entre enquadramentos, em segundos. Menor é mais rápido.',
  drawLimit:'Quantidade máxima de bolas confirmadas antes do encerramento automático. De 1 até a capacidade selecionada (75 ou 90).',
- interval:'Intervalo configurado entre sorteios automáticos, em segundos. Captura, mistura e apresentação podem prolongar o intervalo efetivo.',
+ interval:'Tempo máximo da espera automática. A cada bola, o sistema sorteia um intervalo de 0,5 s até o valor informado. Captura, mistura, narração e apresentação podem prolongar o intervalo efetivo.',
  quality:'Premium aumenta a definição visual 3D; Leve reduz a carga gráfica para aparelhos modestos. Não muda o motor físico.',
  showFlow:'Exibe partículas esquemáticas do fluxo de ar. É uma representação visual, não uma simulação CFD nem medição exata do APS.',
  voice:'Ativa a narração gratuita por síntese de voz do navegador. A disponibilidade e o timbre dependem do dispositivo.',
@@ -262,4 +265,5 @@ export const metricHelp={
 for(let i=0;i<8;i++)help['apsSector'+i]='Potência vertical relativa do setor '+(i+1)+' do APS. 100% sem redução; valores menores indicam modulação local. Não representa a potência total do motor.';
 for(let i=0;i<5;i++)help['palette-color-'+i]='Cor visual do grupo '+(i+1)+' de bolas ('+'BINGO'[i]+' no modo 75). Use o seletor de cor; não altera massa, força ou probabilidade.';
 export function rangeText(control){if(!control)return '';if(control.tagName==='SELECT')return 'Opções: '+Array.from(control.options).map(o=>o.textContent.trim()).filter(Boolean).join(' · ');if(control.type==='checkbox')return 'Opções: ligado / desligado.';if(control.type==='number'||control.type==='range'||['METER','PROGRESS'].includes(control.tagName)){const min=control.getAttribute('min')??'0',max=control.getAttribute('max'),step=control.getAttribute('step');return max===null?'':'Faixa: '+min.replace('.',',')+' a '+max.replace('.',',')+(step?' · passo '+step.replace('.',','):'')+'.'}return ''}
+
 
