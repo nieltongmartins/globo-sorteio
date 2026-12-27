@@ -36,6 +36,18 @@ export class Studio{
  this.orbit=new OrbitControls(this.camera,this.renderer.domElement);this.orbit.enableDamping=true;this.orbit.minDistance=1.2;this.orbit.maxDistance=29;this.orbit.maxPolarAngle=Math.PI*.48;this.orbit.target.set(.4,2.75,0);this.follow=false;this.transport=null;this.testTracks=[];this.style='color';this.objects=new Map();
  this.palette=normalizePalette();this.cameraSettings=normalizeCamera();this.rackMode='number';this.cinema=normalizeCinema();this.hold=5;this.returning=null;this.quality='premium';this.showFlow=false;this.theme='classic';this.equipment=normalizeEquipment();this.dimensions=normalizeDimensions({ballRadius:sim.r,globeRadius:sim.R},sim.total);this.light();this.build();this.mountSet();this.setTheme('classic');this.setCamera('studio');this.resizeObserver=new ResizeObserver(()=>this.resize());this.resizeObserver.observe(el);this.resize();this.rebuildBalls();
  }
+ portPath(){
+  const g=this.sim,p=g.outlet;
+  const start=V(offset+p[0],p[1],p[2]);
+  const routes={
+   2:[[-.36,2.64,.91],[.02,2.74,1.15],[.48,3.55,1.22]],
+   3:[[-3.36,.74,.63],[-3.36,.73,2.24],[-2.95,.86,2.49],[-.26,1,2.49],[.34,3.48,1.63]],
+   4:[[-.32,3.92,.62],[.18,3.96,.89],[.85,3.8,1.22]],
+   5:[[-2.7,.68,.9],[-2.7,.68,2.22],[-2.08,.68,2.46],[.04,.7,2.46],[.78,1.51,2.3],[.98,3.45,1.74]],
+   6:[[-1.14,1.84,1.66],[-.68,1.79,1.96],[.15,2.23,1.98],[.65,3.58,1.56]]
+  };
+  return new T.CatmullRomCurve3([start,...routes[g.setId].map(v=>V(...v))]);
+ }
  mountSet(){
   const g=this.sim,id=g.setId;
   if(!id)return;
@@ -47,6 +59,9 @@ export class Studio{
   const finishes=[mat(wall,.2,.55),mat(panel,.18,.39),new T.MeshStandardMaterial({color:light,emissive:light,emissiveIntensity:3}),mat(trim,.82,.19)];
   this.setColors={trim,light,panel};
   for(const [k,x,y,z,w,h,d,angle] of sets[id-1]){
+   if(z<-5&&d===undefined)continue;
+   if(k===3&&angle)continue;
+   if(g.rotary&&z>-.5)continue;
    const geo=d===undefined?new T.TorusGeometry(w,h,10,128):new T.BoxGeometry(w,h,d);
    const obj=mesh(geo,finishes[k],x,y,z);obj.rotation.z=angle||0;obj.receiveShadow=true;this.scene.add(obj);
   }
@@ -56,19 +71,71 @@ export class Studio{
   }
   this.floorMaterial.roughness=.16;
   this.floorMaterial.metalness=.48;
-  if(!g.rotary)return;
-  const rotor=this.rotating=new T.Group();rotor.position.set(offset,g.cy,0);this.scene.add(rotor);
-  for(let i=0;i<6;i++){
-   const a=i*Math.PI/3;
-   const tab=mesh(new T.BoxGeometry(.09,.28,.19),finishes[3],2.21*Math.cos(a),2.21*Math.sin(a),0);
-   tab.rotation.z=a;rotor.add(tab);
+  const frame=new T.Group();frame.position.set(offset,g.cy,0);this.scene.add(frame);
+  this.frame=frame;
+  const band=(r,t,material,x,y,z,rx,ry,rz)=>{
+    const o=mesh(new T.TorusGeometry(r,t,8,96),material,x,y,z);
+    o.rotation.set(rx,ry,rz);frame.add(o);return o;
+  };
+  if(!g.rotary){
+    const gold=finishes[3],led=finishes[2];
+    const arc=(tilt,width,material)=>band(2.28,width,material,0,0,0,0,tilt,0);
+    const belt=(y,width,m)=>band(Math.sqrt(2.26**2-y*y),width,m,0,y,0,Math.PI/2,0,0);
+    // Outer housings surround the common spherical pressure chamber.
+    if(id===5||id===3){
+      const housing=glassFinish(this.glass);
+      function glassFinish(source){
+        const m=source.clone();m.opacity=.064;m.flatShading=true;return m;
+      }
+      const geo=id===5?new T.IcosahedronGeometry(2.37,2):new T.CylinderGeometry(2.31,2.31,1.32,32,1,true);
+      frame.add(mesh(geo,housing));
+      if(id===3)for(const h of [-.66,.66])band(2.31,.054,gold,0,h,0,Math.PI/2,0,0);
+    }
+    if(id===4){
+      for(const side of [-1,1]){
+        const support=new T.CatmullRomCurve3([V(.36*side,-2.44,0),V(1.62*side,-1.71,0),V(2.29*side,-.62,0),V(2.23*side,.28,0)]);
+        frame.add(mesh(new T.TubeGeometry(support,48,.115,12,false),gold));
+      }
+    }
+    if(g.outlet){
+      const port=this.lift.getPointAt(0),dir=this.lift.getTangentAt(0);
+      const nozzle=mesh(new T.CylinderGeometry(.273,.23,.22,40,1,true),gold,port.x,port.y,port.z);
+      nozzle.quaternion.setFromUnitVectors(V(0,1,0),dir);this.scene.add(nozzle);
+    }
+    switch(id){
+      case 1:arc(0,.066,gold);arc(.13,.014,led);belt(1.98,.065,gold);break;
+      case 2:for(const t of [-.52,.52])arc(t,.035,gold);belt(-1.72,.054,led);break;
+      case 3:for(const y of [-1.74,0,1.74])belt(y,.043,gold);belt(-1.82,.022,led);break;
+      case 4:for(const t of [-.86,.86])arc(t,.084,gold);belt(-1.55,.09,gold);break;
+      case 5:for(let i=0;i<8;i++)arc(i*Math.PI/8,.012,gold);belt(0,.027,gold);break;
+      case 6:for(const y of [-1.74,-1.61,1.61,1.74])belt(y,.025,led);arc(0,.038,gold);break;
+    }
+    return;
+  }
+  this.globeShells.forEach(o=>o.visible=false);
+  const rotor=this.rotating=frame;
+  // Longitude spacing at the equator stays below a 90-ball diameter.
+  const wire=mat(0x9daabe,.78,.27);
+  for(let i=0;i<28;i++){
+    const o=band(2.25,.009,wire,0,0,0,0,0,0);
+    o.rotation.order='ZXY';o.rotation.x=Math.PI/2;o.rotation.z=i*Math.PI/28;
+  }
+  for(let i=-8;i<=8;i++){
+    const z=i*.25;band(Math.sqrt(2.25**2-z*z),.009,wire,0,0,z,0,0,0);
+  }
+  for(let i=0;i<8;i++){
+    const a=i*Math.PI/4;
+    const shape=new T.RingGeometry(1.81,2.25,48,1,-1.12,2.24);
+    const rib=mesh(shape,finishes[3]);rib.material.side=T.DoubleSide;
+    rib.rotation.order='ZXY';rib.rotation.x=Math.PI/2;rib.rotation.z=a;
+    rotor.add(rib);
   }
   const hoop=mesh(new T.TorusGeometry(2.25,.022,8,128),finishes[3],0,0,0);rotor.add(hoop);
   this.scoop=new T.Group();rotor.add(this.scoop);
   for(const z of [-.11,.11]){
    const band=mesh(new T.TorusGeometry(.195,.018,8,36,Math.PI),finishes[3],0,0,z);band.rotation.z=Math.PI;this.scoop.add(band);
   }
-  this.scoop.add(mesh(new T.BoxGeometry(.59,.045,.22),finishes[3],.27,-.19,0));
+  this.scoop.add(mesh(new T.BoxGeometry(.24,.045,.22),finishes[3],.08,-.19,0));
   this.gate=mesh(new T.BoxGeometry(.38,.035,.26),finishes[2],0,.17,0);this.scoop.add(this.gate);
  }
  light(){const scene=this.scene;scene.add(new T.HemisphereLight('#d9f6ff','#303747',2.2));const key=new T.DirectionalLight('#fff0d7',3.1);key.position.set(-4,10,7);key.castShadow=true;key.shadow.mapSize.set(1024,1024);key.shadow.camera.left=-9;key.shadow.camera.right=9;key.shadow.camera.top=9;key.shadow.camera.bottom=-9;key.shadow.bias=-.0004;scene.add(key);const rim=new T.DirectionalLight('#60c8ff',2.4);rim.position.set(5,6,-5);scene.add(rim);const fill=new T.DirectionalLight('#d7edff',1.2);fill.position.set(6,3,9);scene.add(fill);const edge=new T.DirectionalLight('#fce4bc',1.8);edge.position.set(-7,5,-3);scene.add(edge)}
@@ -77,12 +144,23 @@ export class Studio{
  const floor=mesh(new T.PlaneGeometry(100,100),mat('#1a2736',.23,.45),0,-.05,0);floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;this.floorMaterial=floor.material;s.add(floor);
  const platform=mesh(new T.BoxGeometry(11.65,.24,5.4),dark,.25,.12,0);platform.castShadow=true;platform.receiveShadow=true;s.add(platform);
  s.add(mesh(new T.BoxGeometry(11.5,.035,5.25),metal,.25,.25,0));s.add(mesh(new T.BoxGeometry(11.4,.04,.025),led,.25,.17,2.71));
- const base=mesh(new T.CylinderGeometry(1.8,2.03,.67,96),dark,offset,.62,0);base.castShadow=true;s.add(base);s.add(mesh(new T.CylinderGeometry(1.53,1.73,.18,96),metal,offset,1.00,0));s.add(mesh(new T.CylinderGeometry(1.22,1.37,.10,96),black,offset,1.13,0));
+ const baseStart=s.children.length;
+ const sides=[96,6,96,48,12,96,8,96][g.setId]||96;
+ const base=mesh(new T.CylinderGeometry(1.8,2.03,.67,sides),dark,offset,.62,0);base.castShadow=true;s.add(base);s.add(mesh(new T.CylinderGeometry(1.53,1.73,.18,96),metal,offset,1.00,0));s.add(mesh(new T.CylinderGeometry(1.22,1.37,.10,96),black,offset,1.13,0));
  for(const y of [.35,.90,1.09]){const ring=mesh(new T.TorusGeometry(y===1.09?1.35:1.78,.028,12,96),y===.90?led:gold,offset,y,0);ring.rotation.x=Math.PI/2;s.add(ring)}
  const top=mesh(new T.CylinderGeometry(1.20,1.20,.035,64),black,offset,g.floor-.018,0);this.globeFloor=top;s.add(top);this.airHardware=new T.Group();s.add(this.airHardware);this.hardwareKey='';this.airNozzles=new T.Group();s.add(this.airNozzles);
  for(let i=0;i<36;i++){const a=i*Math.PI*2/36;const slot=mesh(new T.BoxGeometry(.055,.018,.25),metal,offset+Math.cos(a)*.95,g.floor+.003,Math.sin(a)*.95);slot.rotation.y=-a+Math.PI/2;s.add(slot)}
- for(let i=0;i<48;i++){const a=i*Math.PI*2/48;const vent=mesh(new T.BoxGeometry(.05,.21,.026),black,offset+1.82*Math.cos(a),.61,1.82*Math.sin(a));vent.rotation.y=-a+Math.PI/2;s.add(vent)}
- const logo=label('SIGNATURE  '+g.total,1.85,.32,'#d4b47a',52);logo.position.set(offset,.68,1.9);s.add(logo);
+ if(!g.setId)for(let i=0;i<48;i++){const a=i*Math.PI*2/48;const vent=mesh(new T.BoxGeometry(.05,.21,.026),black,offset+1.82*Math.cos(a),.61,1.82*Math.sin(a));vent.rotation.y=-a+Math.PI/2;s.add(vent)}
+ const logo=label((['SIGNATURE','SAFIRA','ÓRBITA','MADEIRA','TROFÉU','ATLAS','TREVO','GAIOLA'][g.setId]||'SIGNATURE')+'  '+g.total,1.85,.32,'#d4b47a',52);logo.position.set(offset,.68,1.9);s.add(logo);
+ if(g.rotary){
+  for(const obj of s.children.slice(baseStart))obj.visible=false;
+  s.add(mesh(new T.CylinderGeometry(1.95,2.1,.24,64),dark,offset,.39,0));
+  for(const z of [-2.47,2.47]){
+   s.add(mesh(new T.BoxGeometry(.135,2.78,.15),metal,offset,1.66,z));
+   const axle=mesh(new T.CylinderGeometry(.14,.14,.47,32),gold,offset,g.cy,Math.sign(z)*2.35);
+   axle.rotation.x=Math.PI/2;s.add(axle);
+  }
+ }
  const shell=mesh(new T.SphereGeometry(2.25,96,64),glass,offset,g.cy,0);shell.renderOrder=6;s.add(shell);
  const back=mesh(new T.SphereGeometry(2.25,64,48),new T.MeshPhysicalMaterial({color:'#71b7da',transparent:true,opacity:.035,side:T.BackSide,depthWrite:false,roughness:.16}),offset,g.cy,0);back.renderOrder=1;s.add(back);this.back=back;
  // Fresnel rim highlights remain visible even in the lightweight rendering mode.
@@ -94,7 +172,8 @@ export class Studio{
  const mouth=mesh(new T.TorusGeometry(.235,.028,12,48),metal,offset,g.mouth,0);mouth.rotation.x=Math.PI/2;s.add(mouth);mouth.visible=!g.rotary;
  this.valve=mesh(new T.BoxGeometry(.48,.035,.48),mat('#9db0b7',.8,.24),offset,g.mouth-.015,0);s.add(this.valve);this.valve.visible=!g.rotary;
  const collar=mesh(new T.CylinderGeometry(.34,.34,.12,64),metal,offset,5.25,0);s.add(collar);
- this.lift=g.rotary?new T.CatmullRomCurve3([V(offset,4.87,0),V(offset,5.18,0),V(offset+.25,5.50,0),V(offset+.65,5.55,0)]):new T.CatmullRomCurve3([V(offset,g.mouth,0),V(offset,4.35,0),V(offset,5.18,0),V(offset+.25,5.50,0),V(offset+.65,5.55,0)]);
+ if(g.outlet)collar.visible=mouth.visible=this.valve.visible=false;
+ this.lift=g.outlet?this.portPath():g.rotary?new T.CatmullRomCurve3([V(offset,5.26,0),V(offset,5.38,0),V(offset+.25,5.50,0),V(offset+.65,5.55,0)]):new T.CatmullRomCurve3([V(offset,g.mouth,0),V(offset,4.35,0),V(offset,5.18,0),V(offset+.25,5.50,0),V(offset+.65,5.55,0)]);
  this.exitGroup=new T.Group();s.add(this.exitGroup);this.platformGroup=new T.Group();s.add(this.platformGroup);this.platformSupport=new T.Group();s.add(this.platformSupport);
  this.exhibitPoint=V(...exhibitCenter);
  const liftPipe=mesh(new T.TubeGeometry(this.lift,100,.237,24,false),tubeMat);liftPipe.renderOrder=8;s.add(liftPipe);
@@ -118,7 +197,7 @@ export class Studio{
  this.rackTitles=['number','order'].map(mode=>{const q=rackTitleLayout,title=label(rackModeName(mode),q.width,q.height,'#9bcbd6',72);title.position.set(q.x,q.y,q.z);title.visible=mode==='number';s.add(title);return title});
  const exhibit=this.exhibitPoint;this.exhibitHalo=new T.MeshStandardMaterial({color:'#d8c18d',emissive:'#e6bc6c',emissiveIntensity:0,roughness:.65});
  this.cradleMaterial=new T.MeshPhysicalMaterial({color:'#c5e7ef',transparent:true,opacity:.22,roughness:.22,depthWrite:false,side:T.DoubleSide});
- this.exhibitLight=new T.PointLight('#fce2a2',0,2,2);this.exhibitLight.position.copy(exhibit).add(V(0,.4,.25));s.add(this.exhibitLight);this.sensor=new T.MeshStandardMaterial({color:'#385965',emissive:'#50e5c9',emissiveIntensity:0});const sensor=mesh(new T.TorusGeometry(.27,.028,12,48),this.sensor,offset,g.mouth+.20,0);sensor.rotation.x=Math.PI/2;s.add(sensor);sensor.visible=!g.rotary;
+ this.exhibitLight=new T.PointLight('#fce2a2',0,2,2);this.exhibitLight.position.copy(exhibit).add(V(0,.4,.25));s.add(this.exhibitLight);this.sensor=new T.MeshStandardMaterial({color:'#385965',emissive:'#50e5c9',emissiveIntensity:0});const sensor=mesh(new T.TorusGeometry(.27,.028,12,48),this.sensor,offset,g.mouth+.20,0);sensor.rotation.x=Math.PI/2;s.add(sensor);sensor.visible=!g.rotary&&!g.outlet;
  const rail=mesh(new T.CylinderGeometry(rearRail.radius,rearRail.radius,5.3,12),metal,2.98,rearRail.y,rearRail.z);rail.rotation.z=Math.PI/2;this.rearRailMesh=rail;s.add(rail);
  this.shuttle=mesh(new T.BoxGeometry(.42,.08,rearRail.shuttleDepth),dark,2.92,rearRail.shuttleY,rearRail.z);s.add(this.shuttle);
  const glow=new T.PointLight('#43d9e4',4,5,2);glow.position.set(offset,1.32,.1);s.add(glow);this.glow=glow;this.buildExit();this.buildPlatform();this.applyDimensionVisuals();
@@ -127,6 +206,17 @@ export class Studio{
  setEquipment(raw){if(this.transport||this.returning)return false;const next=normalizeEquipment(raw),old=this.equipment;this.equipment=next;if(old.exitStyle!==next.exitStyle)this.buildExit();if(old.platformStyle!==next.platformStyle||old.exitStyle!==next.exitStyle)this.buildPlatform();return true}
  buildExit(){
   this.clearEquipmentGroup(this.exitGroup);const m=this.finishMaterials,group=this.exitGroup;
+  if(this.sim.outlet){
+   const start=this.lift.getPointAt(1);
+   this.ramp=new T.CatmullRomCurve3([start,V(1.68,3.44,1.28),V(2.62,3.29,1.22),V(2.92,3.14,1.22),this.exhibitPoint.clone()]);
+   const pipe=mesh(new T.TubeGeometry(this.ramp,90,.232,20,false),this.tubeMat);
+   pipe.renderOrder=8;group.add(pipe);
+   for(const u of [0,.4,.8]){
+    const pt=this.ramp.getPointAt(u),ring=mesh(new T.TorusGeometry(.24,.018,8,36),m.metal,pt.x,pt.y,pt.z);
+    ring.quaternion.setFromUnitVectors(V(0,0,1),this.ramp.getTangentAt(u));group.add(ring);
+   }
+   return;
+  }
   const serpentine=this.equipment.exitStyle==='serpentine';
   if(serpentine){const path=new T.CurvePath();for(const s of roundedExitSegments()){const pts=s.points.map(p=>V(...p));path.add(s.type==='line'?new T.LineCurve3(...pts):new T.QuadraticBezierCurve3(...pts))}path.arcLengthDivisions=1200;this.ramp=path}else this.ramp=new T.CatmullRomCurve3(exitPoints(this.equipment.exitStyle).map(p=>V(...p)));
   const length=this.ramp.getLength(),end=serpentine?1-serpentineOutletGap/length:Math.max(.82,1-.34/length),open=this.equipment.exitStyle==='open';
@@ -150,7 +240,7 @@ export class Studio{
  buildPlatform(){
   this.clearEquipmentGroup(this.platformGroup);this.clearEquipmentGroup(this.platformSupport);const p=this.exhibitPoint,m=this.finishMaterials,style=this.equipment.platformStyle,g=this.platformGroup;
   const add=(geo,material,dy)=>{const o=mesh(geo,material,p.x,p.y+dy,p.z);g.add(o);return o};
-  if(this.equipment.exitStyle==='serpentine'){
+  if(!this.sim.outlet&&this.equipment.exitStyle==='serpentine'){
    // Cantilever from the rack top beam, outside the ball's rear departure corridor.
    const {beamTop,anchorZ,frontZ,armY,postBottom,postTop,outlet,lip}=serpentineReceiver(this.dimensions.ballRadius,this.dimensions.tubeRadius);
    const mount=mesh(new T.BoxGeometry(.42,.065,.36),m.dark,p.x,beamTop-.025,anchorZ);this.platformSupport.add(mount);
@@ -198,7 +288,7 @@ export class Studio{
   for(const curve of [rear,delivery]){const p=mesh(new T.TubeGeometry(curve,80,.204,16,false),this.rearActiveMaterial);p.renderOrder=8;route.add(p)}
   route.visible=false;if(!test)this.diverter.position.x=slot.x;
   const curves={entry:approach,lift:this.lift,front_ramp:this.ramp,rear_ramp:rear,slot_delivery:delivery};
-  const controller=new Presentation(Object.fromEntries(Object.entries(curves).map(([k,v])=>[k,v.getLength()])),this.cinema,{...this.sim.settings,frontPowered:this.equipment.exitStyle==='serpentine'},test);
+  const controller=new Presentation(Object.fromEntries(Object.entries(curves).map(([k,v])=>[k,v.getLength()])),this.cinema,{...this.sim.settings,frontPowered:!!this.sim.outlet||this.equipment.exitStyle==='serpentine'},test);
   const tr={n:b.n,replay,test,route,slot,curves,controller,position:start,rotation:new T.Quaternion(...b.q),home:{position:this.camera.position.clone(),target:this.orbit.target.clone(),fov:this.camera.fov},cameraFrom:null,phase:null};if(test)this.testTracks.push(tr);else this.transport=tr;
  }
  advance(h,tr=this.transport,transportSpeed=1){
@@ -259,13 +349,15 @@ export class Studio{
  this.airNozzles.position.x=offset;this.airNozzles.rotation.y=f.rotary?-g.airAngle:0;
  }
  render(){
+  if(this.frame)this.frame.scale.setScalar(this.sim.R/2.25);
   if(this.rotating){
    const g=this.sim;
    this.rotating.rotation.z=g.rotor;
    this.rotating.scale.setScalar(g.R/2.25);
-   this.scoop.position.x=(g.cy-g.floor-g.r)*2.25/g.R;
+   this.scoop.position.x=(g.R-g.r)*2.25/g.R;
    this.gate.visible=!!g.held;
    for(const m of this.globeShells.slice(3))m.rotation.z=g.rotor;
   }
-  this.syncAirHardware();this.sync();if(this.orbit.enabled)this.orbit.update();this.renderer.render(this.scene,this.camera)}
+  this.syncAirHardware();if(this.sim.rotary||this.sim.outlet)this.airHardware.visible=false;if(this.sim.rotary)this.airNozzles.visible=false;this.sync();if(this.orbit.enabled)this.orbit.update();this.renderer.render(this.scene,this.camera)}
 }
+
