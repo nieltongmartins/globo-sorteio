@@ -1,3 +1,4 @@
+import sets from './sets.js';
 import * as T from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
@@ -33,7 +34,42 @@ export class Studio{
  constructor(el,sim){this.el=el;this.sim=sim;this.scene=new T.Scene();this.scene.background=new T.Color('#0e1825');this.scene.fog=new T.Fog('#0e1825',23,42);this.camera=new T.PerspectiveCamera(39,1,.1,120);this.renderer=new T.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance'});this.renderer.setPixelRatio(1);this.renderer.outputColorSpace=T.SRGBColorSpace;this.renderer.toneMapping=T.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1.12;this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=T.PCFSoftShadowMap;el.prepend(this.renderer.domElement);
  const pmrem=new T.PMREMGenerator(this.renderer),room=new RoomEnvironment();this.env=pmrem.fromScene(room,.06);this.scene.environment=this.env.texture;room.dispose();pmrem.dispose();
  this.orbit=new OrbitControls(this.camera,this.renderer.domElement);this.orbit.enableDamping=true;this.orbit.minDistance=1.2;this.orbit.maxDistance=29;this.orbit.maxPolarAngle=Math.PI*.48;this.orbit.target.set(.4,2.75,0);this.follow=false;this.transport=null;this.testTracks=[];this.style='color';this.objects=new Map();
- this.palette=normalizePalette();this.cameraSettings=normalizeCamera();this.rackMode='number';this.cinema=normalizeCinema();this.hold=5;this.returning=null;this.quality='premium';this.showFlow=false;this.theme='classic';this.equipment=normalizeEquipment();this.dimensions=normalizeDimensions({ballRadius:sim.r,globeRadius:sim.R},sim.total);this.light();this.build();this.setTheme('classic');this.setCamera('studio');this.resizeObserver=new ResizeObserver(()=>this.resize());this.resizeObserver.observe(el);this.resize();this.rebuildBalls();
+ this.palette=normalizePalette();this.cameraSettings=normalizeCamera();this.rackMode='number';this.cinema=normalizeCinema();this.hold=5;this.returning=null;this.quality='premium';this.showFlow=false;this.theme='classic';this.equipment=normalizeEquipment();this.dimensions=normalizeDimensions({ballRadius:sim.r,globeRadius:sim.R},sim.total);this.light();this.build();this.mountSet();this.setTheme('classic');this.setCamera('studio');this.resizeObserver=new ResizeObserver(()=>this.resize());this.resizeObserver.observe(el);this.resize();this.rebuildBalls();
+ }
+ mountSet(){
+  const g=this.sim,id=g.setId;
+  if(!id)return;
+  const [wall,panel,light,trim]=[
+   [0x050919,0x103e96,0xffbd53,0xeaba61],[0x070c24,0x162447,0x38bcff,0xf2b947],
+   [0x26130b,0x9a5025,0xffb65b,0xd4dae6],[0x160f0a,0x38211a,0xffc458,0xffb731],
+   [0x594338,0xc2a991,0xffdfae,0xdcb275],[0x180e08,0x704328,0x20ff91,0xe9edff],
+   [0x071025,0x183782,0x478bff,0xffba44]][id-1];
+  const finishes=[mat(wall,.2,.55),mat(panel,.18,.39),new T.MeshStandardMaterial({color:light,emissive:light,emissiveIntensity:3}),mat(trim,.82,.19)];
+  this.setColors={trim,light,panel};
+  for(const [k,x,y,z,w,h,d,angle] of sets[id-1]){
+   const geo=d===undefined?new T.TorusGeometry(w,h,10,128):new T.BoxGeometry(w,h,d);
+   const obj=mesh(geo,finishes[k],x,y,z);obj.rotation.z=angle||0;obj.receiveShadow=true;this.scene.add(obj);
+  }
+  for(const side of [-1,1]){
+   const lamp=new T.PointLight(side<0?light:0xffead4,32,13,2);
+   lamp.position.set(side*5,6,2);this.scene.add(lamp);
+  }
+  this.floorMaterial.roughness=.16;
+  this.floorMaterial.metalness=.48;
+  if(!g.rotary)return;
+  const rotor=this.rotating=new T.Group();rotor.position.set(offset,g.cy,0);this.scene.add(rotor);
+  for(let i=0;i<6;i++){
+   const a=i*Math.PI/3;
+   const tab=mesh(new T.BoxGeometry(.09,.28,.19),finishes[3],2.21*Math.cos(a),2.21*Math.sin(a),0);
+   tab.rotation.z=a;rotor.add(tab);
+  }
+  const hoop=mesh(new T.TorusGeometry(2.25,.022,8,128),finishes[3],0,0,0);rotor.add(hoop);
+  this.scoop=new T.Group();rotor.add(this.scoop);
+  for(const z of [-.11,.11]){
+   const band=mesh(new T.TorusGeometry(.195,.018,8,36,Math.PI),finishes[3],0,0,z);band.rotation.z=Math.PI;this.scoop.add(band);
+  }
+  this.scoop.add(mesh(new T.BoxGeometry(.59,.045,.22),finishes[3],.27,-.19,0));
+  this.gate=mesh(new T.BoxGeometry(.38,.035,.26),finishes[2],0,.17,0);this.scoop.add(this.gate);
  }
  light(){const scene=this.scene;scene.add(new T.HemisphereLight('#d9f6ff','#303747',2.2));const key=new T.DirectionalLight('#fff0d7',3.1);key.position.set(-4,10,7);key.castShadow=true;key.shadow.mapSize.set(1024,1024);key.shadow.camera.left=-9;key.shadow.camera.right=9;key.shadow.camera.top=9;key.shadow.camera.bottom=-9;key.shadow.bias=-.0004;scene.add(key);const rim=new T.DirectionalLight('#60c8ff',2.4);rim.position.set(5,6,-5);scene.add(rim);const fill=new T.DirectionalLight('#d7edff',1.2);fill.position.set(6,3,9);scene.add(fill);const edge=new T.DirectionalLight('#fce4bc',1.8);edge.position.set(-7,5,-3);scene.add(edge)}
  build(){const s=this.scene,g=this.sim;const dark=mat('#142532',.72,.28),metal=mat('#8195a4',.83,.21),black=mat('#09121c',.5,.33),gold=mat('#c2a46e',.85,.26),led=new T.MeshStandardMaterial({color:'#54d8d1',emissive:'#31c9c4',emissiveIntensity:1.8,roughness:.3});this.led=led;this.finishMaterials={dark,metal,black,gold,led};
@@ -55,10 +91,10 @@ export class Studio{
  const equator=mesh(new T.TorusGeometry(2.25,.012,8,128),new T.MeshStandardMaterial({color:'#abc8d9',metalness:.5,roughness:.2,transparent:true,opacity:.48,depthWrite:false}),offset,g.cy,0);equator.rotation.x=Math.PI/2;equator.renderOrder=7;s.add(equator);
  // Thin acrylic seam follows a vertical great circle, not a solid frame.
  const seam=mesh(new T.TorusGeometry(2.25,.009,8,128),new T.MeshBasicMaterial({color:'#c5e7ff',transparent:true,opacity:.32,depthWrite:false}),offset,g.cy,0);seam.rotation.y=.6;seam.renderOrder=7;s.add(seam);this.globeShells=[shell,back,rimShell,equator,seam];
- const mouth=mesh(new T.TorusGeometry(.235,.028,12,48),metal,offset,g.mouth,0);mouth.rotation.x=Math.PI/2;s.add(mouth);
- this.valve=mesh(new T.BoxGeometry(.48,.035,.48),mat('#9db0b7',.8,.24),offset,g.mouth-.015,0);s.add(this.valve);
+ const mouth=mesh(new T.TorusGeometry(.235,.028,12,48),metal,offset,g.mouth,0);mouth.rotation.x=Math.PI/2;s.add(mouth);mouth.visible=!g.rotary;
+ this.valve=mesh(new T.BoxGeometry(.48,.035,.48),mat('#9db0b7',.8,.24),offset,g.mouth-.015,0);s.add(this.valve);this.valve.visible=!g.rotary;
  const collar=mesh(new T.CylinderGeometry(.34,.34,.12,64),metal,offset,5.25,0);s.add(collar);
- this.lift=new T.CatmullRomCurve3([V(offset,g.mouth,0),V(offset,4.35,0),V(offset,5.18,0),V(offset+.25,5.50,0),V(offset+.65,5.55,0)]);
+ this.lift=g.rotary?new T.CatmullRomCurve3([V(offset,4.87,0),V(offset,5.18,0),V(offset+.25,5.50,0),V(offset+.65,5.55,0)]):new T.CatmullRomCurve3([V(offset,g.mouth,0),V(offset,4.35,0),V(offset,5.18,0),V(offset+.25,5.50,0),V(offset+.65,5.55,0)]);
  this.exitGroup=new T.Group();s.add(this.exitGroup);this.platformGroup=new T.Group();s.add(this.platformGroup);this.platformSupport=new T.Group();s.add(this.platformSupport);
  this.exhibitPoint=V(...exhibitCenter);
  const liftPipe=mesh(new T.TubeGeometry(this.lift,100,.237,24,false),tubeMat);liftPipe.renderOrder=8;s.add(liftPipe);
@@ -82,7 +118,7 @@ export class Studio{
  this.rackTitles=['number','order'].map(mode=>{const q=rackTitleLayout,title=label(rackModeName(mode),q.width,q.height,'#9bcbd6',72);title.position.set(q.x,q.y,q.z);title.visible=mode==='number';s.add(title);return title});
  const exhibit=this.exhibitPoint;this.exhibitHalo=new T.MeshStandardMaterial({color:'#d8c18d',emissive:'#e6bc6c',emissiveIntensity:0,roughness:.65});
  this.cradleMaterial=new T.MeshPhysicalMaterial({color:'#c5e7ef',transparent:true,opacity:.22,roughness:.22,depthWrite:false,side:T.DoubleSide});
- this.exhibitLight=new T.PointLight('#fce2a2',0,2,2);this.exhibitLight.position.copy(exhibit).add(V(0,.4,.25));s.add(this.exhibitLight);this.sensor=new T.MeshStandardMaterial({color:'#385965',emissive:'#50e5c9',emissiveIntensity:0});const sensor=mesh(new T.TorusGeometry(.27,.028,12,48),this.sensor,offset,g.mouth+.20,0);sensor.rotation.x=Math.PI/2;s.add(sensor);
+ this.exhibitLight=new T.PointLight('#fce2a2',0,2,2);this.exhibitLight.position.copy(exhibit).add(V(0,.4,.25));s.add(this.exhibitLight);this.sensor=new T.MeshStandardMaterial({color:'#385965',emissive:'#50e5c9',emissiveIntensity:0});const sensor=mesh(new T.TorusGeometry(.27,.028,12,48),this.sensor,offset,g.mouth+.20,0);sensor.rotation.x=Math.PI/2;s.add(sensor);sensor.visible=!g.rotary;
  const rail=mesh(new T.CylinderGeometry(rearRail.radius,rearRail.radius,5.3,12),metal,2.98,rearRail.y,rearRail.z);rail.rotation.z=Math.PI/2;this.rearRailMesh=rail;s.add(rail);
  this.shuttle=mesh(new T.BoxGeometry(.42,.08,rearRail.shuttleDepth),dark,2.92,rearRail.shuttleY,rearRail.z);s.add(this.shuttle);
  const glow=new T.PointLight('#43d9e4',4,5,2);glow.position.set(offset,1.32,.1);s.add(glow);this.glow=glow;this.buildExit();this.buildPlatform();this.applyDimensionVisuals();
@@ -133,7 +169,7 @@ export class Studio{
  }
  setDimensions(raw){if(this.transport||this.returning)return false;this.dimensions=normalizeDimensions(raw,this.sim.total);this.buildExit();this.buildPlatform();this.applyDimensionVisuals();return true}
  applyDimensionVisuals(){const d=this.dimensions,k=sizeRatio(d);for(const m of this.globeShells)m.scale.setScalar(d.globeRadius/2.25);const base=floorRadius(d.globeRadius)/floorRadius(2.25);this.globeFloor.scale.set(base,1,base);this.tubeMat.opacity=d.tubeOpacity;this.platformGroup.scale.setScalar(k);this.platformGroup.position.copy(this.exhibitPoint).multiplyScalar(1-k);for(const m of this.objects.values())m.scale.setScalar(k)}
- setTheme(name){this.theme=normalizeTheme(name);const t=themes[this.theme],m=this.finishMaterials;this.scene.background.set(t.background);this.scene.fog.color.set(t.background);this.floorMaterial.color.set(t.floor);m.dark.color.set(t.body);m.black.color.set(t.rack);m.metal.color.set(t.metal);m.gold.color.set(t.trim);m.led.color.set(t.accent);m.led.emissive.set(t.accent);this.glow.color.set(t.glow);this.rackBackdrop.material.color.set(t.rack);this.exhibitHalo.color.set(t.trim);this.exhibitHalo.emissive.set(t.accent)}
+ setTheme(name){this.theme=normalizeTheme(name);const t=themes[this.theme],m=this.finishMaterials;this.scene.background.set(t.background);this.scene.fog.color.set(t.background);this.floorMaterial.color.set(t.floor);m.dark.color.set(this.setColors?.panel??t.body);m.black.color.set(t.rack);m.metal.color.set(t.metal);m.gold.color.set(this.setColors?.trim??t.trim);m.led.color.set(t.accent);m.led.emissive.set(this.setColors?.light??t.accent);this.glow.color.set(t.glow);this.rackBackdrop.material.color.set(t.rack);this.exhibitHalo.color.set(t.trim);this.exhibitHalo.emissive.set(t.accent)}
  setPalette(raw){const next=normalizePalette(raw);if(JSON.stringify(next)===JSON.stringify(this.palette))return;this.palette=next;this.rebuildBalls();this.setRackMode(this.rackMode)}
  setCameraSettings(raw){this.cameraSettings=normalizeCamera(raw)}
  setRackMode(mode){this.rackMode=mode==='order'?'order':'number';this.rackTitles[0].visible=this.rackMode==='number';this.rackTitles[1].visible=this.rackMode==='order';for(const [letter,ordinal] of this.rowLabels){letter.visible=this.rackMode==='number';ordinal.visible=!letter.visible}for(let i=0;i<this.sim.total;i++)this.rackRings[i].material.color.set(this.rackMode==='order'?'#8195a4':(this.palette[groupIndex(i+1,this.sim.total)]||colors[groupIndex(i+1,this.sim.total)]))}
@@ -141,7 +177,7 @@ export class Studio{
  slot(n){return V(...rackSlot(n,this.sim.total))}
  rebuildBalls(){this.releaseFeatured();for(const m of this.objects.values()){this.scene.remove(m);m.material.map.dispose();m.material.dispose()}this.objects.clear();this.ballGeo??=ballGeometry(.17);
  for(const b of this.sim.balls){const m=mesh(this.ballGeo,ballMaterial(this.makeBallTexture(b.n)));m.castShadow=true;m.receiveShadow=true;m.scale.setScalar(this.sim.r/.17);this.objects.set(b.n,m);this.scene.add(m)}this.sync()}
- makeBallTexture(n,featured=false){return ballTexture(n,this.style,textureSize(this.quality,featured),Math.min(8,this.renderer.capabilities.getMaxAnisotropy()),this.sim.total,this.palette)}
+ makeBallTexture(n,featured=false){return ballTexture(n,this.style,textureSize(this.quality,featured),Math.min(8,this.renderer.capabilities.getMaxAnisotropy()),this.sim.total,this.sim.bright?['#007bff','#ff163f','#00c875','#ffad00','#b333ff']:this.palette)}
  featureBall(n){this.releaseFeatured();const m=this.objects.get(n);if(!m)return;const base=m.material.map;m.material.map=this.makeBallTexture(n,true);this.featured={n,base};}
  releaseFeatured(){if(!this.featured)return;const m=this.objects.get(this.featured.n);if(m){m.material.map.dispose();m.material.map=this.featured.base}this.featured=null}
 
@@ -222,5 +258,14 @@ export class Studio{
  }
  this.airNozzles.position.x=offset;this.airNozzles.rotation.y=f.rotary?-g.airAngle:0;
  }
- render(){this.syncAirHardware();this.sync();if(this.orbit.enabled)this.orbit.update();this.renderer.render(this.scene,this.camera)}
+ render(){
+  if(this.rotating){
+   const g=this.sim;
+   this.rotating.rotation.z=g.rotor;
+   this.rotating.scale.setScalar(g.R/2.25);
+   this.scoop.position.x=(g.cy-g.floor-g.r)*2.25/g.R;
+   this.gate.visible=!!g.held;
+   for(const m of this.globeShells.slice(3))m.rotation.z=g.rotor;
+  }
+  this.syncAirHardware();this.sync();if(this.orbit.enabled)this.orbit.update();this.renderer.render(this.scene,this.camera)}
 }

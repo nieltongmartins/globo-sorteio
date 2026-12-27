@@ -6,7 +6,7 @@ import {mountRemoteHost} from './remote-host.js?v=2.0.6';
 import {mountHelp} from './help-ui.js?v=2.0.6';
 import {normalizeBoardAppearance,mountBoardAppearance} from './board-appearance.js?v=1.17.1';
 import {original2,factoryConfig,initialConfig,isOriginal2} from './factory.js?v=1.11.2';
-import {Globe,defaults,letter,testPulse,normalizeAir,airModels,normalizeHardware,hardwareDefaults} from './physics.js?v=1.11.2';
+import {Globe,defaults,letter,testPulse,normalizeAir,airModels,normalizeHardware,hardwareDefaults} from './physics.js?v=2.1.0';
 import {ManualStudio,applyManualNumber} from './manual-draw.js?v=1.16.0';
 import {normalizeCinema,canStart} from './cinema.js?v=1.12.0';
 import {themes,normalizeTheme} from './premium.js?v=1.9.0';
@@ -27,8 +27,27 @@ function normalize(raw){if(!raw||typeof raw!=='object'||Array.isArray(raw))throw
 let cfg;try{cfg=normalize(initialConfig(JSON.parse(localStorage.getItem(storageKey)||'null')))}catch{cfg=normalize(factoryConfig())}
 const remoteControl=new PresentationControl();
 const narrator=new Narrator(browserSpeech(window,msg=>$('voiceStatus').textContent=msg));const soundCues=new SoundCues(window);let narrationSettings=cfg.narration,conference='',estimateKey='',estimateValue=0;
-const sim=new Globe(cfg.physics,undefined,cfg.dimensions,cfg.total);let studio,manualMode=cfg.operationMode==='manual',webglFailed=false;
-if(!manualMode){try{const {Studio}=await import('./studio.js?v=1.12.0');studio=new Studio($('stage'),sim);$('loading').hidden=true}catch(e){manualMode=true;webglFailed=true;cfg={...cfg,operationMode:'manual'};console.warn('Globo 3D indisponível; modo físico habilitado.',e)}}
+const sim=new Globe(cfg.physics,undefined,cfg.dimensions,cfg.total);
+const picker=document.getElementById('studioSet');
+picker.selectedIndex=Math.max(0,Math.min(7,Number(localStorage.getItem('gs.set'))||0));
+sim.setId=picker.selectedIndex;sim.rotary=sim.setId===7;
+picker.onchange=()=>{
+ if(sim.motor||sim.open||sim.pending||sim.drawn.length||sim.continuous){
+  picker.selectedIndex=sim.setId;alert('Reinicie a rodada antes de trocar de estúdio.');return;
+ }
+ localStorage.setItem('gs.set',picker.selectedIndex);location.reload();
+};
+for(const [id,key] of [['rotorAir','assistAir'],['brightBalls','bright']]){
+ const field=document.getElementById(id);
+ field.checked=sim[key]=localStorage.getItem('gs.'+key)==='1';
+ field.onchange=()=>{
+  if(sim.open||sim.pending||sim.continuous){field.checked=sim[key];return}
+  sim[key]=field.checked;localStorage.setItem('gs.'+key,field.checked?'1':'0');
+  if(key==='bright'&&!manualMode)studio.rebuildBalls();
+ };
+}
+let studio,manualMode=cfg.operationMode==='manual',webglFailed=false;
+if(!manualMode){try{const {Studio}=await import('./studio.js?v=2.1.0');studio=new Studio($('stage'),sim);$('loading').hidden=true}catch(e){manualMode=true;webglFailed=true;cfg={...cfg,operationMode:'manual'};console.warn('Globo 3D indisponível; modo físico habilitado.',e)}}
 if(manualMode){studio=new ManualStudio(sim,cfg.dimensions);$('loading').hidden=true}
 document.body.classList.toggle('manual-mode',manualMode);$('operationMode').value=manualMode?'manual':'virtual';$('liveMode').textContent=manualMode?'GLOBO FÍSICO':'SIMULAÇÃO 3D';$('manualNote').textContent=webglFailed?'WebGL indisponível. O modo físico está pronto para operar.':'Clique na bola anunciada para marcar. Clique novamente para corrigir. Não há sorteio automático.';
 const checkpointKey='globo-signature-session-v1';const archiveKey='globo-signature-archive-v1';let testMode=false,testStopReason=null,audit=null,ended=false;let demo=false,lastCapture=null;let auto=false,nextDraw=0,locked=false,notice='',noticeUntil=0,lastUi=0,lastFrame=performance.now(),acc=0,fps=0,frames=0,fpsTime=lastFrame;
@@ -109,7 +128,7 @@ function beginAudit(mode){audit=newAudit(config(),mode);if((mode==='normal'||mod
 function finishAudit(reason){if(!audit||audit.endedAt)return;endAudit(audit,reason);try{localStorage.setItem(archiveKey,JSON.stringify(appendArchive(archive(),audit)))}catch{toast('Não foi possível salvar o histórico local. Exporte a auditoria.')}updateArchive()}
 function finishSession(reason){auto=false;ended=true;sim.setMotor(false);soundCues.motor(false);if(!testMode){narrator.status('finish',probability());soundCues.cue('finish')}finishAudit(reason);if(!demo&&!testMode)clearCheckpoint();updateUi()}
 function stopTest(reason){if(!testMode)return;testStopReason=reason;sim.stopContinuous();if(!sim.inFlight.length)finishSession(reason);updateUi()}
-function startTest(){if(manualMode||!ready()||sim.drawn.length||demo||testMode||ended)return;auto=false;if(!sim.startContinuous())return;testMode=true;narrator.reset();soundCues.motor(false);locked=true;testStopReason=null;lastCapture=null;beginAudit('test');studio.setCamera('studio');studio.setCinema(readCinema());updateUi()}
+function startTest(){if(manualMode||!ready()||sim.drawn.length||demo||testMode||ended)return;auto=false;if(sim.rotary){alert("Teste contínuo disponível nos modelos de sucção.");return}if(!sim.startContinuous())return;testMode=true;narrator.reset();soundCues.motor(false);locked=true;testStopReason=null;lastCapture=null;beginAudit('test');studio.setCamera('studio');studio.setCinema(readCinema());updateUi()}
 let recentSignature='';
 function renderTvRecent(){
  const recent=sim.drawn.slice(-5).reverse(),style=$('finish').value,palette=studio.palette;
@@ -172,5 +191,6 @@ const hwInputs={};
 function syncHardwareControls(){const h=normalizeHardware(sim.settings);for(const k of Object.keys(hwInputs))hwInputs[k].value=h[k]}
 for(const [k,[label,lo,hi,step]] of Object.entries(hwFields)){const wrap=document.createElement('label');wrap.className='select-label';wrap.textContent=label;const el=document.createElement(Array.isArray(lo)?'select':'input');if(Array.isArray(lo)){for(const v of lo){const o=document.createElement('option');o.value=v;o.textContent=k==='apsEnabled'||k==='apsProtect'?(v?'Ativado':'Desativado'):({rounded:'Arredondada',straight:'Reta fina',curved:'Curva',legacy:'Original',alternate:'Alternado',pulse:'Pulsado'})[v]||v;el.append(o)}}else Object.assign(el,{type:'number',min:lo,max:hi,step});el.dataset.helpKey='hw-'+k;hwInputs[k]=el;wrap.append(el);$(k.startsWith('aps')?'apsControls':'hardwareControls').append(wrap);el.addEventListener('change',()=>{if(sim.motor||locked||!ready()||sim.drawn.length||testMode||ended){syncHardwareControls();toast('Desligue o motor e reinicie a sessão para alterar dispositivos.');return}const value=typeof hardwareDefaults[k]==='number'?Number(el.value):el.value;Object.assign(sim.settings,normalizeHardware({...sim.settings,[k]:value}));syncHardwareControls();saveLocal()})}
 apply(cfg);updateArchive();mountMotorComparison(config,download);mountProgressive(config,download);mountCalibration(config,next=>{if(sim.motor||auto||locked||testMode||demo||ended||!ready()||sim.drawn.length)return false;return apply(next)},download);mountLab(()=>({physics:{...sim.settings},dimensions:readDimensions(),total:sim.total}));$('localPause').addEventListener('click',()=>remoteCommand({type:'pause',value:!remoteControl.paused}));$('remoteResume').addEventListener('click',()=>remoteCommand({type:'pause',value:false}));mountRemoteHost(remoteSnapshot,remoteCommand);mountHelp();refreshBoard();updateUi();lotPanel.init();requestAnimationFrame(frame);
+
 
 

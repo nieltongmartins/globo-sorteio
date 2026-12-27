@@ -74,7 +74,7 @@ export class Globe {
   rnd(){let x=this.seed;x^=x<<13;x^=x>>>17;x^=x<<5;this.seed=x>>>0;return this.seed/4294967296}
   reseed(){this.liveRandom=true;this.seed=randomSeed();this.labelSeed=mixSeed(this.seed^0x51ed270b)}
   mixReady(){const seconds=Number.isFinite(this.settings.mixSeconds)?clamp(this.settings.mixSeconds,1.5,12):1.5;return this.mixTime+1e-9>=seconds+this.mixJitter&&this.elapsed+1e-9>=this.nextMixAt}
-  reset(){const labels=this.liveRandom?cryptoLabels(this.total):shuffledLabels(this.total,this.labelSeed);this.labelSeed=mixSeed(this.labelSeed);this.nextMixAt=0;this.continuous=false;this.testAccept=false;this.nextPulseAt=0;this.pulseEndsAt=0;this.inFlight=[];this.balls=[];this.drawn=[];this.pending=null;this.motor=false;this.air=0;this.open=false;this.elapsed=0;this.captureTime=0;this.status="idle";this.events=[];this.mixTime=0;this.flow=0;this.motion=0;this.peakImpact=0;this.valve=0;this.suctionLevel=0;this.purgeCount=0;this.mixJitter=0;this.airAngle=0;this.airSensors={speed:0,near:0,slow:0,spread:0};this.sensorAt=0;this.airGain=1;this.airState=null;this.airSignature='';this.mixTelemetry={samples:0,speed:0,near:0,slow:0,spread:0,impact:0,collisions:0,occupancy:Array(8).fill(0)};this.endGain=1;this.aps=new AntiPinning();
+  reset(){this.rotor=0;this.omega=0;this.held=null;const labels=this.liveRandom?cryptoLabels(this.total):shuffledLabels(this.total,this.labelSeed);this.labelSeed=mixSeed(this.labelSeed);this.nextMixAt=0;this.continuous=false;this.testAccept=false;this.nextPulseAt=0;this.pulseEndsAt=0;this.inFlight=[];this.balls=[];this.drawn=[];this.pending=null;this.motor=false;this.air=0;this.open=false;this.elapsed=0;this.captureTime=0;this.status="idle";this.events=[];this.mixTime=0;this.flow=0;this.motion=0;this.peakImpact=0;this.valve=0;this.suctionLevel=0;this.purgeCount=0;this.mixJitter=0;this.airAngle=0;this.airSensors={speed:0,near:0,slow:0,spread:0};this.sensorAt=0;this.airGain=1;this.airState=null;this.airSignature='';this.mixTelemetry={samples:0,speed:0,near:0,slow:0,spread:0,impact:0,collisions:0,occupancy:Array(8).fill(0)};this.endGain=1;this.aps=new AntiPinning();
     for(let n=1;n<=this.total;n++){let p;for(let tries=0;tries<10000;tries++){p={x:(this.rnd()-.5)*3.6,y:this.floor+this.r+this.rnd()*1.05,z:(this.rnd()-.5)*3.6};if(Math.hypot(p.x,p.y-this.cy,p.z)<this.R-this.r-.03&&this.balls.every(b=>Math.hypot(b.x-p.x,b.y-p.y,b.z-p.z)>2*this.r+.005))break}
       this.balls.push({...p,n:labels[n-1],phase:n*2.399963229728653,vx:0,vy:0,vz:0,q:[0,0,0,1],wx:0,wy:0,wz:0,state:"globe"})}
   }
@@ -95,6 +95,7 @@ export class Globe {
   rotate(b,h){const [x,y,z,w]=b.q,a=b.wx*h*.5,c=b.wy*h*.5,d=b.wz*h*.5;const q=[x+a*w+c*z-d*y,y-a*z+c*w+d*x,z+a*y-c*x+d*w,w-a*x-c*y-d*z];const l=Math.hypot(...q)||1;b.q=q.map(v=>v/l)}
   wall(b,nx,ny,nz,penetration){b.x-=nx*penetration;b.y-=ny*penetration;b.z-=nz*penetration;const v=b.vx*nx+b.vy*ny+b.vz*nz;if(v<=0)return;this.peakImpact=Math.max(this.peakImpact,v);this.mixTelemetry.collisions++;const s=this.settings,f=s.wallFriction;const tx=b.vx-v*nx,ty=b.vy-v*ny,tz=b.vz-v*nz;b.vx=tx*(1-f)-s.bounce*v*nx;b.vy=ty*(1-f)-s.bounce*v*ny;b.vz=tz*(1-f)-s.bounce*v*nz;b.wx+=(ny*tz-nz*ty)*f/this.r;b.wy+=(nz*tx-nx*tz)*f/this.r;b.wz+=(nx*ty-ny*tx)*f/this.r}
   bounds(b){const r=this.r,rr=this.R-r;let dx=b.x,dy=b.y-this.cy,dz=b.z,l=Math.hypot(dx,dy,dz);if(l>rr)this.wall(b,dx/l,dy/l,dz/l,l-rr);const low=this.floor+r;if(b.y<low)this.wall(b,0,-1,0,low-b.y);
+    if(this.rotary&&!this.continuous)return;
     // Outside of the central pipe, including its closed cap.
     const radial=Math.hypot(b.x,b.z),edge=.245+r;
     if(b.y>=this.mouth+r*.22&&radial<edge){if(b.y<this.mouth+r&&b.vy>0&&radial<.245){this.wall(b,0,1,0,b.y-(this.mouth-r));}else{const nx=radial>1e-8?b.x/radial:1,nz=radial>1e-8?b.z/radial:0;this.wall(b,-nx,0,-nz,edge-radial)}}
@@ -102,7 +103,57 @@ export class Globe {
   }
   pair(a,b){let x=b.x-a.x,y=b.y-a.y,z=b.z-a.z,l=Math.hypot(x,y,z),diam=2*this.r;if(l>=diam)return;if(l<1e-8){x=1;y=z=0;l=1e-8}const nx=x/Math.hypot(x,y,z),ny=y/Math.hypot(x,y,z),nz=z/Math.hypot(x,y,z),p=(diam-l)*.5;a.x-=nx*p;a.y-=ny*p;a.z-=nz*p;b.x+=nx*p;b.y+=ny*p;b.z+=nz*p;const vx=b.vx-a.vx,vy=b.vy-a.vy,vz=b.vz-a.vz,v=vx*nx+vy*ny+vz*nz;if(v>=0)return;this.peakImpact=Math.max(this.peakImpact,-v);this.mixTelemetry.collisions++;const j=-(1+this.settings.bounce)*v*.5,tx=vx-v*nx,ty=vy-v*ny,tz=vz-v*nz,t=Math.hypot(tx,ty,tz),f=t?Math.min(this.settings.friction*j,t*.25)/t:0;const ix=j*nx-f*tx,iy=j*ny-f*ty,iz=j*nz-f*tz;a.vx-=ix;a.vy-=iy;a.vz-=iz;b.vx+=ix;b.vy+=iy;b.vz+=iz;const k=f/this.r;const wx=(ny*tz-nz*ty)*k,wy=(nz*tx-nx*tz)*k,wz=(nx*ty-ny*tx)*k;a.wx-=wx;a.wy-=wy;a.wz-=wz;b.wx-=wx;b.wy-=wy;b.wz-=wz}
   deflect(b,layout){for(const d of layout){const v=clamp((b.x-d.x)*(d.ux??0)+(b.y-d.y)*(d.uy??1)+(b.z-d.z)*(d.uz??0),-d.half,d.half),dx=d.x+(d.ux??0)*v-b.x,dy=d.uy===1?clamp(b.y,d.y-d.half,d.y+d.half)-b.y:d.y+(d.uy??1)*v-b.y,dz=d.z+(d.uz??0)*v-b.z,l=Math.hypot(dx,dy,dz),reach=d.radius+this.r;if(l<reach&&l>1e-8)this.wall(b,dx/l,dy/l,dz/l,reach-l)}}
-  step(h){const s=this.settings;this.elapsed+=h;this.air+=(Number(this.motor)-this.air)*(1-Math.exp(-h*(this.motor?2.5:1.7)));this.peakImpact*=Math.exp(-h*5);if(this.motor)this.mixTime+=h;
+  rotaryStep(h){
+    this.elapsed+=h;
+    if(this.motor)this.mixTime+=h;
+    const a=this.rotor, r=this.r, radius=this.cy-this.floor-r;
+    const drive=this.motor&&!this.pending;
+    const target=!drive?0:this.held?Math.min(2,Math.sqrt(8*Math.max(0,this.stopAt-a))):2;
+    this.omega+=Math.max(-4*h,Math.min(4*h,target-this.omega));
+    this.rotor+=this.omega*h;
+    if(this.held)this.rotor=Math.min(this.rotor,this.stopAt);
+    const x=radius*Math.cos(this.rotor),y=this.cy+radius*Math.sin(this.rotor);
+    const live=this.balls.filter(b=>b.state==='globe'&&b!==this.held);
+    let nearest=null,distance=r*1.65,energy=0;
+    for(const b of live){
+      const dy=b.y-this.cy, touch=Math.hypot(b.x,dy,b.z)>this.R-r-.05||b.y<this.floor+r+.06;
+      if(drive&&this.open&&this.captureTime>4){b.vx-=h*(9*b.x+4*b.vx);b.vz-=h*(9*b.z+4*b.vz)}
+      if(touch&&drive){
+        const grip=(this.open&&this.captureTime>4?.05:1)*h*(2+8*Math.max(0,Math.cos(6*(Math.atan2(dy,b.x)-a)))**8);
+        b.vx+=(-dy*this.omega-b.vx)*grip;
+        b.vy+=(b.x*this.omega-b.vy)*grip;
+        b.vz+=(-b.z*5+Math.sin(a*3+b.phase)*2)*h;
+      }
+      b.vy+=h*(-this.settings.gravity+(drive&&this.assistAir&&(!this.open||this.captureTime<4)?this.settings.power*.62*Math.exp(-3*(b.x*b.x+b.z*b.z)):0));
+      b.x+=b.vx*h;b.y+=b.vy*h;b.z+=b.vz*h;
+      b.wz=-b.vx/r;b.wx=b.vz/r;this.rotate(b,h);this.bounds(b);
+      energy+=Math.hypot(b.vx,b.vy,b.vz);
+      const d=Math.hypot(b.x-x,b.y-y,b.z);
+      if(this.open&&!this.held&&y<this.cy-.8&&d<distance){nearest=b;distance=d}
+    }
+    this.motion=energy/Math.max(1,live.length);
+    if(nearest){
+      this.held=nearest;
+      this.stopAt=Math.ceil((this.rotor-Math.PI/2)/(2*Math.PI))*2*Math.PI+Math.PI/2;
+    }
+    if(this.held){
+      const b=this.held;
+      Object.assign(b,{x,y,z:0,vx:0,vy:0,vz:0});
+      if(this.rotor>=this.stopAt-1e-5){
+        this.omega=0;this.open=false;this.pending=b;this.held=null;
+        b.state='transport';this.status='transport';this.events.push({type:'capture',number:b.n});
+      }
+    }else if(this.open&&(this.captureTime+=h)>22){
+      this.open=false;this.status='idle';this.events.push({type:'timeout'});
+    }
+    for(let k=0;k<2;k++)for(let i=0;i<live.length;i++){
+      const b=live[i];if(b===this.held||b.state!=='globe')continue;
+      for(let j=0;j<i;j++)if(live[j]!==this.held&&live[j].state==='globe')this.pair(b,live[j]);
+      if(this.held){const v=this.held;this.pair(b,{...v})}
+      this.bounds(b);
+    }
+  }
+  step(h){if(this.rotary&&!this.continuous)return this.rotaryStep(h);const s=this.settings;this.elapsed+=h;this.air+=(Number(this.motor)-this.air)*(1-Math.exp(-h*(this.motor?2.5:1.7)));this.peakImpact*=Math.exp(-h*5);if(this.motor)this.mixTime+=h;
     const live=this.balls.filter(b=>b.state==="globe"),fill=live.length/this.total,correction=1-s.compensation*.32*(1-fill),power=s.power/100*this.air*correction,m=3/s.mass,noise=s.turbulence/100,drag=Math.exp(-h*(.13+s.drag));this.flow=power;let speedSum=0;
     const signature=(s.airModel||'original')+':'+(s.deflectors===true)+':'+this.R+':'+Object.keys(hardwareDefaults).map(k=>s[k]??hardwareDefaults[k]).join(':');if(signature!==this.airSignature){this.airSignature=signature;this.airState=airFeatures(s);this.hardware=normalizeHardware(s);this.bumpers=this.airState.deflectors?deflectorLayout(this.R,this.cy,this.hardware):[];this.airGain=1}
     const feat=this.airState,hw=this.hardware,t=this.elapsed;if(t>=this.sensorAt){this.airSensors=mixingSensors(live,this.cy,this.mouth);this.sensorAt=t+.25;if(this.motor&&live.length){const m=this.mixTelemetry;m.samples++;for(const k of ['speed','near','slow','spread'])m[k]+=this.airSensors[k];m.impact+=this.peakImpact;this.airSensors.bins.forEach((n,i)=>m.occupancy[i]+=n)}}
@@ -144,3 +195,4 @@ export class Globe {
     const remaining=live.filter(b=>b.state==="globe");for(let k=0;k<2;k++){for(let i=0;i<remaining.length;i++)for(let j=i+1;j<remaining.length;j++)this.pair(remaining[i],remaining[j]);for(const b of remaining){if(feat.deflectors)this.deflect(b,this.bumpers);this.bounds(b)}}
   }
 }
+
