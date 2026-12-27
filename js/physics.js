@@ -94,8 +94,8 @@ export class Globe {
   finish(){if(!this.pending)return null;const b=this.pending;b.state="stored";this.drawn.push(b.n);this.pending=null;this.mixJitter=airFeatures(this.settings).valve?this.rnd()*1.25:0;this.nextMixAt=this.elapsed+clamp(this.settings.mixSeconds??1.5,1.5,12)+this.mixJitter;this.status=this.drawn.length===this.total?"complete":"idle";this.events.push({type:"draw",number:b.n,letter:letter(b.n,this.total),index:this.drawn.length});return b.n}
   rotate(b,h){const [x,y,z,w]=b.q,a=b.wx*h*.5,c=b.wy*h*.5,d=b.wz*h*.5;const q=[x+a*w+c*z-d*y,y-a*z+c*w+d*x,z+a*y-c*x+d*w,w-a*x-c*y-d*z];const l=Math.hypot(...q)||1;b.q=q.map(v=>v/l)}
   wall(b,nx,ny,nz,penetration){b.x-=nx*penetration;b.y-=ny*penetration;b.z-=nz*penetration;const v=b.vx*nx+b.vy*ny+b.vz*nz;if(v<=0)return;this.peakImpact=Math.max(this.peakImpact,v);this.mixTelemetry.collisions++;const s=this.settings,f=s.wallFriction;const tx=b.vx-v*nx,ty=b.vy-v*ny,tz=b.vz-v*nz;b.vx=tx*(1-f)-s.bounce*v*nx;b.vy=ty*(1-f)-s.bounce*v*ny;b.vz=tz*(1-f)-s.bounce*v*nz;b.wx+=(ny*tz-nz*ty)*f/this.r;b.wy+=(nz*tx-nx*tz)*f/this.r;b.wz+=(nx*ty-ny*tx)*f/this.r}
-  bounds(b){const r=this.r,rr=this.R-r;let dx=b.x,dy=b.y-this.cy,dz=b.z,l=Math.hypot(dx,dy,dz);if(l>rr)this.wall(b,dx/l,dy/l,dz/l,l-rr);const low=this.floor+r;if(b.y<low)this.wall(b,0,-1,0,low-b.y);
-    if(this.rotary&&!this.continuous)return;
+  bounds(b){const r=this.r,rr=this.R-r;let dx=b.x,dy=b.y-this.cy,dz=b.z,l=Math.hypot(dx,dy,dz);if(l>rr)this.wall(b,dx/l,dy/l,dz/l,l-rr);const low=(this.rotary?this.cy-this.R:this.floor)+r;if(b.y<low)this.wall(b,0,-1,0,low-b.y);
+    if(this.rotary||this.setId>=2)return;
     // Outside of the central pipe, including its closed cap.
     const radial=Math.hypot(b.x,b.z),edge=.245+r;
     if(b.y>=this.mouth+r*.22&&radial<edge){if(b.y<this.mouth+r&&b.vy>0&&radial<.245){this.wall(b,0,1,0,b.y-(this.mouth-r));}else{const nx=radial>1e-8?b.x/radial:1,nz=radial>1e-8?b.z/radial:0;this.wall(b,-nx,0,-nz,edge-radial)}}
@@ -103,12 +103,23 @@ export class Globe {
   }
   pair(a,b){let x=b.x-a.x,y=b.y-a.y,z=b.z-a.z,l=Math.hypot(x,y,z),diam=2*this.r;if(l>=diam)return;if(l<1e-8){x=1;y=z=0;l=1e-8}const nx=x/Math.hypot(x,y,z),ny=y/Math.hypot(x,y,z),nz=z/Math.hypot(x,y,z),p=(diam-l)*.5;a.x-=nx*p;a.y-=ny*p;a.z-=nz*p;b.x+=nx*p;b.y+=ny*p;b.z+=nz*p;const vx=b.vx-a.vx,vy=b.vy-a.vy,vz=b.vz-a.vz,v=vx*nx+vy*ny+vz*nz;if(v>=0)return;this.peakImpact=Math.max(this.peakImpact,-v);this.mixTelemetry.collisions++;const j=-(1+this.settings.bounce)*v*.5,tx=vx-v*nx,ty=vy-v*ny,tz=vz-v*nz,t=Math.hypot(tx,ty,tz),f=t?Math.min(this.settings.friction*j,t*.25)/t:0;const ix=j*nx-f*tx,iy=j*ny-f*ty,iz=j*nz-f*tz;a.vx-=ix;a.vy-=iy;a.vz-=iz;b.vx+=ix;b.vy+=iy;b.vz+=iz;const k=f/this.r;const wx=(ny*tz-nz*ty)*k,wy=(nz*tx-nx*tz)*k,wz=(nx*ty-ny*tx)*k;a.wx-=wx;a.wy-=wy;a.wz-=wz;b.wx-=wx;b.wy-=wy;b.wz-=wz}
   deflect(b,layout){for(const d of layout){const v=clamp((b.x-d.x)*(d.ux??0)+(b.y-d.y)*(d.uy??1)+(b.z-d.z)*(d.uz??0),-d.half,d.half),dx=d.x+(d.ux??0)*v-b.x,dy=d.uy===1?clamp(b.y,d.y-d.half,d.y+d.half)-b.y:d.y+(d.uy??1)*v-b.y,dz=d.z+(d.uz??0)*v-b.z,l=Math.hypot(dx,dy,dz),reach=d.radius+this.r;if(l<reach&&l>1e-8)this.wall(b,dx/l,dy/l,dz/l,reach-l)}}
+  get outlet(){
+    const R=this.R-.18;
+    switch(this.setId){
+      case 2:return [R*.91,this.cy-.34,R*.34];
+      case 3:return [-.66,this.floor+.16,.57];
+      case 4:return [R*.89,this.cy+.66,R*.24];
+      case 5:return [0,this.floor+.16,.86];
+      case 6:return [R*.59,this.cy-.97,R*.58];
+      default:return null;
+    }
+  }
   rotaryStep(h){
     this.elapsed+=h;
     if(this.motor)this.mixTime+=h;
-    const a=this.rotor, r=this.r, radius=this.cy-this.floor-r;
+    const a=this.rotor, r=this.r, radius=this.R-r;
     const drive=this.motor&&!this.pending;
-    const target=!drive?0:this.held?Math.min(2,Math.sqrt(8*Math.max(0,this.stopAt-a))):2;
+    const target=!drive?0:this.held?Math.min(2,Math.sqrt(8*Math.max(0,this.stopAt-a))):1.58+.52*Math.sin(this.elapsed*2.6);
     this.omega+=Math.max(-4*h,Math.min(4*h,target-this.omega));
     this.rotor+=this.omega*h;
     if(this.held)this.rotor=Math.min(this.rotor,this.stopAt);
@@ -116,13 +127,31 @@ export class Globe {
     const live=this.balls.filter(b=>b.state==='globe'&&b!==this.held);
     let nearest=null,distance=r*1.65,energy=0;
     for(const b of live){
-      const dy=b.y-this.cy, touch=Math.hypot(b.x,dy,b.z)>this.R-r-.05||b.y<this.floor+r+.06;
+      const dy=b.y-this.cy, touch=Math.hypot(b.x,dy,b.z)>this.R-r-.05;
       if(drive&&this.open&&this.captureTime>4){b.vx-=h*(9*b.x+4*b.vx);b.vz-=h*(9*b.z+4*b.vz)}
       if(touch&&drive){
-        const grip=(this.open&&this.captureTime>4?.05:1)*h*(2+8*Math.max(0,Math.cos(6*(Math.atan2(dy,b.x)-a)))**8);
+        const grip=Math.min(1,h*(this.open&&this.captureTime>4 ? .25 : 13));
         b.vx+=(-dy*this.omega-b.vx)*grip;
         b.vy+=(b.x*this.omega-b.vy)*grip;
         b.vz+=(-b.z*5+Math.sin(a*3+b.phase)*2)*h;
+      }
+      // Eight transverse ribs turn with the drum. Transfer the moving
+      // surface velocity only on approach, then let gravity take over.
+      if(drive&&(!this.open||this.captureTime<4)){
+        const pitch=Math.PI/4;
+        const phi=this.rotor+pitch*Math.round((Math.atan2(dy,b.x)-this.rotor)/pitch);
+        const cs=Math.cos(phi),sn=Math.sin(phi);
+        const length=Math.hypot(b.x,dy);
+        const edge=Math.sqrt(Math.max(0,this.R**2-b.z**2));
+        const gap=length-edge+.44;
+        const side=b.y*cs-this.cy*cs-b.x*sn;
+        if(gap>-r&&side>-.04&&side<r+.045){
+          const push=r+.045-side;
+          b.x-=sn*push;b.y+=cs*push;
+          const impulse=Math.max(0,length*this.omega+b.vx*sn-b.vy*cs);
+          b.vx-=sn*impulse;b.vy+=cs*impulse;
+          b.vz+=.24*impulse*Math.sin(3*phi+b.phase);
+        }
       }
       b.vy+=h*(-this.settings.gravity+(drive&&this.assistAir&&(!this.open||this.captureTime<4)?this.settings.power*.62*Math.exp(-3*(b.x*b.x+b.z*b.z)):0));
       b.x+=b.vx*h;b.y+=b.vy*h;b.z+=b.vz*h;
@@ -165,6 +194,7 @@ export class Globe {
     this.endGain=assist.boost;const entrants=[];
     this.valve+=(Number(this.open)-this.valve)*(1-Math.exp(-h*18));this.suctionLevel+=(Number(this.open)-this.suctionLevel)*(1-Math.exp(-h*8));if(this.open&&(!this.continuous||this.testAccept)){this.captureTime+=h;const p=Math.min(2,Math.floor(this.captureTime/7));if(p>this.purgeCount){this.purgeCount=p;this.events.push({type:"purge",attempt:p})}if(this.captureTime>22){this.open=false;this.status="idle";if(this.continuous)this.stopContinuous();this.events.push({type:"timeout"})}}
     this.aps.step(live,h,hw,{motor:this.motor,open:this.open,floor:this.floor+this.r,top:this.cy+this.R-this.r,mouth:this.mouth});
+    const port=this.outlet;
     for(const b of live){const rho=Math.hypot(b.x,b.z),jet=Math.exp(-rho*rho/(1.25+.20*fill)),height=clamp((b.y-this.floor)/3.5,0,1),t=this.elapsed;
       const swirl=5.8*s.swirl*(.85+.15*Math.sin(t*.9)),pulse=1+noise*.12*Math.sin(t*2.7+rho*2.3);let ax=power*m*(-b.x*(7*(1-height)-2.5*height)-b.z*swirl),az=power*m*(-b.z*(7*(1-height)-2.5*height)+b.x*swirl),ay=-s.gravity+power*m*(33*jet*pulse+8*(1-jet)*(1-height)-5*height);
       ax+=power*m*noise*(8*Math.sin(t*5.2+b.z*3.2)+12*(this.rnd()-.5));az+=power*m*noise*(8*Math.cos(t*4.1+b.x*3.1)+12*(this.rnd()-.5));ay+=power*m*noise*10*Math.sin(t*6+b.x*4+b.z*3);
@@ -174,10 +204,20 @@ export class Globe {
       if(hw.endAssist){ax-=power*m*assist.center*b.x*7;az-=power*m*assist.center*b.z*7;ay+=power*m*assist.center*18*jet;if(this.open){ax*=1-.55*assist.center;az*=1-.55*assist.center}}
       // Reduce only upward pneumatic acceleration; gravity, suction and lateral motion are unchanged.
       if(hw.apsEnabled&&ay+s.gravity>0){const factor=this.aps.factor(b,this.mouth,this.open,hw);if(factor<1)ay=(ay+s.gravity)*factor-s.gravity}
-      if(this.open&&s.suction>0){const target=b.y>this.mouth-.28&&rho>.39?this.mouth-.48:this.mouth-.10;const dx=-b.x,dy=target-b.y,dz=-b.z,d=Math.hypot(dx,dy,dz),pull=s.suction/100*m*77*this.suctionLevel*pressure*assist.boost*(1+.09*this.purgeCount)/(1+d*d*.18);if(d>.02){ax+=dx/d*pull;ay+=dy/d*pull;az+=dz/d*pull}if(d<.6){b.vx*=Math.exp(-h*8);b.vz*=Math.exp(-h*8)}}
+      if(port&&this.open&&s.suction>0){
+        const dx=port[0]-b.x,dy=port[1]-b.y,dz=port[2]-b.z;
+        const d=Math.max(.01,Math.hypot(dx,dy,dz));
+        const force=s.suction*.98*m*this.suctionLevel*pressure*assist.boost/(d*(1+d*d*.12));
+        ax+=dx*force;ay+=dy*force;az+=dz*force;
+        if(d<.7){const brake=Math.exp(-6*h);b.vx*=brake;b.vy*=brake;b.vz*=brake}
+      }else if(this.open&&s.suction>0){const target=b.y>this.mouth-.28&&rho>.39?this.mouth-.48:this.mouth-.10;const dx=-b.x,dy=target-b.y,dz=-b.z,d=Math.hypot(dx,dy,dz),pull=s.suction/100*m*77*this.suctionLevel*pressure*assist.boost*(1+.09*this.purgeCount)/(1+d*d*.18);if(d>.02){ax+=dx/d*pull;ay+=dy/d*pull;az+=dz/d*pull}if(d<.6){b.vx*=Math.exp(-h*8);b.vz*=Math.exp(-h*8)}}
       b.vx=(b.vx+ax*h)*drag;b.vy=(b.vy+ay*h)*drag;b.vz=(b.vz+az*h)*drag;const speed=Math.hypot(b.vx,b.vy,b.vz);if(speed>12){b.vx*=12/speed;b.vy*=12/speed;b.vz*=12/speed}speedSum+=Math.min(speed,12);
       const prevX=b.x,prevY=b.y,prevZ=b.z;b.x+=b.vx*h;b.y+=b.vy*h;b.z+=b.vz*h;
-      if(this.open&&(!this.continuous||this.testAccept)&&this.valve>.75&&s.suction>0&&b.y>this.mouth-.25&&b.y<this.mouth+.10&&Math.hypot(b.x,b.z)<.15){
+      if(port&&this.open&&(!this.continuous||this.testAccept)&&this.valve>.75&&s.suction>0){
+        const dist=Math.hypot(b.x-port[0],b.y-port[1],b.z-port[2]);
+        if(dist<.23){entrants.push({ball:b,arrival:dist,tie:this.rnd()});continue}
+      }
+      if(!port&&this.open&&(!this.continuous||this.testAccept)&&this.valve>.75&&s.suction>0&&b.y>this.mouth-.25&&b.y<this.mouth+.10&&Math.hypot(b.x,b.z)<.15){
         // All eligible balls are evaluated in the same step, not first by array order.
         const lower=this.mouth-.25,upper=this.mouth+.10,dy=b.y-prevY,dx=b.x-prevX,dz=b.z-prevZ;
         let arrival=prevY<lower&&dy>0?(lower-prevY)/dy:prevY>upper&&dy<0?(upper-prevY)/dy:0;
@@ -195,4 +235,5 @@ export class Globe {
     const remaining=live.filter(b=>b.state==="globe");for(let k=0;k<2;k++){for(let i=0;i<remaining.length;i++)for(let j=i+1;j<remaining.length;j++)this.pair(remaining[i],remaining[j]);for(const b of remaining){if(feat.deflectors)this.deflect(b,this.bumpers);this.bounds(b)}}
   }
 }
+
 
