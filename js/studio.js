@@ -63,7 +63,8 @@ export class Studio{
    if(k===3&&angle)continue;
    if(g.rotary&&z>-.5)continue;
    const geo=d===undefined?new T.TorusGeometry(w,h,10,128):new T.BoxGeometry(w,h,d);
-   const obj=mesh(geo,finishes[k],x,y,z);obj.rotation.z=angle||0;obj.receiveShadow=true;this.scene.add(obj);
+   // Rear tracking reaches z ≈ -6.2. Move the full backdrop together, keeping machine supports fixed.
+   const obj=mesh(geo,finishes[k],x,y,z < -5 ? z-6 : z);obj.rotation.z=angle||0;obj.receiveShadow=true;this.scene.add(obj);
   }
   for(const side of [-1,1]){
    const lamp=new T.PointLight(side<0?light:0xffead4,32,13,2);
