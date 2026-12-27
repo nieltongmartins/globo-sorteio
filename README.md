@@ -1,4 +1,4 @@
-# Globo Sorteio — Signature 75 · V1.2.1
+# Globo Sorteio — Signature 75 · V2.1.2
 
 Simulador experimental de uma máquina pneumática de bingo, com renderização 3D real, 75 bolas numeradas e uma sequência de captura, transporte e conferência.
 
@@ -13,7 +13,7 @@ Simulador experimental de uma máquina pneumática de bingo, com renderização 
 1. Ligue o motor e aguarde a mistura inicial (1,5 s).
 2. Acione **Sortear bola** ou **Automático**. A válvula abre; a primeira bola a cruzar a região de captura segue pelo tubo. Nenhum número é escolhido previamente.
 3. A captura bloqueia imediatamente outra bola; a válvula fecha progressivamente. O número é confirmado somente quando a bola chega ao seu lugar no rack de conferência.
-4. O modo automático aguarda a apresentação cinematográfica inteira e, depois, o intervalo definido. Duas tentativas de reforço de sucção ocorrem aos 7 e 14 s; uma tentativa que não captura em 22 s interrompe o automático sem inventar um resultado.
+4. O modo automático aguarda a apresentação cinematográfica inteira e, depois, uma espera sorteada entre 0,5 s e o intervalo máximo configurado. A mistura mínima e a narração continuam respeitadas. Duas tentativas de reforço de sucção ocorrem aos 7 e 14 s; uma tentativa que não captura em 22 s interrompe o automático sem inventar um resultado.
 5. Use as câmeras de estúdio, frontal, superior ou de acompanhamento; também é possível arrastar para orbitar e usar zoom.
 6. Ajuste a física antes do primeiro sorteio. Importe/exporte configurações JSON e exporte o histórico. Reiniciar retorna as 75 bolas ao globo.
 
