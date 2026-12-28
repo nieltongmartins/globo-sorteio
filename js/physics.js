@@ -1,3 +1,4 @@
+import {outletLayout} from './outlets.js?v=2.1.3';
 export const defaults = {
   "power": 68,
   "suction": 78,
@@ -103,17 +104,7 @@ export class Globe {
   }
   pair(a,b){let x=b.x-a.x,y=b.y-a.y,z=b.z-a.z,l=Math.hypot(x,y,z),diam=2*this.r;if(l>=diam)return;if(l<1e-8){x=1;y=z=0;l=1e-8}const nx=x/Math.hypot(x,y,z),ny=y/Math.hypot(x,y,z),nz=z/Math.hypot(x,y,z),p=(diam-l)*.5;a.x-=nx*p;a.y-=ny*p;a.z-=nz*p;b.x+=nx*p;b.y+=ny*p;b.z+=nz*p;const vx=b.vx-a.vx,vy=b.vy-a.vy,vz=b.vz-a.vz,v=vx*nx+vy*ny+vz*nz;if(v>=0)return;this.peakImpact=Math.max(this.peakImpact,-v);this.mixTelemetry.collisions++;const j=-(1+this.settings.bounce)*v*.5,tx=vx-v*nx,ty=vy-v*ny,tz=vz-v*nz,t=Math.hypot(tx,ty,tz),f=t?Math.min(this.settings.friction*j,t*.25)/t:0;const ix=j*nx-f*tx,iy=j*ny-f*ty,iz=j*nz-f*tz;a.vx-=ix;a.vy-=iy;a.vz-=iz;b.vx+=ix;b.vy+=iy;b.vz+=iz;const k=f/this.r;const wx=(ny*tz-nz*ty)*k,wy=(nz*tx-nx*tz)*k,wz=(nx*ty-ny*tx)*k;a.wx-=wx;a.wy-=wy;a.wz-=wz;b.wx-=wx;b.wy-=wy;b.wz-=wz}
   deflect(b,layout){for(const d of layout){const v=clamp((b.x-d.x)*(d.ux??0)+(b.y-d.y)*(d.uy??1)+(b.z-d.z)*(d.uz??0),-d.half,d.half),dx=d.x+(d.ux??0)*v-b.x,dy=d.uy===1?clamp(b.y,d.y-d.half,d.y+d.half)-b.y:d.y+(d.uy??1)*v-b.y,dz=d.z+(d.uz??0)*v-b.z,l=Math.hypot(dx,dy,dz),reach=d.radius+this.r;if(l<reach&&l>1e-8)this.wall(b,dx/l,dy/l,dz/l,reach-l)}}
-  get outlet(){
-    const R=this.R-.18;
-    switch(this.setId){
-      case 2:return [R*.91,this.cy-.34,R*.34];
-      case 3:return [-.66,this.floor+.16,.57];
-      case 4:return [R*.89,this.cy+.66,R*.24];
-      case 5:return [0,this.floor+.16,.86];
-      case 6:return [R*.59,this.cy-.97,R*.58];
-      default:return null;
-    }
-  }
+  get outlet(){return outletLayout(this)?.capture??null}
   rotaryStep(h){
     this.elapsed+=h;
     if(this.motor)this.mixTime+=h;
@@ -235,5 +226,6 @@ export class Globe {
     const remaining=live.filter(b=>b.state==="globe");for(let k=0;k<2;k++){for(let i=0;i<remaining.length;i++)for(let j=i+1;j<remaining.length;j++)this.pair(remaining[i],remaining[j]);for(const b of remaining){if(feat.deflectors)this.deflect(b,this.bumpers);this.bounds(b)}}
   }
 }
+
 
 
