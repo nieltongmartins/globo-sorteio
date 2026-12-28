@@ -1,6 +1,10 @@
-# Globo Sorteio — Signature 75 · V2.1.2
+# Globo Sorteio — Signature 75 · V2.1.3
 
 Simulador experimental de uma máquina pneumática de bingo, com renderização 3D real, 75 bolas numeradas e uma sequência de captura, transporte e conferência.
+
+## V2.1.3 — Saídas dos globos
+
+Madeira e Atlas possuem piso perfurado e base vazada. Órbita, Troféu e Trevo têm bocais próprios coincidentes com a região de captura. As comportas acompanham a captura e a passagem da bola. A gaiola possui portinhola na estrutura giratória e pausa breve para sua abertura antes da descarga.
 
 ## Executar
 
@@ -329,3 +333,4 @@ Em **Controle remoto > Configuração Firebase**, cole o objeto `firebaseConfig`
 ### V2.0.5 — Firebase do Globo pré-configurado
 
 O projeto Web padrão está configurado. Basta conectar o celular; uma configuração local personalizada continua tendo prioridade.
+
