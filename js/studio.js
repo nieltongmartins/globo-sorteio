@@ -1,12 +1,14 @@
-import {outletLayout,outletRadius,lowerOutlet,transportGateOpening} from './outlets.js?v=2.1.3';
+import {finArcs,finPitch,finDepth} from './rotary-fins.js?v=2.1.4';
+import {portPipe,rackBackZ} from './pipe-layout.js?v=2.1.4';
+import {outletLayout,outletRadius,lowerOutlet,transportGateOpening} from './outlets.js?v=2.1.4';
 import sets from './sets.js';
 import * as T from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
-import {letter,airFeatures,jetLayout,deflectorLayout,normalizeHardware} from './physics.js?v=2.1.3';
+import {letter,airFeatures,jetLayout,deflectorLayout,normalizeHardware} from './physics.js?v=2.1.4';
 import {rackIndex} from './transport.js?v=1.9.0';
 import {Presentation,normalizeCinema,rackDistance} from './cinema.js?v=1.12.0';
-import {paintBallFace,pigmentShader,textureSize,renderScale,exhibitDistance,studioFov,cameraFov} from './visual.js?v=1.9.0';
+import {paintBallFace,pigmentShader,textureSize,renderScale,exhibitDistance,studioFov,cameraFov} from './visual.js?v=2.1.4';
 import {rack,rackSlot,cleanRackView,themes,normalizeTheme,smoothStep,rackCamera} from './premium.js?v=1.9.0';
 import {exitPoints,exhibitCenter,normalizeEquipment,rearRail,rackModeName,roundedExitSegments,serpentineOutletGap,serpentineReceiver,rackTitleLayout} from './equipment.js?v=1.9.2';
 import {normalizeDimensions,floorRadius,sizeRatio} from './dimensions.js?v=1.9.0';
@@ -37,34 +39,41 @@ export class Studio{
  this.orbit=new OrbitControls(this.camera,this.renderer.domElement);this.orbit.enableDamping=true;this.orbit.minDistance=1.2;this.orbit.maxDistance=29;this.orbit.maxPolarAngle=Math.PI*.48;this.orbit.target.set(.4,2.75,0);this.follow=false;this.transport=null;this.testTracks=[];this.style='color';this.objects=new Map();
  this.palette=normalizePalette();this.cameraSettings=normalizeCamera();this.rackMode='number';this.cinema=normalizeCinema();this.hold=5;this.returning=null;this.quality='premium';this.showFlow=false;this.theme='classic';this.equipment=normalizeEquipment();this.dimensions=normalizeDimensions({ballRadius:sim.r,globeRadius:sim.R},sim.total);this.light();this.build();this.mountSet();this.setTheme('classic');this.setCamera('studio');this.resizeObserver=new ResizeObserver(()=>this.resize());this.resizeObserver.observe(el);this.resize();this.rebuildBalls();
  }
- portPath(){
-  const g=this.sim,l=outletLayout(g),world=p=>V(offset+p[0],p[1],p[2]);
-  const start=world(l.capture),mouth=world(l.mouth),dir=V(...l.normal);
-  // A straight throat through the actual opening precedes the first elbow.
-  const throat=mouth.clone().addScaledVector(dir,l.lower?.29:.38);
-  const routes={
-   2:[[-.05,2.65,1.13],[.48,3.55,1.22]],
-   3:[[start.x,.76,1.1],[start.x,.72,2.12],[-2.95,.78,2.27],[-.26,.84,2.27],[.34,3.48,1.63]],
-   4:[[.18,3.96,.89],[.85,3.8,1.22]],
-   5:[[-2.7,.76,1.24],[-2.7,.72,2.12],[-2.08,.78,2.27],[.04,.84,2.27],[.78,1.51,2.12],[.98,3.45,1.74]],
-   6:[[-.68,1.79,1.96],[.15,2.23,1.98],[.65,3.58,1.56]]
-  };
-  return new T.CatmullRomCurve3([start,mouth,throat,...routes[g.setId].map(v=>V(...v))]);
+ pipeSection(pipe,from,to){
+  const curve=new T.Curve(),distance=t=>from+(to-from)*t;
+  curve.getPoint=(t,target)=>{const p=V(...pipe.sample(distance(t)).point);return target?target.copy(p):p};
+  curve.getPointAt=curve.getPoint;
+  curve.getTangent=(t,target)=>{const v=V(...pipe.sample(distance(t)).tangent);return target?target.copy(v):v};
+  curve.getTangentAt=curve.getTangent;
+  curve.getLength=()=>to-from;
+  return curve;
+ }
+ rearPipeSupport(p,group){
+  const m=this.finishMaterials,y=p.y-this.dimensions.tubeRadius-.055,h=y-.268;
+  if(h<=0||y<2.68)return;
+  // Floor-mounted upright behind every socket and above-rack cantilever.
+  group.add(mesh(new T.BoxGeometry(.12,h,.13),m.dark,p.x,.268+h/2,rackBackZ));
+  group.add(mesh(new T.BoxGeometry(.28,.035,.29),m.metal,p.x,.285,rackBackZ));
+  group.add(mesh(new T.BoxGeometry(.12,.09,p.z-rackBackZ),m.metal,p.x,y,(p.z+rackBackZ)/2));
+  group.add(mesh(new T.BoxGeometry(.18,.055,.23),m.metal,p.x,y+.05,p.z));
  }
  buildCapture(){
   const g=this.sim,m=this.finishMaterials,l=outletLayout(g), group=this.captureGroup;
   this.clearEquipmentGroup(group);
   this.portGate=null;this.gateAxis=null;this.portSensor=null;
-  this.lift=l?this.portPath():g.rotary?new T.CatmullRomCurve3([V(offset,g.cy+g.R-g.r,0),V(offset,g.cy+g.R+.05,0),V(offset,Math.max(5.44,g.cy+g.R+.1),0),V(offset+.25,5.50,0),V(offset+.65,5.55,0)]):new T.CatmullRomCurve3([V(offset,g.mouth,0),V(offset,4.35,0),V(offset,5.18,0),V(offset+.25,5.50,0),V(offset+.65,5.55,0)]);
+  this.portPipe=l?portPipe(g,offset):null;
+  this.lift=l?this.pipeSection(this.portPipe,0,this.portPipe.split):g.rotary?new T.CatmullRomCurve3([V(offset,g.cy+g.R-g.r,0),V(offset,g.cy+g.R+.05,0),V(offset,Math.max(5.44,g.cy+g.R+.1),0),V(offset+.25,5.50,0),V(offset+.65,5.55,0)]):new T.CatmullRomCurve3([V(offset,g.mouth,0),V(offset,4.35,0),V(offset,5.18,0),V(offset+.25,5.50,0),V(offset+.65,5.55,0)]);
   const radius=this.dimensions.tubeRadius;
-  // The front part of the port pipe uses the same centerline as the ball.
-  const pipe=mesh(new T.TubeGeometry(this.lift,Math.max(96,Math.ceil(this.lift.getLength()*24)),radius,24,false),this.tubeMat);
-  pipe.renderOrder=8;group.add(pipe);
-  const length=this.lift.getLength(),rings=Math.max(3,Math.ceil(length/.75));
-  for(let i=0;i<=rings;i++){
-   const u=i/rings,q=this.lift.getPointAt(u),d=this.lift.getTangentAt(u);
-   const ring=mesh(new T.TorusGeometry(radius+.009,.014,8,40),m.metal,q.x,q.y,q.z);
-   ring.quaternion.setFromUnitVectors(V(0,0,1),d);group.add(ring);
+  // New outlets are rendered once in buildExit, across the phase boundary.
+  if(!l){
+   const pipe=mesh(new T.TubeGeometry(this.lift,Math.max(96,Math.ceil(this.lift.getLength()*24)),radius,24,false),this.tubeMat);
+   pipe.renderOrder=8;group.add(pipe);
+   const length=this.lift.getLength(),rings=Math.max(3,Math.ceil(length/.75));
+   for(let i=0;i<=rings;i++){
+    const u=i/rings,q=this.lift.getPointAt(u),d=this.lift.getTangentAt(u);
+    const ring=mesh(new T.TorusGeometry(radius+.009,.014,8,40),m.metal,q.x,q.y,q.z);
+    ring.quaternion.setFromUnitVectors(V(0,0,1),d);group.add(ring);
+   }
   }
   if(!l&&!g.rotary)return;
   const mouth=l?V(offset+l.mouth[0],l.mouth[1],l.mouth[2]):V(offset,g.cy+g.R,0);
@@ -220,16 +229,27 @@ export class Studio{
   };
   for(let i=0;i<28;i++)cageWire(2.25,.009,wire,0,Math.PI/2,i*Math.PI/28);
   for(let i=-8;i<=8;i++){const z=i*.25;cageWire(Math.sqrt(2.25**2-z*z),.009,wire,z,0,0)}
+  // Thin clear acrylic blades, with a narrow edge profile; outer edge
+  // stays attached to the cage as the inner edge extends or retracts.
+  const acrylic=new T.MeshPhysicalMaterial({color:'#c6e8f3',metalness:0,roughness:.22,clearcoat:.6,transparent:true,opacity:.17,depthWrite:false,side:T.DoubleSide,envMapIntensity:.6});
+  const edgeMat=new T.LineBasicMaterial({color:'#bfdfef',transparent:true,opacity:.56,depthWrite:false});
+  this.rotaryBlades=[];
   for(let i=0;i<8;i++){
-   const a=i*Math.PI/4;
-   // The rib beside the outlet has a notch to leave the hatch clear.
-   const angles=i===0?[[-1.12,.94],[.18,.94]]:[[-1.12,2.24]];
-   for(const [start,arc] of angles){
-    const shape=new T.RingGeometry(1.81,2.25,48,1,start,arc);
-    const rib=mesh(shape,finishes[3]);rib.material.side=T.DoubleSide;
-    rib.rotation.order='ZXY';rib.rotation.x=Math.PI/2;rib.rotation.z=a;
-    rotor.add(rib);
+   const group=new T.Group();group.rotation.z=i*finPitch;rotor.add(group);
+   const panels=[];
+   for(const [lo,hi] of finArcs(i)){
+    const geo=new T.RingGeometry(2.25-finDepth,2.25,40,1,lo,hi-lo);
+    geo.rotateX(Math.PI/2);
+    const rib=mesh(geo,acrylic);rib.renderOrder=3;group.add(rib);
+    const positions=geo.attributes.position;
+    const original=Array.from({length:positions.count},(_,j)=>[positions.getX(j),positions.getY(j),positions.getZ(j)]);
+    const borderGeo=new T.BufferGeometry();borderGeo.setAttribute('position',new T.BufferAttribute(new Float32Array(43*3),3));
+    const border=new T.Line(borderGeo,edgeMat);border.frustumCulled=false;group.add(border);
+    // Outer edge guide follows the curved wire shell.
+    const rail=mesh(new T.TorusGeometry(2.25,.011,6,40,hi-lo).rotateZ(lo).rotateX(Math.PI/2),wire);group.add(rail);
+    panels.push({geo,original,borderGeo,lo,hi});
    }
+   this.rotaryBlades.push({group,panels,lastDepth:-1});
   }
   cageWire(2.25,.022,finishes[3],0,0,0);
   const hatchFrame=mesh(new T.TorusGeometry(.34,.033,10,48),finishes[3],2.225,0,0);
@@ -322,18 +342,18 @@ export class Studio{
  buildExit(){
   this.clearEquipmentGroup(this.exitGroup);const m=this.finishMaterials,group=this.exitGroup;
   if(this.sim.outlet){
-   const start=this.lift.getPointAt(1);
-   this.ramp=new T.CatmullRomCurve3([start,V(1.68,3.44,1.28),V(2.62,3.29,1.22),V(2.92,3.14,1.22),this.exhibitPoint.clone()]);
-   const full=this.ramp,cut=Math.max(.60,1-(this.sim.r+.12)/full.getLength());
-   const section=new T.CatmullRomCurve3(Array.from({length:81},(_,i)=>full.getPointAt(cut*i/80)));
-   const pipe=mesh(new T.TubeGeometry(section,90,this.dimensions.tubeRadius,24,false),this.tubeMat);
+   const full=this.portPipe,cut=full.length-this.sim.r-.12,l=outletLayout(this.sim);
+   this.ramp=this.pipeSection(full,full.split,full.length);
+   const mouthDistance=Math.hypot(...l.mouth.map((v,i)=>v-l.capture[i]));
+   const section=this.pipeSection(full,mouthDistance,cut);
+   const pipe=mesh(new T.TubeGeometry(section,Math.ceil(section.getLength()*36),this.dimensions.tubeRadius,32,false),this.tubeMat);
    pipe.renderOrder=8;group.add(pipe);
-   for(const u of [0,cut*.5,cut]){
-    const pt=this.ramp.getPointAt(u),ring=mesh(new T.TorusGeometry(this.dimensions.tubeRadius+.01,.015,8,36),m.metal,pt.x,pt.y,pt.z);
-    ring.quaternion.setFromUnitVectors(V(0,0,1),this.ramp.getTangentAt(u));group.add(ring);
-   }
-   const stand=this.ramp.getPointAt(cut*.6),height=stand.y-this.dimensions.tubeRadius-.268;
-   if(height>0)group.add(mesh(new T.CylinderGeometry(.043,.065,height,16),m.dark,stand.x,.268+height/2,stand.z));
+   // Couplings follow the actual tangent and are not duplicated at the phase seam.
+   const ring=d=>{const {point,tangent}=full.sample(d),pt=V(...point),o=mesh(new T.TorusGeometry(this.dimensions.tubeRadius+.009,.013,8,40),m.metal,pt.x,pt.y,pt.z);o.quaternion.setFromUnitVectors(V(0,0,1),V(...tangent));group.add(o)};
+   for(let d=mouthDistance+.82;d<cut-.55;d+=1.15)ring(d);ring(cut);
+   let mount=null;
+   for(let d=0;d<cut;d+=.05){const q=full.sample(d),p=V(...q.point);if(p.y>3.40&&Math.abs(q.tangent[1])<.3&&(!mount||Math.abs(p.x-1.5)<Math.abs(mount.x-1.5)))mount=p}
+   if(mount)this.rearPipeSupport(mount,group);
    return;
   }
   const serpentine=this.equipment.exitStyle==='serpentine';
@@ -354,12 +374,12 @@ export class Studio{
   const from=open?0:end-.03;
   for(const side of [-1,1]){const pts=[];for(let i=0;i<=60;i++){const u=from+(1-from)*i/60,p=this.ramp.getPointAt(u),t=this.ramp.getTangentAt(u),cross=V(-t.z,0,t.x).normalize();p.addScaledVector(cross,side*.14*sizeRatio(this.dimensions));p.y-=.15*sizeRatio(this.dimensions);pts.push(p)}const curve=new T.CatmullRomCurve3(pts);group.add(mesh(new T.TubeGeometry(curve,80,.014,8,false),open?this.cradleMaterial:m.metal))}
   // Supports are offset behind the track rather than placed through its centerline.
-  if(open){for(const u of [.25,.55,.77]){const p=this.ramp.getPointAt(u),z=p.z-.36,h=p.y-.43;group.add(mesh(new T.CylinderGeometry(.027,.035,h,12),m.dark,p.x,.25+h/2,z));group.add(mesh(new T.BoxGeometry(.25,.035,.32),m.metal,p.x,p.y-.25,z+.14))}}
+  if(open){for(const u of [.25,.55,.77]){const p=this.ramp.getPointAt(u);this.rearPipeSupport(p,group)}}
  }
  buildPlatform(){
   this.clearEquipmentGroup(this.platformGroup);this.clearEquipmentGroup(this.platformSupport);const p=this.exhibitPoint,m=this.finishMaterials,style=this.equipment.platformStyle,g=this.platformGroup;
   const add=(geo,material,dy)=>{const o=mesh(geo,material,p.x,p.y+dy,p.z);g.add(o);return o};
-  if(!this.sim.outlet&&this.equipment.exitStyle==='serpentine'){
+  if(this.sim.outlet||this.equipment.exitStyle==='serpentine'){
    // Cantilever from the rack top beam, outside the ball's rear departure corridor.
    const {beamTop,anchorZ,frontZ,armY,postBottom,postTop,outlet,lip}=serpentineReceiver(this.dimensions.ballRadius,this.dimensions.tubeRadius);
    const mount=mesh(new T.BoxGeometry(.42,.065,.36),m.dark,p.x,beamTop-.025,anchorZ);this.platformSupport.add(mount);
@@ -367,7 +387,7 @@ export class Studio{
    const post=mesh(new T.CylinderGeometry(.12,.15,postTop-postBottom,32),m.dark,p.x,(postTop+postBottom)/2,frontZ);this.platformSupport.add(post);
    // Open transparent funnel extension: its lip remains above the resting ball.
    const h=outlet-lip;
-   const funnel=mesh(new T.CylinderGeometry(this.dimensions.tubeRadius,this.dimensions.tubeRadius+.045,h,48,1,true),this.tubeMat,p.x,(outlet+lip)/2,p.z);this.platformSupport.add(funnel);
+   if(!this.sim.outlet){const funnel=mesh(new T.CylinderGeometry(this.dimensions.tubeRadius,this.dimensions.tubeRadius+.045,h,48,1,true),this.tubeMat,p.x,(outlet+lip)/2,p.z);this.platformSupport.add(funnel);}
   }
   const foot=style==='premium' ? .25 : .205;add(new T.CylinderGeometry(.15,foot,.09,48),m.dark,-.215);
   // The pedestal's upper face contacts the bottom of the ball; all rims stay below its center.
@@ -470,11 +490,30 @@ export class Studio{
  }
  this.airNozzles.position.x=offset;this.airNozzles.rotation.y=f.rotary?-g.airAngle:0;
  }
+ syncRotaryBlades(){
+  const sim=this.sim;
+  this.rotaryBlades?.forEach((blade,i)=>{
+   const f=sim.rotaryFins[i],depth=f.depth*2.25/sim.R;
+   blade.group.rotation.z=f.angle+f.offset;
+   if(Math.abs(depth-blade.lastDepth)<.001)return;
+   blade.lastDepth=depth;
+   for(const {geo,original,borderGeo,lo,hi} of blade.panels){
+    const p=geo.attributes.position;
+    original.forEach(([x,y,z],j)=>{const radius=Math.hypot(x,z),k=radius<2.24?(2.25-depth)/radius:1;p.setXYZ(j,x*k,y,z*k)});
+    p.needsUpdate=true;
+    const b=borderGeo.attributes.position;
+    // The inner edge and the two short end caps, outer edge closes the loop.
+    b.setXYZ(0,2.25*Math.cos(lo),0,2.25*Math.sin(lo));
+    for(let j=0;j<=40;j++){const a=lo+(hi-lo)*j/40;b.setXYZ(j+1,(2.25-depth)*Math.cos(a),0,(2.25-depth)*Math.sin(a))}
+    b.setXYZ(42,2.25*Math.cos(hi),0,2.25*Math.sin(hi));b.needsUpdate=true;
+   }
+  });
+ }
  render(){
   if(this.frame)this.frame.scale.setScalar(this.sim.R/2.25);
   if(this.rotating){
    const g=this.sim;
-   this.rotating.rotation.z=g.rotor;
+   this.rotating.rotation.z=g.rotor;this.syncRotaryBlades();
    this.rotating.scale.setScalar(g.R/2.25);
    this.scoop.position.x=(g.R-g.r)*2.25/g.R;
    this.gate.visible=!!g.held;

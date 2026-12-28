@@ -1,4 +1,4 @@
-import {help,motorHelp,sectionHelp,metricHelp,rangeText} from './help-catalog.js?v=2.1.2';
+import {help,motorHelp,sectionHelp,metricHelp,rangeText} from './help-catalog.js?v=2.1.4';
 
 // One floating panel, outside scroll containers. Buttons are siblings of labels,
 // never nested inside labels or action buttons, so help cannot activate a control.
@@ -79,5 +79,6 @@ export function mountHelp(root=document,options={}){
  win.addEventListener('resize',position);win.addEventListener('scroll',position,true);win.visualViewport?.addEventListener('resize',position);
  return entries;
 }
+
 
 

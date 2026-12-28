@@ -24,3 +24,17 @@ test('indicador superior da TV mostra apenas a bola em exposição, nunca a últ
  for(const phase of [undefined,'entry','rear_ramp','slot_delivery','rack_showcase','return_home'])assert.equal(exhibitBadgeNumber(phase,pending),null);
  assert.equal(exhibitBadgeNumber('exhibit_hold',null),null);
 });
+
+
+test('bolas brancas preservam os números e as letras sem disco colorido, inclusive em 90',async()=>{
+ const {normalizeBallStyle,whiteBall,ballInk}=await import('../js/visual.js');
+ for(const total of [75,90])for(const style of ['white-color','white-black'])for(let n=1;n<=total;n++){
+  const fills=[],labels=[],ctx={save(){},restore(){},scale(){},fillRect(){fills.push(this.fillStyle)},beginPath(){},arc(){},fill(){fills.push(this.fillStyle)},fillText(text){labels.push([this.fillStyle,text])}};
+  paintBallFace(ctx,n,style,512,total);
+  assert.deepEqual(fills,[whiteBall]);assert.equal(labels.length,total===75?2:1);
+  assert.deepEqual(labels.at(-1),[ballInk(n,style,total),String(n).padStart(2,'0')]);assert.equal(ballColor(n,style,total),whiteBall);
+  assert.equal(normalizeBallStyle(style),style);
+ }
+ assert.equal(new Set([1,16,31,46,61].map(n=>ballInk(n,'white-color'))).size,5);
+ assert.equal(ballInk(1,'white-black'),'#101820');
+});

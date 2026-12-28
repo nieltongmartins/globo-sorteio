@@ -1,4 +1,5 @@
-import {outletLayout} from './outlets.js?v=2.1.3';
+import {newRotaryFins,stepRotaryFins,collideRotaryFin} from './rotary-fins.js?v=2.1.4';
+import {outletLayout} from './outlets.js?v=2.1.4';
 export const defaults = {
   "power": 68,
   "suction": 78,
@@ -75,12 +76,12 @@ export class Globe {
   rnd(){let x=this.seed;x^=x<<13;x^=x>>>17;x^=x<<5;this.seed=x>>>0;return this.seed/4294967296}
   reseed(){this.liveRandom=true;this.seed=randomSeed();this.labelSeed=mixSeed(this.seed^0x51ed270b)}
   mixReady(){const seconds=Number.isFinite(this.settings.mixSeconds)?clamp(this.settings.mixSeconds,1.5,12):1.5;return this.mixTime+1e-9>=seconds+this.mixJitter&&this.elapsed+1e-9>=this.nextMixAt}
-  reset(){this.rotor=0;this.omega=0;this.held=null;const labels=this.liveRandom?cryptoLabels(this.total):shuffledLabels(this.total,this.labelSeed);this.labelSeed=mixSeed(this.labelSeed);this.nextMixAt=0;this.continuous=false;this.testAccept=false;this.nextPulseAt=0;this.pulseEndsAt=0;this.inFlight=[];this.balls=[];this.drawn=[];this.pending=null;this.motor=false;this.air=0;this.open=false;this.elapsed=0;this.captureTime=0;this.status="idle";this.events=[];this.mixTime=0;this.flow=0;this.motion=0;this.peakImpact=0;this.valve=0;this.suctionLevel=0;this.purgeCount=0;this.mixJitter=0;this.airAngle=0;this.airSensors={speed:0,near:0,slow:0,spread:0};this.sensorAt=0;this.airGain=1;this.airState=null;this.airSignature='';this.mixTelemetry={samples:0,speed:0,near:0,slow:0,spread:0,impact:0,collisions:0,occupancy:Array(8).fill(0)};this.endGain=1;this.aps=new AntiPinning();
+  reset(){this.rotor=0;this.omega=0;this.held=null;this.captureStopAt=null;this.rotaryFins=newRotaryFins();const labels=this.liveRandom?cryptoLabels(this.total):shuffledLabels(this.total,this.labelSeed);this.labelSeed=mixSeed(this.labelSeed);this.nextMixAt=0;this.continuous=false;this.testAccept=false;this.nextPulseAt=0;this.pulseEndsAt=0;this.inFlight=[];this.balls=[];this.drawn=[];this.pending=null;this.motor=false;this.air=0;this.open=false;this.elapsed=0;this.captureTime=0;this.status="idle";this.events=[];this.mixTime=0;this.flow=0;this.motion=0;this.peakImpact=0;this.valve=0;this.suctionLevel=0;this.purgeCount=0;this.mixJitter=0;this.airAngle=0;this.airSensors={speed:0,near:0,slow:0,spread:0};this.sensorAt=0;this.airGain=1;this.airState=null;this.airSignature='';this.mixTelemetry={samples:0,speed:0,near:0,slow:0,spread:0,impact:0,collisions:0,occupancy:Array(8).fill(0)};this.endGain=1;this.aps=new AntiPinning();
     for(let n=1;n<=this.total;n++){let p;for(let tries=0;tries<10000;tries++){p={x:(this.rnd()-.5)*3.6,y:this.floor+this.r+this.rnd()*1.05,z:(this.rnd()-.5)*3.6};if(Math.hypot(p.x,p.y-this.cy,p.z)<this.R-this.r-.03&&this.balls.every(b=>Math.hypot(b.x-p.x,b.y-p.y,b.z-p.z)>2*this.r+.005))break}
       this.balls.push({...p,n:labels[n-1],phase:n*2.399963229728653,vx:0,vy:0,vz:0,q:[0,0,0,1],wx:0,wy:0,wz:0,state:"globe"})}
   }
   setMotor(on){if(this.open&&!on)return false;const was=this.motor;this.motor=!!on;if(this.motor&&!was&&airFeatures(this.settings).valve)this.mixJitter=this.rnd()*1.25;if(!this.motor){this.mixTime=0;this.mixJitter=0}return true}
-  request(){if(this.continuous||this.inFlight.length||!this.motor||this.open||this.pending||this.drawn.length===this.total||!this.mixReady())return false;this.open=true;this.captureTime=0;this.purgeCount=0;this.status="capture";return true}
+  request(){if(this.continuous||this.inFlight.length||!this.motor||this.open||this.pending||this.drawn.length===this.total||!this.mixReady())return false;this.open=true;this.captureTime=0;this.captureStopAt=null;this.purgeCount=0;this.status="capture";return true}
   startContinuous(){if(this.pending||this.open||this.drawn.length||this.inFlight.length)return false;this.continuous=true;this.nextPulseAt=this.elapsed;this.pulseEndsAt=0;this.captureTime=0;this.purgeCount=0;this.setMotor(true);return true}
   closeTestPulse(){this.open=false;this.testAccept=false;this.nextPulseAt=this.elapsed+testPulse.rest+(airFeatures(this.settings).valve?this.rnd()*.8:0);this.pulseEndsAt=0}
   feedContinuous(accept){
@@ -104,16 +105,23 @@ export class Globe {
   }
   pair(a,b){let x=b.x-a.x,y=b.y-a.y,z=b.z-a.z,l=Math.hypot(x,y,z),diam=2*this.r;if(l>=diam)return;if(l<1e-8){x=1;y=z=0;l=1e-8}const nx=x/Math.hypot(x,y,z),ny=y/Math.hypot(x,y,z),nz=z/Math.hypot(x,y,z),p=(diam-l)*.5;a.x-=nx*p;a.y-=ny*p;a.z-=nz*p;b.x+=nx*p;b.y+=ny*p;b.z+=nz*p;const vx=b.vx-a.vx,vy=b.vy-a.vy,vz=b.vz-a.vz,v=vx*nx+vy*ny+vz*nz;if(v>=0)return;this.peakImpact=Math.max(this.peakImpact,-v);this.mixTelemetry.collisions++;const j=-(1+this.settings.bounce)*v*.5,tx=vx-v*nx,ty=vy-v*ny,tz=vz-v*nz,t=Math.hypot(tx,ty,tz),f=t?Math.min(this.settings.friction*j,t*.25)/t:0;const ix=j*nx-f*tx,iy=j*ny-f*ty,iz=j*nz-f*tz;a.vx-=ix;a.vy-=iy;a.vz-=iz;b.vx+=ix;b.vy+=iy;b.vz+=iz;const k=f/this.r;const wx=(ny*tz-nz*ty)*k,wy=(nz*tx-nx*tz)*k,wz=(nx*ty-ny*tx)*k;a.wx-=wx;a.wy-=wy;a.wz-=wz;b.wx-=wx;b.wy-=wy;b.wz-=wz}
   deflect(b,layout){for(const d of layout){const v=clamp((b.x-d.x)*(d.ux??0)+(b.y-d.y)*(d.uy??1)+(b.z-d.z)*(d.uz??0),-d.half,d.half),dx=d.x+(d.ux??0)*v-b.x,dy=d.uy===1?clamp(b.y,d.y-d.half,d.y+d.half)-b.y:d.y+(d.uy??1)*v-b.y,dz=d.z+(d.uz??0)*v-b.z,l=Math.hypot(dx,dy,dz),reach=d.radius+this.r;if(l<reach&&l>1e-8)this.wall(b,dx/l,dy/l,dz/l,reach-l)}}
+  resetRotaryFins(){this.rotaryFins=newRotaryFins()}
   get outlet(){return outletLayout(this)?.capture??null}
   rotaryStep(h){
     this.elapsed+=h;
     if(this.motor)this.mixTime+=h;
     const a=this.rotor, r=this.r, radius=this.R-r;
     const drive=this.motor&&!this.pending;
-    const target=!drive?0:this.held?Math.min(2,Math.sqrt(8*Math.max(0,this.stopAt-a))):1.58+.52*Math.sin(this.elapsed*2.6);
+    // If the scoop has missed during normal mixing, park it briefly at
+    // the lowest point. Gravity can settle the remaining balls into it.
+    const settling=drive&&this.open&&!this.held&&this.captureTime>4;
+    if(settling&&this.captureStopAt==null)this.captureStopAt=Math.ceil((a-1.5*Math.PI)/(2*Math.PI))*2*Math.PI+1.5*Math.PI;
+    const target=!drive?0:this.held?Math.min(2,Math.sqrt(8*Math.max(0,this.stopAt-a))):settling?Math.min(1.25,Math.sqrt(8*Math.max(0,this.captureStopAt-a))):1.58+.52*Math.sin(this.elapsed*2.6);
     this.omega+=Math.max(-4*h,Math.min(4*h,target-this.omega));
     this.rotor+=this.omega*h;
     if(this.held)this.rotor=Math.min(this.rotor,this.stopAt);
+    if(settling&&this.rotor>=this.captureStopAt){this.rotor=this.captureStopAt;this.omega=0}
+    stepRotaryFins(this.rotaryFins,h,!!this.settings.movingFins&&drive&&!this.held&&!settling,()=>this.rnd());
     const x=radius*Math.cos(this.rotor),y=this.cy+radius*Math.sin(this.rotor);
     const live=this.balls.filter(b=>b.state==='globe'&&b!==this.held);
     let nearest=null,distance=r*1.65,energy=0;
@@ -126,26 +134,12 @@ export class Globe {
         b.vy+=(b.x*this.omega-b.vy)*grip;
         b.vz+=(-b.z*5+Math.sin(a*3+b.phase)*2)*h;
       }
-      // Eight transverse ribs turn with the drum. Transfer the moving
-      // surface velocity only on approach, then let gravity take over.
-      if(drive&&(!this.open||this.captureTime<4)){
-        const pitch=Math.PI/4;
-        const phi=this.rotor+pitch*Math.round((Math.atan2(dy,b.x)-this.rotor)/pitch);
-        const cs=Math.cos(phi),sn=Math.sin(phi);
-        const length=Math.hypot(b.x,dy);
-        const edge=Math.sqrt(Math.max(0,this.R**2-b.z**2));
-        const gap=length-edge+.44;
-        const side=b.y*cs-this.cy*cs-b.x*sn;
-        if(gap>-r&&side>-.04&&side<r+.045){
-          const push=r+.045-side;
-          b.x-=sn*push;b.y+=cs*push;
-          const impulse=Math.max(0,length*this.omega+b.vx*sn-b.vy*cs);
-          b.vx-=sn*impulse;b.vy+=cs*impulse;
-          b.vz+=.24*impulse*Math.sin(3*phi+b.phase);
-        }
-      }
+      // Moving ribs share their pose with the renderer; actual face and edge
+      // contacts transfer the local surface velocity, in either direction.
+      for(let i=0;i<this.rotaryFins.length;i++)collideRotaryFin(this,b,this.rotaryFins[i],i);
       b.vy+=h*(-this.settings.gravity+(drive&&this.assistAir&&(!this.open||this.captureTime<4)?this.settings.power*.62*Math.exp(-3*(b.x*b.x+b.z*b.z)):0));
       b.x+=b.vx*h;b.y+=b.vy*h;b.z+=b.vz*h;
+      for(let i=0;i<this.rotaryFins.length;i++)collideRotaryFin(this,b,this.rotaryFins[i],i);
       b.wz=-b.vx/r;b.wx=b.vz/r;this.rotate(b,h);this.bounds(b);
       energy+=Math.hypot(b.vx,b.vy,b.vz);
       const d=Math.hypot(b.x-x,b.y-y,b.z);
@@ -153,7 +147,7 @@ export class Globe {
     }
     this.motion=energy/Math.max(1,live.length);
     if(nearest){
-      this.held=nearest;
+      this.held=nearest;this.captureStopAt=null;
       this.stopAt=Math.ceil((this.rotor-Math.PI/2)/(2*Math.PI))*2*Math.PI+Math.PI/2;
     }
     if(this.held){
