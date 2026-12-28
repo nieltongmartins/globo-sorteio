@@ -1,6 +1,12 @@
-# Globo Sorteio — Signature 75 · V2.1.3
+# Globo Sorteio — Signature 75 · V2.1.4
 
 Simulador experimental de uma máquina pneumática de bingo, com renderização 3D real, 75 bolas numeradas e uma sequência de captura, transporte e conferência.
+
+## V2.1.4 — Joelho contínuo, rack livre e aletas móveis
+- Madeira, Atlas, Trevo, Órbita e Troféu: tubo de peça única com joelhos circulares tangentes, sem cruzar duas malhas independentes.
+- Suportes da tubulação no lado traseiro e acima do rack, sem coluna na frente dos números.
+- Gaiola: aletas finas de acrílico e opção de deslocamento angular e radial independente, com contatos físicos relativos à velocidade da aleta. Ative antes do sorteio; padrão desligado.
+- Bolas brancas com números de grupo coloridos ou pretos, mantendo seis faces e as paletas anteriores. Configuração persistida e reproduzida na faixa de últimas bolas do modo TV.
 
 ## V2.1.3 — Saídas dos globos
 

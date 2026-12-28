@@ -92,10 +92,11 @@ export const help={
  airTelemetry:'Leitura física: velocidade média, fração de bolas lentas, proximidade da sucção, ocupação de regiões, ganho adaptativo, assistência e colisões. Não mede diretamente aleatoriedade.',
  apsStatus:'Mostra quantas esferas atendem ao critério de suspensão, quantas intervenções começaram e o tempo acumulado em modulação.',
  studioSet:'Escolhe o cenário e o equipamento 3D. A troca recarrega a página e só deve ser realizada antes da rodada.',
+ movingFins:'Apenas na gaiola giratória: aletas transparentes deslizam nos guias, avançam e recuam em movimentos aleatórios, inclusive contra o giro da gaiola. As colisões acompanham a posição e a velocidade. Habilite antes de iniciar a rodada.',
  rotorAir:'Ativa o ar auxiliar na gaiola giratória experimental; não altera os demais modelos.',
  brightBalls:'Aplica uma paleta mais vibrante às bolas, sem modificar sua numeração.',
  theme:'Seleciona a aparência do estúdio: Classic, Neon, Gold ou Broadcast. Não muda a seleção física dos números.',
- finish:'Alterna cores suaves ou intensas das bolas com discos brancos. Efeito visual, sem alteração das colisões.',
+ finish:'Escolhe bolas com cores suaves ou intensas, ou brancas com números coloridos ou pretos. Mantém a numeração nos seis lados; efeito visual sem alteração das colisões.',
  paletteReset:'Retorna as cores dos cinco grupos à paleta padrão. Preserva parâmetros físicos e câmera.',
  'cam-closeFov':'Campo de visão angular do close no expositor. Menor valor aproxima a imagem; maior mostra mais cenário.',
  'cam-rackFov':'Campo de visão angular da câmera do rack. Menor valor dá close mais fechado; maior enquadra mais estrutura.',
@@ -265,5 +266,6 @@ export const metricHelp={
 for(let i=0;i<8;i++)help['apsSector'+i]='Potência vertical relativa do setor '+(i+1)+' do APS. 100% sem redução; valores menores indicam modulação local. Não representa a potência total do motor.';
 for(let i=0;i<5;i++)help['palette-color-'+i]='Cor visual do grupo '+(i+1)+' de bolas ('+'BINGO'[i]+' no modo 75). Use o seletor de cor; não altera massa, força ou probabilidade.';
 export function rangeText(control){if(!control)return '';if(control.tagName==='SELECT')return 'Opções: '+Array.from(control.options).map(o=>o.textContent.trim()).filter(Boolean).join(' · ');if(control.type==='checkbox')return 'Opções: ligado / desligado.';if(control.type==='number'||control.type==='range'||['METER','PROGRESS'].includes(control.tagName)){const min=control.getAttribute('min')??'0',max=control.getAttribute('max'),step=control.getAttribute('step');return max===null?'':'Faixa: '+min.replace('.',',')+' a '+max.replace('.',',')+(step?' · passo '+step.replace('.',','):'')+'.'}return ''}
+
 
 
